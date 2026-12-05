@@ -113,9 +113,9 @@ test('a grown-up sets the next show from home: the plan starts again, her parts 
   await expect(form.locator('.import-error')).toBeVisible()
   expect((await readSave(page)).show).toEqual(save.show)
 
+  // The button is still asking ("Yes, reset it").
   await typeInto(form.locator('[name="newShowName"]'), 'Talent show')
   await form.locator('[name="newShowDate"]').fill(addDays(today(), 20))
-  await tap(form.getByRole('button', { name: 'Reset the plan for this show' }))
   await tap(form.getByRole('button', { name: 'Yes, reset it' }))
   await expect(form.locator('.saved-note')).toBeVisible()
   const after = await readSave(page)
