@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 546 lines in 29 groups
+- 549 lines in 29 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -28,7 +28,7 @@ The buttons for getting around, and the "new version" button on Today.
 - New version: tap to update <sub>`kid.nav.newVersion`</sub>
 - Sounds <sub>`kid.nav.sounds`</sub>
 
-## 3. Today (32)
+## 3. Today (33)
 
 Her day: the countdown, the phase, the blocks, moving blocks, checks that are due.
 
@@ -39,6 +39,7 @@ Her day: the countdown, the phase, the blocks, moving blocks, checks that are du
 - Today is {show}! <sub>`kid.today.countdownToday`</sub>
 - the show <sub>`kid.today.showFallback`</sub>
 - Light day: go easy today <sub>`kid.today.lightDay`</sub>
+- Tomorrow is the show! Today: one full run and the walk-on, then rest. <sub>`kid.today.dayBefore`</sub>
 - Today’s practice <sub>`kid.today.practiceTitle`</sub>
 - About {minutes} min <sub>`kid.today.about`</sub>
 - Start <sub>`kid.today.start`</sub>
@@ -115,7 +116,7 @@ One of her sections on one ladder: its intro, its video, its steps, and what it 
 - Start by marking the moves small while you rap out loud. <sub>`learn.together.2`</sub>
 - Then go full out, and link it to the part before. <sub>`learn.together.3`</sub>
 
-## 6. Phases and blocks (30)
+## 6. Phases and blocks (32)
 
 The names of the plan’s phases and the day’s blocks.
 
@@ -148,6 +149,8 @@ The names of the plan’s phases and the day’s blocks.
 - Show someone at home. That’s a brave thing! <sub>`block.family.how`</sub>
 - Listening run <sub>`block.listen.title`</sub>
 - Close your eyes and listen to your track. Imagine you are on stage doing it. <sub>`block.listen.how`</sub>
+- Walk-on <sub>`block.walkon.title`</sub>
+- Walk to your spot and hold your opening pose for the count. No music this time. <sub>`block.walkon.how`</sub>
 - Cool-down <sub>`block.cooldown.title`</sub>
 - Stretch, breathe slowly and rest your voice. <sub>`block.cooldown.how`</sub>
 

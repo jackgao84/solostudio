@@ -8,7 +8,7 @@
 ## Status
 
 - **Version 1.5 in progress** (see "Version 1.5" below): Show day, the day before and the day after.
-  Part 1 (Show day) is done and committed; parts 2 and 3 are next.
+  Parts 1 (Show day) and 2 (the day before) are done and committed; part 3 (the day after) is next.
 
 - **Version 1.4.0 done and live (2026-11-27), build ff49f9f** (see "Version 1.4" below). The deploy
   workflow's unit checks passed (42 files, 399). The live bundle reads version 1.4.0, build ff49f9f,
@@ -134,6 +134,21 @@ changed without the owner's approval.
      stood still at 0 while "playing"; the same happened in a debug run and not after); a related run
      hit "no space left on device" (the disk briefly filled; this project's test output is 10 MB).
      Clean after: the Show day specs 12/12, and with Showtime, fun and layout 36/36.
+2. [x] The day before. Checks first (7704df8): `tests/unit/day-before.test.ts`,
+   `e2e/day-before.spec.ts`. Code: `src/model/plan.ts` (`DAY_BEFORE_MAX_MIN` 25, `dayBeforeLayout`, the
+   new block type `walkon`); `src/content/blocks.ts` (Walk-on); `src/model/session.ts` (the walk-on as a
+   session item, "Next: Walk-on"); `src/screens/kid/walkon.ts` (Showtime's walk-on on its own, on the
+   shared stage, no music) used by `block.ts`; home's day-before line (`today.ts`). Narration: 1 new
+   clip ("Next: Walk-on", 13 characters); all clips 226, 11,884 characters. REVIEW.md regenerated.
+   - A review workflow (3 reviewers, 2 skeptics per finding) confirmed one fault, fixed: with the
+     walk-on as the last item of a session, leaving its page hushed "That's today's practice done".
+     A 1–1 finding also fixed: moved above the run, the walk-on came before the Performing lesson that
+     teaches it. Two checks added first (118184e), both failing on the old code.
+   - Found by the review, pre-existing, not changed (outside the brief, for the owner): at 15 minutes
+     a day (the form's minimum), weekly light days and show day plan 11 minutes of blocks for a
+     10-minute day with no practice in it; at 175–184 minutes a learn-phase light day plans 92 for 90.
+     The day before no longer has the first fault.
+   - Unit 418 (the 16 approved 5 → 6 assertions wait for part 3); WebKit day-before and session 16/16.
 
 Decisions (1.5):
 
@@ -152,6 +167,18 @@ Decisions (1.5):
   words) and starts by itself after "Let's get ready" or Next; the warm-up is hers to tick. When all
   five are done: "You're ready. Enjoy your show!". The step pages are busy routes (no reload, screen
   kept awake); the Show day page itself is not.
+- D46. The day before is never more than 25 minutes and never longer than a light day: a warm-up, one
+  run-through (the whole show once, in Showtime), the walk-on, the listening run and the cool-down
+  (25 minutes, from 45-minute days up: 5, 9, 3, 4, 4; 30-minute days give 15: 3, 4, 2, 3, 3; the
+  15-minute minimum gives 10: 2, 1, 2, 3, 2). No drills, nothing new, no performing for family. Every
+  other day of the plan is unchanged.
+- D47. The walk-on is a block of its own (`walkon`, not pinned, no voice so no headset): Showtime's walk
+  to her spot with its countdown and the opening pose held for a spoken "5, 6, 7, 8", no music. In the
+  session it is said first and starts by itself; on its own she taps "Practise the walk-on". What
+  Showtime needs (the Expressions and Performing lessons) comes before it if still due. Leaving its
+  page hushes the coach only while a walk-on is under way.
+- D48. Home on the day before says what the day is for ("Tomorrow is the show! Today: one full run and
+  the walk-on, then rest.") in place of the light-day line and the phase's note.
 
 ## Version 1.4 (done)
 

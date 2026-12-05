@@ -18,6 +18,7 @@ import { button } from '../../ui/components'
 import { fill, h } from '../../ui/dom'
 import { blockTimer, kidScreen, rungCopy, topbar } from './common'
 import { listeningRun } from './listen'
+import { walkOnRun } from './walkon'
 
 const B = KID_COPY.block
 
@@ -50,6 +51,10 @@ export const blockScreen: Screen = (root, { params, query }) => {
   if (block.type === 'listen') {
     listening = listeningRun({ autoStart: inSession })
     el.append(listening.el)
+  } else if (block.type === 'walkon') {
+    // The day before the show (version 1.5): the walk-on on its own, here on the block's page.
+    listening = walkOnRun({ autoStart: inSession })
+    el.append(listening.el)
   } else if (block.type === 'warmup' || block.type === 'water' || block.type === 'cooldown') {
     const r = ROUTINES[block.type]
     el.append(h('ol', { class: 'routine' }, ...r.steps.map((s) => h('li', { class: 'routine-step' }, s))))
@@ -67,7 +72,7 @@ export const blockScreen: Screen = (root, { params, query }) => {
   // In the session: say what's next, and Next moves on (the block is marked done as she leaves it).
   if (inSession) {
     say(sessionCue())
-    el.append(h('div', { class: 'answer main-actions' }, button(KID_COPY.session.next, () => sessionNext(), { variant: block.type === 'listen' ? undefined : 'primary', class: 'btn--huge' })))
+    el.append(h('div', { class: 'answer main-actions' }, button(KID_COPY.session.next, () => sessionNext(), { variant: block.type === 'listen' || block.type === 'walkon' ? undefined : 'primary', class: 'btn--huge' })))
   } else {
     el.append(
       h(
@@ -83,7 +88,7 @@ export const blockScreen: Screen = (root, { params, query }) => {
             setActiveBlock(null)
             go('/today')
           },
-          { variant: block.type === 'listen' || block.drill || block.type === 'runthrough' || block.type === 'family' ? undefined : 'primary', class: 'btn--big' },
+          { variant: block.type === 'listen' || block.type === 'walkon' || block.drill || block.type === 'runthrough' || block.type === 'family' ? undefined : 'primary', class: 'btn--big' },
         ),
       ),
     )

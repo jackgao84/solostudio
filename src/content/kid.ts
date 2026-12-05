@@ -32,6 +32,7 @@ export const KID_COPY = {
     countdownToday: 'Today is {show}!',
     showFallback: 'the show',
     lightDay: 'Light day: go easy today',
+    dayBefore: 'Tomorrow is the show! Today: one full run and the walk-on, then rest.',
     practiceTitle: 'Today’s practice',
     about: 'About {minutes} min',
     start: 'Start',

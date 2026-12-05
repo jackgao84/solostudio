@@ -17,6 +17,7 @@
  * and the headset reminders apply to them like any other together block.
  * Light days also end with a listening run (version 1.1): her track with the lyrics hidden while she
  * imagines performing it, eyes closed, just before the cool-down. It rests her voice.
+ * The day before the show (version 1.5) stays light: one full run and the walk-on, then rest.
  * Everything here is pure, so the same settings always give the same plan.
  */
 import { orderSections } from './timing'
@@ -24,7 +25,7 @@ import { addDays, daysBetween, weekdayOf } from './dates'
 import type { SaveData } from '../storage/schema'
 
 export type Phase = 'learn' | 'together' | 'showReady' | 'showDay'
-export type BlockType = 'warmup' | 'rap' | 'dance' | 'water' | 'together' | 'runthrough' | 'family' | 'listen' | 'cooldown'
+export type BlockType = 'warmup' | 'rap' | 'dance' | 'water' | 'together' | 'runthrough' | 'family' | 'listen' | 'walkon' | 'cooldown'
 /** The drills, each a kind of rap-and-dance-together block. */
 export type Drill = 'anywhere' | 'rejoin'
 export const DRILLS: readonly Drill[] = ['anywhere', 'rejoin']
@@ -41,6 +42,8 @@ export const LEARN_UNTIL_DAYS_OUT = 11
 export const SHOW_READY_DAYS = 4
 /** The listening run on light days (a little less on the shortest days). */
 export const LISTEN_MIN = 4
+/** The day before the show (version 1.5) is never longer than this. */
+export const DAY_BEFORE_MAX_MIN = 25
 
 export interface PlanInput {
   startDate: string
@@ -157,7 +160,7 @@ function weightsFor(phase: Phase, light: boolean, daysToShow: number): Weights {
 
 /** Order of kinds within a day (the brief's order: rap, dance, together and its drills, run-through, family). */
 const ORDER: readonly Kind[] = ['rap', 'dance', 'together', 'anywhere', 'rejoin', 'runthrough', 'family']
-const MAX_CHUNK: Record<Kind, number> = { warmup: 10, rap: 15, dance: 20, water: 2, together: 12, anywhere: 6, rejoin: 6, runthrough: 12, family: 10, listen: LISTEN_MIN, cooldown: 10 }
+const MAX_CHUNK: Record<Kind, number> = { warmup: 10, rap: 15, dance: 20, water: 2, together: 12, anywhere: 6, rejoin: 6, runthrough: 12, family: 10, listen: LISTEN_MIN, walkon: 3, cooldown: 10 }
 const MIN_CHUNK = 3
 
 const isDrill = (k: Kind): k is Drill => (DRILLS as readonly string[]).includes(k)
@@ -348,6 +351,22 @@ function safeLayout(minutes: number, warm: number, cool: number, listen: number,
   return out
 }
 
+/**
+ * The day before the show (version 1.5) stays light: one full run and the walk-on, then rest. A
+ * warm-up, one run-through, the walk-on on its own, the listening run and the cool-down, adding up to
+ * exactly `minutes` (a little less of each on the shortest days).
+ */
+function dayBeforeLayout(minutes: number): Piece[] {
+  const [warm, walkon, listen, cool] = minutes >= 25 ? [5, 3, LISTEN_MIN, 4] : minutes >= 20 ? [5, 3, 3, 3] : minutes >= 15 ? [3, 2, 3, 3] : [2, 2, 3, 2]
+  return [
+    { type: 'warmup', minutes: warm },
+    { type: 'runthrough', minutes: Math.max(1, minutes - warm - walkon - listen - cool) },
+    { type: 'walkon', minutes: walkon },
+    { type: 'listen', minutes: listen },
+    { type: 'cooldown', minutes: cool },
+  ]
+}
+
 // ---------------------------------------------------------------------------------------------
 // Which sections each day works on
 
@@ -388,7 +407,7 @@ export function buildPlan(input: PlanInput): PlanDay[] {
     const holiday = !!input.holidayStart && date >= input.holidayStart && date <= (input.holidayEnd ?? input.showDate)
     const normal = holiday ? input.holidayMinutes : input.schoolMinutes
     const light = weekdayOf(date) === input.lightWeekday || daysToShow <= 1
-    const minutes = phase === 'showDay' ? Math.min(20, lightMinutes(normal)) : light ? lightMinutes(normal) : normal
+    const minutes = phase === 'showDay' ? Math.min(20, lightMinutes(normal)) : daysToShow === 1 ? Math.min(DAY_BEFORE_MAX_MIN, lightMinutes(normal)) : light ? lightMinutes(normal) : normal
     const headset = phase !== 'learn'
 
     let focus: Focus
@@ -405,7 +424,7 @@ export function buildPlan(input: PlanInput): PlanDay[] {
       focus = { rap: [], dance: [], together: cycleFocus(ids, i - firstTogether) }
     }
 
-    const pieces = layout(minutes, phase, light, daysToShow)
+    const pieces = daysToShow === 1 ? dayBeforeLayout(minutes) : layout(minutes, phase, light, daysToShow)
     const blocks: Block[] = pieces.map((p, idx) => {
       const b: Block = {
         id: `${date}-${idx}-${p.drill ?? p.type}`,

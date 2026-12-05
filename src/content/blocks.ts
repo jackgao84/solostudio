@@ -17,6 +17,7 @@ export const BLOCK_COPY: Record<BlockType, { title: string; how: string }> = {
   runthrough: { title: 'Run-through', how: 'The whole song from the top, no stopping.' },
   family: { title: 'Perform for your family', how: 'Show someone at home. That’s a brave thing!' },
   listen: { title: 'Listening run', how: 'Close your eyes and listen to your track. Imagine you are on stage doing it.' },
+  walkon: { title: 'Walk-on', how: 'Walk to your spot and hold your opening pose for the count. No music this time.' },
   cooldown: { title: 'Cool-down', how: 'Stretch, breathe slowly and rest your voice.' },
 }
 

@@ -2493,3 +2493,22 @@ html[data-theme='mint'] {
   color: var(--gold);
   text-align: center;
 }
+
+/* ---- 1.5: the day before ------------------------------------------------------------------ */
+
+.day-before {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 2px solid var(--gold);
+  color: var(--gold);
+}
+
+.block[data-type='walkon'] {
+  border-left-color: var(--gold);
+}
+
+.walkon .routine-stage {
+  min-height: 40vh;
+}

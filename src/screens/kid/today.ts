@@ -107,8 +107,12 @@ export const todayScreen: Screen = (root) => {
     top.append(head)
     if (day) top.append(blocksList(day.blocks, items))
     if (!d.tour.seen && day) below.append(tourCard())
-    if (day?.light && day.phase !== 'showDay') below.append(h('p', { class: 'light-day' }, T.lightDay))
-    if (day && d.show) below.append(h('p', { class: 'note' }, PHASE_COPY[day.phase].about))
+    // The day before the show (version 1.5): what the day is for, in place of the light-day line and the phase.
+    if (day && d.show && day.daysToShow === 1) below.append(h('p', { class: 'day-before' }, T.dayBefore))
+    else {
+      if (day?.light && day.phase !== 'showDay') below.append(h('p', { class: 'light-day' }, T.lightDay))
+      if (day && d.show) below.append(h('p', { class: 'note' }, PHASE_COPY[day.phase].about))
+    }
     const checks = checksList()
     if (checks) below.append(checks)
   }

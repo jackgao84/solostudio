@@ -27,6 +27,8 @@ export type SessionItem =
   | { kind: 'drill'; blockId: string; drill: Drill }
   | { kind: 'showtime'; blockId: string; family: boolean }
   | { kind: 'listen'; blockId: string }
+  /** The walk-on on its own, the day before the show (version 1.5), on its block's page. */
+  | { kind: 'walkon'; blockId: string }
   | { kind: 'empty'; blockId: string; type: BlockType }
   /** A skill lesson due just before a block's practice (version 1.2): a part of its own, `before` that block. */
   | { kind: 'lesson'; blockId: string; lessonId: SkillLessonId; before: string }
@@ -77,6 +79,11 @@ export function sessionItems(save: SaveData, day: PlanDay, today: string): Sessi
       lessonsFor('showtime', b.id)
       out.push({ kind: 'showtime', blockId: b.id, family: b.type === 'family' })
     } else if (b.type === 'listen') out.push({ kind: 'listen', blockId: b.id })
+    else if (b.type === 'walkon') {
+      // The walk-on is a piece of Showtime: what Showtime needs comes first, once.
+      lessonsFor('showtime', b.id)
+      out.push({ kind: 'walkon', blockId: b.id })
+    }
     else if (!save.sections.length && LADDER_OF[b.type]) {
       // No grown-up sections yet: the practice room.
       lessonsFor(LADDER_OF[b.type]!, b.id)
@@ -122,6 +129,8 @@ export function cueFor(item: SessionItem, save: SaveData): string {
       return fill(C.nextBlock, { block: BLOCK_COPY[item.family ? 'family' : 'runthrough'].title })
     case 'listen':
       return fill(C.nextBlock, { block: BLOCK_COPY.listen.title })
+    case 'walkon':
+      return fill(C.nextBlock, { block: BLOCK_COPY.walkon.title })
     case 'lesson':
       return fill(C.nextBlock, { block: LESSONS.find((l) => l.id === item.lessonId)?.title ?? '' })
     case 'room': {
