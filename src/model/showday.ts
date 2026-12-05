@@ -89,3 +89,11 @@ export function showDayCue(step: ShowDayStep): string | null {
 export function showDayLines(): string[] {
   return [...SHOW_DAY_STEPS.map(showDayCue).filter((c): c is string => !!c), D.markHow, D.ready]
 }
+
+/**
+ * A Show day step page on any day but the show date: a grown-up trying it early (or later). It keeps
+ * nothing, not even practice time in her log.
+ */
+export function showDayTryOut(hash: string, save: Pick<SaveData, 'show'>, today: string): boolean {
+  return /^#\/showday\/[^?/]+/.test(hash) && !isShowDay(save, today)
+}

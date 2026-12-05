@@ -8,7 +8,9 @@
 ## Status
 
 - **Version 1.5 in progress** (see "Version 1.5" below): Show day, the day before and the day after.
-  Parts 1 (Show day) and 2 (the day before) are done and committed; part 3 (the day after) is next.
+  All three parts are done and committed: 1 (Show day), 2 (the day before), 3 (the day after, save
+  version 6). Full checks and every new screen in both orientations done; next: 1.5.0, push, the
+  deploy and the live site.
 
 - **Version 1.4.0 done and live (2026-11-27), build ff49f9f** (see "Version 1.4" below). The deploy
   workflow's unit checks passed (42 files, 399). The live bundle reads version 1.4.0, build ff49f9f,
@@ -170,6 +172,30 @@ changed without the owner's approval.
      well-formed dates in a hand-edited backup's kept days; a show date changed with Save plan instead
      of A new show counting the earlier run-up too (Save plan keeps the plan's first day, as before);
      the next show set before she answers (the checks' own flow; she is asked first on the page).
+   - Unit 441; WebKit after-show, migration-v6, the older migration specs, today, Her week, journey
+     and layout all green in both orientations.
+
+Then, for all of 1.5:
+
+- A final review workflow (2 critics against the brief and the process rules, 2 skeptics per
+  finding) confirmed one fault, fixed: a grown-up trying a Show day step early still put practice
+  time in her log (so Her week and the celebration after the show could count it), against D41. The
+  practice log now skips Show day steps on any day but the show date (`showDayTryOut`). Two checks
+  added first (d9d0d9b), both failing on the old code (15 seconds logged). It also confirmed this
+  Status line was stale. Rejected: hiding due checks on the day before, more of Show day run offline in
+  the offline check, the 1-minute run at the 15-minute minimum (D46), the next show set before she
+  answers, lifetime parts and lights (D50 counts what she has), more layout checks, the wording of the
+  part 1 check fixes.
+- Full checks: typecheck clean; unit 46 files, 442 tests; privacy scan clean; voice check 226 clips.
+  The full WebKit suite (both orientations, 2 workers): 221 of 222, the one failure the recording
+  count-in in portrait while the review agents loaded the Mac; it passed 12 of 12 on its own, and 1.5
+  changed nothing in recording, media or audio. After the last two fixes: Show day, offline, Her
+  week, after-show, migration and home specs all green again.
+- Every new screen looked at in both orientations (scratch screenshots, not kept): Show day home,
+  tried early, each step (warm-up, marking run before, during and after, walk-on, breathing circle,
+  "I'm excited", ready), home when all five are done; the day before's home and its walk-on block
+  (before, walking, the pose, done); after the show (the celebration, her two questions, saved, the
+  next day, nothing to count) and The next show. Nothing cut off, no sideways scrolling.
 
 Decisions (1.5):
 
@@ -177,7 +203,8 @@ Decisions (1.5):
   look back (part 3). The plan's show-day blocks are unchanged (existing checks define them), but home
   doesn't show them and the guided session has nothing on show day.
 - D41. Show day keeps a done mark per step in the day's done list (`showday:<step>`), so no save
-  change. A step counts for the day it opened on. A grown-up trying the page early keeps nothing.
+  change. A step counts for the day it opened on. A grown-up trying the page early keeps nothing: no
+  done marks and no practice time (`showDayTryOut`).
 - D42. The marking run: the half-energy line, the count-in, then her whole track from the top with
   the words (her Showtime setting), "Half energy" under it, a progress bar and a press-and-hold stop;
   the voice control as in Showtime (Off or Light). With no track: the note, and All done to carry on.
