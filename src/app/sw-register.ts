@@ -14,8 +14,8 @@
 import { SW_SKIP_WAITING } from '../storage/keys'
 
 const APPLY_TIMEOUT_MS = 5000
-/** Routes where nothing may reload the page: any practice. */
-const BUSY = /^#\/(practice|block|showtime|record|quiz|drill|room)(\/|\?|$)/
+/** Routes where nothing may reload the page: any practice, and a Show day step (version 1.5). */
+const BUSY = /^#\/((practice|block|showtime|record|quiz|drill|room)(\/|\?|$)|showday\/)/
 
 let registration: ServiceWorkerRegistration | null = null
 let checking = false

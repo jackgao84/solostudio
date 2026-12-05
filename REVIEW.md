@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 528 lines in 28 groups
+- 546 lines in 29 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -635,7 +635,30 @@ Practice that needs no setup: any video or her track, her own loop with the coun
 - Find your part in this video. Tap Loop start where it begins, and Loop end where it finishes. <sub>`kid.room.stepHint1`</sub>
 - Then rap along with it, and tap I did it when you’re ready. <sub>`kid.room.stepHint2`</sub>
 
-## 28. Lessons (79)
+## 28. Show day (18)
+
+Version 1.5: on the show date, home is this calm page instead of the plan. Five steps in order: the warm-up, one marking run with her track, the walk-on and bow with no music, the breathing circle, and “I’m excited”. A grown-up can open it early to try it.
+
+- Show day <sub>`kid.showDay.title`</sub>
+- No new learning today. Get ready gently, one step at a time. <sub>`kid.showDay.intro`</sub>
+- Let’s get ready <sub>`kid.showDay.start`</sub>
+- Marking run <sub>`kid.showDay.markTitle`</sub>
+- Mark through your solo once at half energy. Save your full energy for the stage. <sub>`kid.showDay.markHow`</sub>
+- Walk-on and bow <sub>`kid.showDay.walkonTitle`</sub>
+- Walk on, hold your opening pose, then take your bow. No music this time. <sub>`kid.showDay.walkonHow`</sub>
+- Breathing circle <sub>`kid.showDay.breatheTitle`</sub>
+- Breathe slowly with the circle: in for four, out for six. <sub>`kid.showDay.breatheHow`</sub>
+- I’m excited! <sub>`kid.showDay.excitedTitle`</sub>
+- Butterflies and excitement feel the same. Say it out loud! <sub>`kid.showDay.excitedHow`</sub>
+- You’re warmed up. Body and voice ready. <sub>`kid.showDay.warmupDone`</sub>
+- That was your marking run. Save the rest for the stage. <sub>`kid.showDay.markDone`</sub>
+- That’s your walk-on and bow. Nice and calm. <sub>`kid.showDay.walkonDone`</sub>
+- Nice slow breathing. <sub>`kid.showDay.breatheDone`</sub>
+- Yes! You’re excited. <sub>`kid.showDay.excitedDone`</sub>
+- You’re ready. Enjoy your show! <sub>`kid.showDay.ready`</sub>
+- This is your Show day page. On the day of the show, it’s your home page. <sub>`kid.showDay.tryEarly`</sub>
+
+## 29. Lessons (79)
 
 The eight skill lessons, in full, each read aloud by the coach word for word, with its “try it” and the line that puts her teachers first.
 

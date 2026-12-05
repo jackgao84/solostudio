@@ -8,6 +8,7 @@ import { say } from '../audio/voice'
 import { KID_COPY } from '../content/kid'
 import { todayPlan } from '../model/today'
 import { cueFor, routeFor, sessionItems, type SessionItem } from '../model/session'
+import { isShowDay } from '../model/showday'
 import { getActiveBlock, go, save, setActiveBlock, today, update } from './ctx'
 
 interface Running {
@@ -18,8 +19,9 @@ interface Running {
 
 let running: Running | null = null
 
-/** Today's session items (nothing when there's no plan for today or it's all done). */
+/** Today's session items (nothing when there's no plan for today, it's all done, or it's Show day). */
 export function todaysItems(): SessionItem[] {
+  if (isShowDay(save(), today())) return []
   const day = todayPlan(save(), today())
   return day ? sessionItems(save(), day, today()) : []
 }

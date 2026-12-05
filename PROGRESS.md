@@ -7,6 +7,9 @@
 
 ## Status
 
+- **Version 1.5 in progress** (see "Version 1.5" below): Show day, the day before and the day after.
+  Part 1 (Show day) is done and committed; parts 2 and 3 are next.
+
 - **Version 1.4.0 done and live (2026-11-27), build ff49f9f** (see "Version 1.4" below). The deploy
   workflow's unit checks passed (42 files, 399). The live bundle reads version 1.4.0, build ff49f9f,
   with 81BPeeksFqo and a03UskoIMxw (and not d_-jC3519xI); `sw.js` precaches 229 files (220 clips).
@@ -106,7 +109,51 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.4 (in progress)
+## Version 1.5 (in progress)
+
+The owner's 1.5 brief: show day and the day after. Three parts, each checks first, then code, a commit
+after each; the existing save migrates under test (save version 6, part 3). No existing check is
+changed without the owner's approval.
+
+1. [x] Show day. Checks first (d661306): `tests/unit/showday.test.ts`, `e2e/showday.spec.ts`,
+   `e2e/showday-offline.spec.ts` (the real service worker, ports 4298–4300, with the network cut).
+   Code: `src/model/showday.ts` (the five steps, `homeMode`, done marks, the next step, the cues);
+   `src/screens/kid/showday.ts` (the Show day page, `/showday` and `/showday/:step`, the marking
+   run); home on the show date (`today.ts`); `src/ui/routine-stage.ts` (Showtime's routine step,
+   moved out of `showtime.ts` unchanged and shared); Grown-ups → "Try the Show day page"; `/showday/…`
+   steps are busy routes; "Start today's practice" has nothing on show day. Narration: 5 new clips
+   ("Next: Marking run", "Next: Walk-on and bow", "Next: Breathing circle", the half-energy line and
+   "You're ready. Enjoy your show!"), 170 characters; all clips 225, 11,871 characters.
+   - Fixes to my own new checks, no assertion changed: look for the progress bar's track, not the bar
+     (e5822ed); read the walk countdown without waiting for it.
+   - A review workflow (4 reviewers, 2 skeptics per finding) confirmed three faults, all fixed: the
+     track loader's redraw hushed "Next: Marking run"; tapping Start (or Stop) during the cue didn't
+     cancel the auto-start, so the step began again; a step finishing after midnight counted for the
+     next day. Two checks added to `e2e/showday.spec.ts` for the first two; both fail on the old code.
+   - WebKit: the first run had 3 failures while the Mac's load average was 21–49 (her track's clock
+     stood still at 0 while "playing"; the same happened in a debug run and not after); a related run
+     hit "no space left on device" (the disk briefly filled; this project's test output is 10 MB).
+     Clean after: the Show day specs 12/12, and with Showtime, fun and layout 36/36.
+
+Decisions (1.5):
+
+- D40. Home has three modes (`homeMode`): the plan; on the show date the Show day page; after it the
+  look back (part 3). The plan's show-day blocks are unchanged (existing checks define them), but home
+  doesn't show them and the guided session has nothing on show day.
+- D41. Show day keeps a done mark per step in the day's done list (`showday:<step>`), so no save
+  change. A step counts for the day it opened on. A grown-up trying the page early keeps nothing.
+- D42. The marking run: the half-energy line, the count-in, then her whole track from the top with
+  the words (her Showtime setting), "Half energy" under it, a progress bar and a press-and-hold stop;
+  the voice control as in Showtime (Off or Light). With no track: the note, and All done to carry on.
+- D43. The walk-on and bow is Showtime's walk-on and bow with no track step in between; the breathing
+  circle and "I'm excited" are Showtime's own steps, on the same shared stage.
+- D44. The audience on Show day: applause at the bow; the crowd during "I'm excited", fading as it ends.
+- D45. Each step says "Next: {step}" first, as the guided session does ("I'm excited" says its own
+  words) and starts by itself after "Let's get ready" or Next; the warm-up is hers to tick. When all
+  five are done: "You're ready. Enjoy your show!". The step pages are busy routes (no reload, screen
+  kept awake); the Show day page itself is not.
+
+## Version 1.4 (done)
 
 The owner's 1.4 brief: the singer's voice as a guide for the rap. Two parts, each checks first, then
 code, a commit after each; a 1.3 save migrates through a tested migration (save version 5). No song
@@ -575,6 +622,10 @@ npm run build        # dist/ for GitHub Pages
 ```
 
 ## The checks (what decides "done")
+
+1.5 adds unit `showday` and WebKit `showday` (home on the show date, all five steps in order with her
+track and what she hears, trying it early, Start during the cue, the cue said in full) and
+`showday-offline` (the real service worker with the network cut).
 
 1.4 adds unit `karaoke`, `migration-v5`, `guide` and WebKit `karaoke`, `migration-v5`, `guide` (her
 track and the guide made on the spot; the debug hook's `voice()` and `hear()` let the checks read the

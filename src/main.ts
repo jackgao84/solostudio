@@ -42,6 +42,7 @@ import { lessonsAdmin } from './screens/grownups/lessons'
 import { setupWizard } from './screens/grownups/setup'
 import { learnScreen } from './screens/kid/learn'
 import { roomScreen } from './screens/kid/room'
+import { showDayScreen, showDayStepScreen } from './screens/kid/showday'
 import { KID_COPY } from './content/kid'
 
 function pickStorage(): StorageLike {
@@ -96,6 +97,8 @@ const routes: [string, Screen][] = [
   ['/lesson/:id', lessonScreen],
   ['/learn/:section/:ladder', learnScreen],
   ['/room', roomScreen],
+  ['/showday', showDayScreen],
+  ['/showday/:step', showDayStepScreen],
   ['/grownups', grownupsHome],
   ['/grownups/plan', planScreen],
   ['/grownups/track', trackScreen],

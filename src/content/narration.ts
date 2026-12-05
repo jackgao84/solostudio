@@ -12,6 +12,7 @@ import { LESSONS, type Lesson } from './lessons'
 import { COUNT_IN_WORDS } from '../model/countin'
 import { LADDERS, LADDER_IDS } from '../model/ladders'
 import { showtimeRoutine } from '../model/routine'
+import { showDayLines } from '../model/showday'
 import { defaultShowtime } from '../storage/schema'
 import { fill } from '../ui/dom'
 
@@ -127,5 +128,6 @@ export function narrationLines(): NarrationLine[] {
   for (const c of Object.values(SECTION_LESSON_COPY)) for (const t of c.intro) add({ text: t })
   for (const t of roomHint()) add({ text: t })
   for (const t of roomStepHint()) add({ text: t })
+  for (const t of showDayLines()) add({ text: t })
   return [...out.values()]
 }

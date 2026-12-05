@@ -24,7 +24,9 @@ import { PINNED_TYPES, applyOrder, moveBlock, type Block } from '../../model/pla
 import { dueItems } from '../../model/progress'
 import { button } from '../../ui/components'
 import { fill, h } from '../../ui/dom'
+import { homeMode } from '../../model/showday'
 import { kidScreen } from './common'
+import { showDayView } from './showday'
 
 const T = KID_COPY.today
 const H = KID_COPY.home
@@ -72,6 +74,14 @@ export const todayScreen: Screen = (root) => {
   }
 
   const showName = d.show?.name || T.showFallback
+  // On the show date (version 1.5): the calm Show day page in place of the plan.
+  if (homeMode(d, t) === 'showDay') {
+    head.prepend(h('p', { class: 'dday' }, T.ddayToday))
+    headText.append(h('p', { class: 'countdown' }, countdownText(0, showName)))
+    top.append(head, showDayView({ tryEarly: false }))
+    below.append(h('div', { class: 'nav-row' }, button(KID_COPY.nav.sounds, () => go('/sounds'), { variant: 'quiet' })), h('div', { class: 'row' }, gateButton()))
+    return () => stopUpdates()
+  }
   const day = todayPlan(d, t)
   if (d.show && t > d.show.date) {
     top.append(h('div', { class: 'today__start' }, button(KID_COPY.room.open, () => go('/room'), { class: 'btn--huge room-go' })), head)

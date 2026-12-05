@@ -2431,3 +2431,65 @@ html[data-theme='mint'] {
     max-height: 46vh;
   }
 }
+
+/* ---- 1.5: Show day ------------------------------------------------------------------------ */
+
+.showday {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.showday-intro,
+.showday-try {
+  margin: 0;
+}
+
+.showday-intro {
+  font-size: 28px;
+}
+
+.showday-ready {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 800;
+  color: var(--lime);
+}
+
+.showday-steps {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Each step looks like one of the plan's blocks, with the gold of the warm-up and the stage. */
+.showday-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 8px solid var(--gold);
+}
+
+.showday-step.is-done {
+  background: rgba(198, 255, 107, 0.08);
+  border-left-color: var(--lime);
+}
+
+.showday-step .block__info p {
+  margin: 2px 0;
+}
+
+.mark-note {
+  margin: 0;
+  font-size: 28px;
+  color: var(--gold);
+  text-align: center;
+}

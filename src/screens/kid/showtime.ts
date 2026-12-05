@@ -23,8 +23,7 @@ import { confettiPop, playApplause, startCrowd, type SoundHandle } from '../../a
 import { celebrateShowtime } from '../../model/celebrate'
 import { hush, say } from '../../audio/voice'
 import { KID_COPY } from '../../content/kid'
-import { countInSchedule } from '../../model/countin'
-import { BREATH_IN_S, BREATH_OUT_S, POSE_CUE_MS, bowRoutine, showtimeRoutine, walkOnRoutine, type RoutineStep } from '../../model/routine'
+import { bowRoutine, showtimeRoutine, walkOnRoutine, type RoutineStep } from '../../model/routine'
 import { LINE_LEAD, lineStarts } from '../../model/sync'
 import { spanOf } from '../../model/timing'
 import { RangePlayer } from '../../media/player'
@@ -32,6 +31,7 @@ import { keepClip, pickMime } from '../../media/clip-store'
 import { button, holdButton, toggle } from '../../ui/components'
 import { h } from '../../ui/dom'
 import { reflectView } from '../../ui/reflect'
+import { routineStage } from '../../ui/routine-stage'
 import { trackSource, type TrackSource } from '../../ui/video'
 import { voiceControl } from '../../ui/voice-control'
 import { START_CHOICES } from '../../model/guide'
@@ -40,8 +40,8 @@ import { kidScreen, topbar } from './common'
 
 const S = KID_COPY.showtime
 
-/** Every timed line of the song, in order, on her track's clock. */
-function songLines(): { start: number; text: string }[] {
+/** Every timed line of the song, in order, on her track's clock (also the Show day marking run's). */
+export function songLines(): { start: number; text: string }[] {
   const out: { start: number; text: string }[] = []
   for (const s of sectionsInOrder()) {
     const starts = lineStarts(s.lines.map((l) => l.time), spanOf(s.track))
@@ -189,56 +189,10 @@ export const showtimeScreen: Screen = (root, { query }) => {
   /** One timed step of the routine, on its own stage (never over a player). */
   async function step(s: RoutineStep, id: number): Promise<boolean> {
     playerArea.hidden = true
-    const stage = h('div', { class: 'routine-stage', 'data-step': s.id })
-    top.replaceChildren(stage)
+    const r = routineStage(s, (ms) => wait(ms, id), save().tempo.bpm)
+    top.replaceChildren(r.el)
     bottom.replaceChildren(stopHold())
-    if (s.id === 'breathe') {
-      const word = h('span', { class: 'breath-word' })
-      const circle = h('div', { class: 'breath-circle', 'data-phase': 'out' }, word)
-      stage.append(h('p', { class: 'routine-words' }, s.words), h('div', { class: 'breath-wrap' }, circle))
-      const breaths = Math.round((s.seconds ?? 0) / (BREATH_IN_S + BREATH_OUT_S))
-      for (let k = 0; k < breaths; k++) {
-        for (const [phase, secs, text] of [
-          ['in', BREATH_IN_S, S.breatheIn],
-          ['out', BREATH_OUT_S, S.breatheOut],
-        ] as const) {
-          circle.style.setProperty('--breath-s', `${secs}s`)
-          circle.setAttribute('data-phase', phase)
-          word.textContent = text
-          say(text)
-          if (!(await wait(secs * 1000, id))) return false
-        }
-      }
-      return true
-    }
-    stage.append(h('p', { class: 'routine-words' }, s.words))
-    if (s.cue) say(s.cue)
-    if (s.id === 'walk') {
-      const count = h('p', { class: 'walk-count', 'aria-live': 'polite' })
-      stage.append(count)
-      for (let n = s.seconds ?? 0; n > 0; n--) {
-        count.textContent = String(n)
-        if (!(await wait(1000, id))) return false
-      }
-      return true
-    }
-    if (s.id === 'pose') {
-      const count = h('p', { class: 'count-in' })
-      stage.append(count)
-      const plan = countInSchedule(save().tempo.bpm, 1, POSE_CUE_MS)
-      let at = 0
-      for (const [i, ms] of plan.beats.entries()) {
-        if (!(await wait(ms - at, id))) return false
-        at = ms
-        const w = s.count?.[i] ?? ''
-        count.textContent = w
-        say(w)
-      }
-      if (!(await wait(plan.playAt - at, id))) return false
-      hush()
-      return true
-    }
-    return wait((s.seconds ?? 0) * 1000, id)
+    return r.run()
   }
 
   /** Her whole track from the top: no pause, keep going, a press-and-hold to stop. */

@@ -4,6 +4,9 @@
  * Nothing here grades her: no scores, points, stars, streaks or percentages (speeds say "75% speed").
  * REVIEW.md lists all of it; run `npm run review` after changing anything.
  */
+/** Said before the marking run on Show day, and shown in a block on show day. */
+const SHOW_DAY_HOW = 'Mark through your solo once at half energy. Save your full energy for the stage.'
+
 export const KID_COPY = {
   welcome: {
     title: 'Solo Studio',
@@ -65,7 +68,7 @@ export const KID_COPY = {
     runthroughGo: 'Start a run-through',
     familyGo: 'Start performing',
     familyHow: 'Find someone at home to watch. Do the whole song for them, then look back on it.',
-    showDayHow: 'Mark through your solo once at half energy. Save your full energy for the stage.',
+    showDayHow: SHOW_DAY_HOW,
     headsetOn: 'Put your headset mic or headband on for this one.',
     allDone: 'All done',
     timerLabel: '{title}: {left} left',
@@ -391,5 +394,25 @@ export const KID_COPY = {
     video: 'The video',
     faceLab: 'Practise expressions in Face Lab',
     upAnyway: 'Log a brave thing in Up Anyway',
+  },
+  showDay: {
+    title: 'Show day',
+    intro: 'No new learning today. Get ready gently, one step at a time.',
+    start: 'Let’s get ready',
+    markTitle: 'Marking run',
+    markHow: SHOW_DAY_HOW,
+    walkonTitle: 'Walk-on and bow',
+    walkonHow: 'Walk on, hold your opening pose, then take your bow. No music this time.',
+    breatheTitle: 'Breathing circle',
+    breatheHow: 'Breathe slowly with the circle: in for four, out for six.',
+    excitedTitle: 'I’m excited!',
+    excitedHow: 'Butterflies and excitement feel the same. Say it out loud!',
+    warmupDone: 'You’re warmed up. Body and voice ready.',
+    markDone: 'That was your marking run. Save the rest for the stage.',
+    walkonDone: 'That’s your walk-on and bow. Nice and calm.',
+    breatheDone: 'Nice slow breathing.',
+    excitedDone: 'Yes! You’re excited.',
+    ready: 'You’re ready. Enjoy your show!',
+    tryEarly: 'This is your Show day page. On the day of the show, it’s your home page.',
   },
 } as const

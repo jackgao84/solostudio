@@ -48,6 +48,7 @@ export const KID_GROUPS: readonly { id: string; title: string; about: string }[]
   { id: 'narrator', title: 'The coach’s voice', about: 'The buttons for the coach reading a lesson aloud.' },
   { id: 'video', title: 'Her own loop', about: 'Looping any bit of a video or her track herself: tap Loop start and Loop end while it plays, then nudge either end.' },
   { id: 'room', title: 'The practice room', about: 'Practice that needs no setup: any video or her track, her own loop with the count-in, and her parts (saved loops she names, ticks at 50, 75 and 100% speed, renames or deletes).' },
+  { id: 'showDay', title: 'Show day', about: 'Version 1.5: on the show date, home is this calm page instead of the plan. Five steps in order: the warm-up, one marking run with her track, the walk-on and bow with no music, the breathing circle, and “I’m excited”. A grown-up can open it early to try it.' },
   { id: 'lessons', title: 'Lessons', about: 'The eight skill lessons, in full, each read aloud by the coach word for word, with its “try it” and the line that puts her teachers first.' },
 ]
 

@@ -126,6 +126,7 @@ export const grownupsHome: Screen = (root) => {
           ['Links', '/grownups/links'],
           ['Showtime routine', '/grownups/showtime'],
           ['Lessons and narration', '/grownups/lessons'],
+          ['Try the Show day page', '/showday'],
         ] as const
       ).map(([label, path]) => button(label, () => go(path))),
     ),
