@@ -2512,3 +2512,45 @@ html[data-theme='mint'] {
 .walkon .routine-stage {
   min-height: 40vh;
 }
+
+/* ---- 1.5: the day after ------------------------------------------------------------------- */
+
+.after-show h2 {
+  margin: 0 0 6px;
+  font-size: 40px;
+  color: var(--lime);
+}
+
+.after-show__intro {
+  margin: 0 0 6px;
+  font-size: 26px;
+}
+
+.after-show__lines {
+  margin: 0;
+  padding-left: 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.after-show__think {
+  margin-top: 6px;
+}
+
+.after-show__think-intro {
+  margin: 0;
+  font-size: 26px;
+}
+
+.next-show .show-over {
+  margin: 0;
+}
+
+.next-show-hold {
+  border-color: rgba(255, 255, 255, 0.3);
+  box-shadow: none;
+  font-weight: 600;
+}

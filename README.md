@@ -57,6 +57,16 @@ headset mic while dancing, at a showcase and again at a talent show.
   the voice stays exactly in time at every speed and keeps its pitch; her **voice control** (Off,
   Light, Full) is wherever her track plays, and Recording and Showtime start at Off. A grown-up can
   add any YouTube video under a name, rename, swap or remove it.
+- **Show day** (1.5): on the show date, home is a calm page in place of the plan, with nothing new to
+  learn: a body and voice warm-up, one marking run of the whole routine with her track at half
+  energy, the walk-on and bow with no music, the breathing circle, and "I'm excited". It all works
+  offline, and a grown-up can open it early to try it.
+- **The day before** (1.5) stays light: a warm-up, one full run, the walk-on on its own, the
+  listening run and the cool-down, never more than 25 minutes.
+- **After the show** (1.5): home celebrates what she did to get there (the days she practised, the
+  parts she learned, her stage lights; counts only, nothing scored), asks for one thing that went
+  well and one to work on, and a grown-up's press and hold sets the next show date, which restarts
+  the plan and keeps her parts and her lights.
 - **Honest video messages** (1.3): "Videos need the internet" only when the iPad is offline; online,
   a player that didn't load says so, with Try again and Open in YouTube. **Test YouTube** in the
   grown-ups' area says whether the iPad is offline, YouTube is blocked, or it works.

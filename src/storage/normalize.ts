@@ -145,7 +145,7 @@ function day(v: unknown): DayState {
 
 function reflection(v: unknown): Reflection | null {
   if (!isObj(v) || typeof v.id !== 'string') return null
-  const kinds = ['showtime', 'clip', 'family']
+  const kinds = ['showtime', 'clip', 'family', 'show']
   return {
     id: v.id,
     at: str(v.at),
@@ -318,6 +318,7 @@ export function normalize(raw: unknown): SaveData {
     wizard: wizard(o.wizard),
     parts: parts(o.parts),
     guide: guide(o.guide),
+    practisedDays: [...new Set(strs(o.practisedDays).filter(isDay))].sort(),
   }
 }
 

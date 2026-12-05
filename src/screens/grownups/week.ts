@@ -5,7 +5,7 @@ import { weekSummary } from '../../model/week'
 import { h } from '../../ui/dom'
 import { grownScreen } from './common'
 
-const KIND: Record<string, string> = { showtime: 'Showtime', clip: 'A recording', family: 'Performing for family' }
+const KIND: Record<string, string> = { showtime: 'Showtime', clip: 'A recording', family: 'Performing for family', show: 'The show' }
 const fmt = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 
 export const weekScreen: Screen = (root) => {

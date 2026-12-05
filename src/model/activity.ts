@@ -1,16 +1,22 @@
 /**
  * The practice log behind the grown-ups' week: by day, seconds spent practising, the ladder steps she
  * ticked and the sections she marked shaky. These change a save draft (inside store.update()).
- * Only a few months are kept, so the save stays small.
+ * Only a few months are kept, so the save stays small; a day she practised (a minute or more, or a
+ * ticked step) is kept as just its date when the log lets it go (version 1.5).
  */
 import { emptyActivity, type DayActivity, type SaveData } from '../storage/schema'
 import { addDays } from './dates'
 
 export const ACTIVITY_KEEP_DAYS = 120
+/** A minute or more of practice makes a day practised (the grown-ups' week, and after the show). */
+export const PRACTISED_SECONDS = 60
 
 function dayOf(d: SaveData, day: string): DayActivity {
   const cutoff = addDays(day, -ACTIVITY_KEEP_DAYS)
-  for (const k of Object.keys(d.activity)) if (k < cutoff) delete d.activity[k]
+  const gone = Object.keys(d.activity).filter((k) => k < cutoff)
+  const kept = gone.filter((k) => d.activity[k].seconds >= PRACTISED_SECONDS || d.activity[k].ticks.length > 0)
+  if (kept.length) d.practisedDays = [...new Set([...(d.practisedDays ?? []), ...kept])].sort()
+  for (const k of gone) delete d.activity[k]
   return (d.activity[day] ??= emptyActivity())
 }
 

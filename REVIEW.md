@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 549 lines in 29 groups
+- 559 lines in 30 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -661,7 +661,22 @@ Version 1.5: on the show date, home is this calm page instead of the plan. Five 
 - You’re ready. Enjoy your show! <sub>`kid.showDay.ready`</sub>
 - This is your Show day page. On the day of the show, it’s your home page. <sub>`kid.showDay.tryEarly`</sub>
 
-## 29. Lessons (79)
+## 29. After the show (10)
+
+Version 1.5: from the day after the show date, home celebrates what she did to get there (days practised, parts learned, stage lights; only counts above zero, never a score), asks once for one thing that went well and one to work on, and a grown-up can press and hold to set the next show.
+
+- You did it! <sub>`kid.afterShow.title`</sub>
+- Look at everything you did to get there. <sub>`kid.afterShow.intro`</sub>
+- You practised on {n} days. <sub>`kid.afterShow.days`</sub>
+- You practised on 1 day. <sub>`kid.afterShow.dayOne`</sub>
+- You learned {n} parts of your solo. <sub>`kid.afterShow.parts`</sub>
+- You learned 1 part of your solo. <sub>`kid.afterShow.partOne`</sub>
+- You switched on {n} stage lights. <sub>`kid.afterShow.lights`</sub>
+- You switched on 1 stage light. <sub>`kid.afterShow.lightOne`</sub>
+- Now think back to your show. <sub>`kid.afterShow.thinkBack`</sub>
+- Grown-ups: hold to set the next show <sub>`kid.afterShow.nextShowHold`</sub>
+
+## 30. Lessons (79)
 
 The eight skill lessons, in full, each read aloud by the coach word for word, with its “try it” and the line that puts her teachers first.
 

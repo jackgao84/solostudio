@@ -41,6 +41,12 @@ const STEPS: Record<number, (doc: Obj) => Obj> = {
     const added = DEFAULT_REFS.filter((r) => (r.role === 'voiceGuide' || r.role === 'karaoke') && !has(r.role)).map((r) => ({ ...r }))
     return { ...doc, schemaVersion: 5, ...(refs ? { refs: [...refs, ...added] } : {}) }
   },
+  /**
+   * 5 → 6 (version 1.5): no practice days kept from before the practice log yet (the log still holds
+   * the last four months), and her notes after a show are a kind of their own. Nothing already there
+   * changes.
+   */
+  5: (doc) => ({ ...doc, schemaVersion: 6, practisedDays: [] }),
 }
 
 const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v)

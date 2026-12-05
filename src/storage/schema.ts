@@ -11,8 +11,9 @@ import { DEFAULT_REFS } from '../content/references'
  * 1: version 1.0. 2: version 1.1 (stage, sounds, Showtime routine, notes, practice log, tour, celebrations).
  * 3: version 1.2 (narration, her lessons, the setup wizard). 4: version 1.3 (her own parts).
  * 5: version 1.4 (the two karaoke videos, and the guide: the singer's voice in time with her track).
+ * 6: version 1.5 (practice days kept after the practice log lets them go, and her notes after a show).
  */
-export const CURRENT_SCHEMA_VERSION = 5
+export const CURRENT_SCHEMA_VERSION = 6
 
 export type Lang = 'en' | 'ko'
 
@@ -147,8 +148,9 @@ export interface Reflection {
   id: string
   /** ISO time. */
   at: string
-  kind: 'showtime' | 'clip' | 'family'
-  /** 'run' for the whole track, else a section id. */
+  /** 'show' (version 1.5): after a show, the day after or later. */
+  kind: 'showtime' | 'clip' | 'family' | 'show'
+  /** 'run' for the whole track, else a section id; for 'show', the show's date. */
   target: string
   wentWell: string
   workOn: string
@@ -355,6 +357,11 @@ export interface SaveData {
   parts: MyPart[]
   /** The singer's voice in time with her track (version 1.4). */
   guide: Guide
+  /**
+   * Days she practised (YYYY-MM-DD, in order) that the practice log has let go of (version 1.5), so
+   * the celebration after a show can count every day of a long run-up.
+   */
+  practisedDays: string[]
 }
 
 /** The original video (a default reference) stands in for her track until it is loaded. */
@@ -434,5 +441,6 @@ export function defaultSave(_now: Date = new Date()): SaveData {
     wizard: { at: null, done: [] },
     parts: [],
     guide: emptyGuide(),
+    practisedDays: [],
   }
 }

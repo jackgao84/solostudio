@@ -31,6 +31,7 @@ import { clipsScreen } from './screens/kid/clips'
 import { lessonScreen, lessonsScreen } from './screens/kid/lessons'
 import { grownupsHome } from './screens/grownups/home'
 import { askPersistenceOnce, planScreen } from './screens/grownups/plan'
+import { nextShowScreen } from './screens/grownups/new-show'
 import { trackScreen } from './screens/grownups/track'
 import { refsScreen, tapsScreen } from './screens/grownups/refs'
 import { sectionEditor, sectionsAdmin } from './screens/grownups/sections'
@@ -101,6 +102,7 @@ const routes: [string, Screen][] = [
   ['/showday/:step', showDayStepScreen],
   ['/grownups', grownupsHome],
   ['/grownups/plan', planScreen],
+  ['/grownups/next-show', nextShowScreen],
   ['/grownups/track', trackScreen],
   ['/grownups/refs', refsScreen],
   ['/grownups/taps/:ref', tapsScreen],

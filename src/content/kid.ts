@@ -416,4 +416,17 @@ export const KID_COPY = {
     ready: 'You’re ready. Enjoy your show!',
     tryEarly: 'This is your Show day page. On the day of the show, it’s your home page.',
   },
+  /** Home from the day after the show (version 1.5): what she did to get there. Counts, never a score. */
+  afterShow: {
+    title: 'You did it!',
+    intro: 'Look at everything you did to get there.',
+    days: 'You practised on {n} days.',
+    dayOne: 'You practised on 1 day.',
+    parts: 'You learned {n} parts of your solo.',
+    partOne: 'You learned 1 part of your solo.',
+    lights: 'You switched on {n} stage lights.',
+    lightOne: 'You switched on 1 stage light.',
+    thinkBack: 'Now think back to your show.',
+    nextShowHold: 'Grown-ups: hold to set the next show',
+  },
 } as const

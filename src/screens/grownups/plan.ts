@@ -6,13 +6,13 @@
 import { save, today, update } from '../../app/ctx'
 import type { Screen } from '../../app/router'
 import { isDayKey } from '../../model/dates'
-import { resetForNewShow } from '../../model/shows'
 import { requestPersistence } from '../../storage/persist'
 import { DEFAULT_HOLIDAY_MINUTES, DEFAULT_SCHOOL_MINUTES } from '../../storage/schema'
 import { store } from '../../storage/store'
-import { button, confirmButton } from '../../ui/components'
+import { button } from '../../ui/components'
 import { h } from '../../ui/dom'
 import { field, grownScreen, savedNote } from './common'
+import { newShowForm } from './new-show'
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
@@ -87,33 +87,11 @@ export const planScreen: Screen = (root) => {
   const el = grownScreen(root, 'grownups-plan', 'Show and plan', '/grownups', form)
 
   if (d.show) {
-    const newName = input('newShowName', '')
-    const newDate = input('newShowDate', '', 'date')
-    const resetStatus = h('div', { class: 'form-status' })
-    const reset = h(
-      'form',
-      { class: 'reset-form card stack' },
-      h('h2', null, 'A new show'),
-      h('p', { class: 'note' }, 'For the next show (the talent show after the showcase): the plan starts again from today and counts back from the new date. Sections, lines, marks and everything she has ticked stay as they are.'),
-      h('div', { class: 'form-grid' }, field('New show name', newName), field('New show date', newDate)),
-      resetStatus,
-      h(
-        'div',
-        { class: 'row' },
-        confirmButton('Reset the plan for this show', 'Yes, reset it', () => {
-          if (!isDayKey(newDate.value) || newDate.value < today()) {
-            resetStatus.replaceChildren(h('p', { class: 'import-error' }, 'Pick a new show date from today on.'))
-            return
-          }
-          store().writeBackup()
-          store().replace(resetForNewShow(save(), { name: newName.value.trim() || 'the show', date: newDate.value }, today()))
-          showName.value = save().show?.name ?? ''
-          showDate.value = save().show?.date ?? ''
-          resetStatus.replaceChildren(savedNote('Done. The plan now counts back from the new show.'))
-        }),
-      ),
+    el.append(
+      newShowForm(() => {
+        showName.value = save().show?.name ?? ''
+        showDate.value = save().show?.date ?? ''
+      }),
     )
-    reset.addEventListener('submit', (e) => e.preventDefault())
-    el.append(reset)
   }
 }

@@ -5,6 +5,7 @@
  * "one thing" notes. Counts of what she did, never how well.
  */
 import type { LadderId, Reflection, SaveData } from '../storage/schema'
+import { PRACTISED_SECONDS } from './activity'
 import { addDays, dayKey } from './dates'
 import { stepById } from './ladders'
 import { orderSections } from './timing'
@@ -25,16 +26,29 @@ const localDay = (iso: string): string => {
   return Number.isNaN(t.getTime()) ? '' : dayKey(t)
 }
 
+/**
+ * The days (YYYY-MM-DD, on the iPad's clock) she wrote a note after practising: after Showtime, a clip
+ * or performing for family. Her note about a show is written on home, with no practice (version 1.5).
+ */
+export function noteDays(save: Pick<SaveData, 'reflections'>): Set<string> {
+  return new Set(save.reflections.filter((r) => r.kind !== 'show').map((r) => localDay(r.at)))
+}
+
+/** She practised that day: a minute or more of practice, a ticked step, a finished block or a note. */
+export function practisedOn(save: Pick<SaveData, 'activity' | 'days'>, date: string, notes: Set<string>): boolean {
+  const a = save.activity[date]
+  return (a?.seconds ?? 0) >= PRACTISED_SECONDS || (a?.ticks.length ?? 0) > 0 || (save.days[date]?.done.length ?? 0) > 0 || notes.has(date)
+}
+
 export function weekSummary(save: SaveData, today: string): WeekSummary {
   const from = addDays(today, -6)
   const dates = Array.from({ length: 7 }, (_, i) => addDays(from, i))
-  const reflectionDays = new Set(save.reflections.map((r) => localDay(r.at)))
+  const notes = noteDays(save)
   const days = dates.map((date) => {
     const a = save.activity[date]
     const seconds = a?.seconds ?? 0
     const steps = a?.ticks.length ?? 0
-    const practised = seconds >= 60 || steps > 0 || (save.days[date]?.done.length ?? 0) > 0 || reflectionDays.has(date)
-    return { date, minutes: Math.round(seconds / 60), steps, practised, seconds }
+    return { date, minutes: Math.round(seconds / 60), steps, practised: practisedOn(save, date, notes), seconds }
   })
   const ticks = dates.flatMap((date) => save.activity[date]?.ticks ?? [])
   const marked = new Set(dates.flatMap((date) => save.activity[date]?.shaky ?? []))

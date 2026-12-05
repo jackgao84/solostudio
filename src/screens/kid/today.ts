@@ -27,6 +27,7 @@ import { fill, h } from '../../ui/dom'
 import { homeMode } from '../../model/showday'
 import { kidScreen } from './common'
 import { showDayView } from './showday'
+import { afterShowView, nextShowView } from './aftershow'
 
 const T = KID_COPY.today
 const H = KID_COPY.home
@@ -83,9 +84,10 @@ export const todayScreen: Screen = (root) => {
     return () => stopUpdates()
   }
   const day = todayPlan(d, t)
-  if (d.show && t > d.show.date) {
-    top.append(h('div', { class: 'today__start' }, button(KID_COPY.room.open, () => go('/room'), { class: 'btn--huge room-go' })), head)
-    below.append(h('p', { class: 'show-over' }, T.showOver))
+  // From the day after the show (version 1.5): what she did to get there, her thoughts, the next show.
+  if (homeMode(d, t) === 'afterShow') {
+    top.append(h('div', { class: 'today__start' }, button(KID_COPY.room.open, () => go('/room'), { class: 'btn--huge room-go' })), head, ...afterShowView())
+    below.append(nextShowView())
   } else {
     if (d.show) {
       const dday = ddayLabel(daysBetween(t, d.show.date))

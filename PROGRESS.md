@@ -149,6 +149,27 @@ changed without the owner's approval.
      10-minute day with no practice in it; at 175–184 minutes a learn-phase light day plans 92 for 90.
      The day before no longer has the first fault.
    - Unit 418 (the 16 approved 5 → 6 assertions wait for part 3); WebKit day-before and session 16/16.
+3. [x] The day after. The owner approved changing 5 to 6 in the existing migration checks and nothing
+   else in them (ce2c17d). Checks first (ac32b2a): `tests/fixtures/v5-save.ts` (a save exactly as 1.4
+   wrote it), `tests/unit/migration-v6.test.ts`, `tests/unit/after-show.test.ts`,
+   `e2e/migration-v6.spec.ts`, `e2e/after-show.spec.ts`. Code: save version 6 (`schema.ts`,
+   `normalize.ts`, `migrate.ts` step 5, `activity.ts` keeps pruned practised days); the week's
+   practised-day rule shared as `practisedOn` (`week.ts`, unchanged); `src/model/aftershow.ts` (the
+   counts, the lines, her note for this show); `src/screens/kid/aftershow.ts` (the celebration, her
+   thoughts, the next show behind a hold) on home (`today.ts`); `src/screens/grownups/new-show.ts`
+   (the "A new show" form moved out of Show and plan unchanged, and Grown-ups → The next show at
+   `/grownups/next-show`); Her week labels a show note "The show". Nothing new is spoken (home never
+   speaks), so no new clips. REVIEW.md regenerated.
+   - A fix to my own new check, no assertion changed (a963088): after a refused date the reset button
+     is still asking ("Yes, reset it"), as it always has on Show and plan.
+   - A review workflow (3 reviewers, 2 skeptics per finding) confirmed one fault, fixed: her note
+     about the show (written on home, with no practice) made its day a practised day in Her week, and
+     at the start of the next run-up if a grown-up set the next show that day. Show notes no longer
+     count as practice; notes after Showtime, a clip or performing for family still do. A check was
+     added first (68690c3), failing on the old code. Rejected (0–2 or 1–1): impossible but
+     well-formed dates in a hand-edited backup's kept days; a show date changed with Save plan instead
+     of A new show counting the earlier run-up too (Save plan keeps the plan's first day, as before);
+     the next show set before she answers (the checks' own flow; she is asked first on the page).
 
 Decisions (1.5):
 
@@ -179,6 +200,23 @@ Decisions (1.5):
   page hushes the coach only while a walk-on is under way.
 - D48. Home on the day before says what the day is for ("Tomorrow is the show! Today: one full run and
   the walk-on, then rest.") in place of the light-day line and the phase's note.
+- D49. Save version 6 is 1.5's only save change: `practisedDays`, the days she practised (a minute or
+  more, or a ticked step) kept as dates when the practice log (120 days) lets them go, so a long
+  run-up still counts; and a note kind `show` whose target is the show's date. 5 → 6 adds
+  `practisedDays: []` and nothing else; a 1.4 save's own log already covers its last four months.
+- D50. The celebration covers the run-up from the plan's first day to the show date (both included):
+  the days she practised (the grown-ups' week rule, plus the kept days), the parts she learned (a
+  section with every rung of its three ladders ticked, and each of her own parts ticked at every
+  speed) and her stage lights (every rung ticked on sections she still has, and every part speed
+  ticked). Only counts above zero are shown, the singular for one; never "x of y", a percent or a
+  score. With nothing to count, just "You did it!".
+- D51. Her thoughts on the show use the Showtime reflection (a chip or her own words, one thing that
+  went well, then one to work on), asked once per show, then the brave note and Up Anyway. Her week
+  lists it as "The show". It is not practice: a day with only that note is not a practised day.
+- D52. The next show: "The show has happened" stays, with a grown-ups' press and hold (as long as the
+  gate's) that opens Grown-ups → The next show: the same form as Show and plan's "A new show", whose
+  reset (1.2's `resetForNewShow`) restarts the plan from today and keeps her sections, lines, parts,
+  lessons, ticks (her lights) and notes, after a backup. The Practice room stays at the top, as before.
 
 ## Version 1.4 (done)
 
@@ -652,7 +690,12 @@ npm run build        # dist/ for GitHub Pages
 
 1.5 adds unit `showday` and WebKit `showday` (home on the show date, all five steps in order with her
 track and what she hears, trying it early, Start during the cue, the cue said in full) and
-`showday-offline` (the real service worker with the network cut).
+`showday-offline` (the real service worker with the network cut); unit and WebKit `day-before` (the
+day's blocks and minutes for every setting, the walk-on in the session and on its own, the lesson
+before it when moved, "That's today's practice done" said in full); unit `migration-v6` and
+`after-show`, WebKit `migration-v6` and `after-show` (a 1.4 save carried over, what she did on 1.4
+counted, the celebration's counts, her thoughts once per show and in Her week, the next show behind
+the hold). The existing migration checks expect version 6 (approved by the owner, ce2c17d).
 
 1.4 adds unit `karaoke`, `migration-v5`, `guide` and WebKit `karaoke`, `migration-v5`, `guide` (her
 track and the guide made on the spot; the debug hook's `voice()` and `hear()` let the checks read the

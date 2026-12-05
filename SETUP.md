@@ -162,6 +162,26 @@ stage lights.
 Finished lessons fold away. **Start today's practice** runs today's lessons one after another, and
 the coach says what's next.
 
+## Show day, the day before and the day after (version 1.5)
+
+- **The day before** the show is light on purpose: a warm-up, one full run in Showtime, the walk-on on
+  its own (no music), the listening run and the cool-down, never more than 25 minutes. Home says so.
+- **On the show date** her home page is the **Show day** page instead of the plan: five steps, each
+  with a Start, or **Let's get ready** to go through them in order (the coach says what's next).
+  The warm-up; one **marking run** of her whole track at half energy (with the words if she has them
+  on, and the voice control as in Showtime); the **walk-on and bow** with no music; the **breathing
+  circle**; and **"I'm excited"**. Nothing new to learn and no ladder steps. It works with no internet
+  once the app has been opened on the iPad and her track is loaded.
+- **Try it early**: Grown-ups → **Try the Show day page**. Nothing is ticked while you try it.
+- **From the day after**, home shows what she did to get there (the days she practised from the plan's
+  first day to the show, the parts she learned and her stage lights; counts only, never a score),
+  then asks her for one thing that went well and one to work on (once per show; it shows in Her
+  week as "The show").
+- **The next show**: on that page, **Grown-ups: hold to set the next show** opens the next show's
+  name and date. **Reset the plan for this show** (then **Yes, reset it**) starts her plan again from
+  today, counting back from the new date. Her sections, lines, parts, lessons and stage lights stay.
+  The save is backed up first. **Back to practice** goes to her new plan.
+
 ## Lessons, narration and videos
 
 - **Grown-ups → Lessons and narration**: **Read lessons aloud** turns the coach's reading of the
@@ -199,8 +219,9 @@ track, local videos and clips.)
 
 ## Later
 
-- **The talent show**: Grown-ups → Show and plan → **A new show**: its name and date, then **Reset the
-  plan for this show** (then **Yes, reset it**). Everything she has learned stays.
+- **The talent show**: from the day after the show, hold **Grown-ups: hold to set the next show** on her
+  home page (or at any time, Grown-ups → Show and plan → **A new show**): its name and date, then
+  **Reset the plan for this show** (then **Yes, reset it**). Everything she has learned stays.
 - **Updates**: when a new version is ready, her home page shows **New version: tap to update**. It
   never updates in the middle of practice.
 - **The version** is shown at the bottom of the grown-ups' home.
@@ -215,6 +236,10 @@ track, local videos and clips.)
 - **Updating from 1.3**: everything carries over by itself the first time 1.4 opens (the 1.3 save is
   kept as the backup copy), her parts included; the two karaoke videos are added after your videos,
   and there is no guide file until you load one.
+- **Updating from 1.4**: everything carries over by itself the first time 1.5 opens (the 1.4 save is
+  kept as the backup copy), her parts, videos and guide included. The days she practised that the
+  practice log has already let go of (it keeps about four months) aren't known, so a very long
+  run-up may count a few days fewer after the show.
 
 ## Things to check on the iPad itself
 
@@ -243,5 +268,15 @@ These can't be checked anywhere else:
   it (just the music and the words). If either ever says "This video won't play inside the app", swap
   it in **Videos**.
 - **The screen stays awake** during practice (iPadOS 16.4 or later).
+- **Show day** (1.5): try it early from the grown-ups' area with her real track: the marking run's
+  count-in lands on the beat and her track plays from the top with the voice control as you set it;
+  the applause at the bow and the crowd during "I'm excited" are at a comfortable volume. Then turn on
+  **Airplane Mode** and open it again: the page, the coach's lines and the marking run should all
+  still work (open the app once online first, after the update).
+- **The walk-on** (1.5): on the day before, the walk-on block's countdown fits the walk from where the
+  iPad stands to her spot (change the seconds in Showtime routine), and the "5, 6, 7, 8" for the
+  opening pose comes at her track's tempo.
+- **After the show** (1.5): the press and hold for the next show needs a grown-up's full hold on the
+  real touch screen (a tap does nothing), and the date picker on the next-show screen works.
 - **Sound levels**: the coach, the stage-light sound, the crowd and the applause at a comfortable
   level from where she dances (Today → Sounds).
