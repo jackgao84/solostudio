@@ -27,6 +27,7 @@ import {
   showDayLines,
   showDayRoutine,
   showDayTitle,
+  showDayTryOut,
   walkOnAndBow,
 } from '../../src/model/showday'
 import { defaultSave, type SaveData } from '../../src/storage/schema'
@@ -147,5 +148,20 @@ describe('updates on Show day', () => {
   it('never reload a step she is doing; the Show day page itself is like home', () => {
     for (const hash of ['#/showday/warmup', '#/showday/mark?go=1', '#/showday/walkon', '#/showday/breathe', '#/showday/excited?go=1']) expect(busyRoute(hash), hash).toBe(true)
     for (const hash of ['#/showday', '#/showday?x=1', '#/today']) expect(busyRoute(hash), hash).toBe(false)
+  })
+})
+
+describe('a grown-up trying Show day early', () => {
+  it('is not her practice: a step page opened on any day but the show date logs no practice time', () => {
+    const d = saveFor()
+    for (const hash of ['#/showday/warmup', '#/showday/mark?go=1', '#/showday/breathe']) {
+      expect(showDayTryOut(hash, d, addDays(SHOW, -3)), hash).toBe(true)
+      expect(showDayTryOut(hash, d, addDays(SHOW, 2)), hash).toBe(true)
+      expect(showDayTryOut(hash, saveFor(null), SHOW), hash).toBe(true)
+      // On the day itself it is hers.
+      expect(showDayTryOut(hash, d, SHOW), hash).toBe(false)
+    }
+    // Only the step pages: everything else is as before.
+    for (const hash of ['#/showday', '#/today', '#/practice/v1/rap', '#/block/x?session=1', '#/showtime']) expect(showDayTryOut(hash, d, addDays(SHOW, -3)), hash).toBe(false)
   })
 })

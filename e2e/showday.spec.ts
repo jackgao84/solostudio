@@ -259,3 +259,35 @@ test('"Next: Marking run" is said in full, not cut off as the step gets ready', 
   expect(await page.evaluate(() => (window as unknown as { __clipStops: string[] }).__clipStops)).not.toContain(cue)
   await expect(page.getByText(KID_COPY.practice.needsTrack)).toBeVisible()
 })
+
+test('trying a step early is not her practice: no practice time is logged, unlike on the day', async ({ page }) => {
+  test.setTimeout(90_000)
+  const t = today()
+  // Practise for a while on a step page, tapping now and then (the log counts every 5 seconds).
+  const stay = async () => {
+    for (let i = 0; i < 4; i++) {
+      await page.waitForTimeout(3500)
+      await page.locator('h1').dispatchEvent('pointerdown')
+    }
+  }
+  const early = setUpSave({ showInDays: 10 })
+  early.tour.seen = true
+  await seedSave(page, early)
+  await page.goto('./#/today')
+  await holdGate(page)
+  await tap(page.getByRole('button', { name: 'Try the Show day page' }))
+  await tap(page.locator('.showday-step[data-step="warmup"]').getByRole('button'))
+  await expectRoute(page, '/showday/warmup')
+  await stay()
+  expect((await readSave(page)).activity[t]?.seconds ?? 0).toBe(0)
+
+  // On the show date the same page is her practice.
+  const real = setUpSave({ showInDays: 0 })
+  real.tour.seen = true
+  await seedSave(page, real)
+  await page.goto('./#/today')
+  await tap(page.locator('.showday-step[data-step="warmup"]').getByRole('button'))
+  await expectRoute(page, '/showday/warmup')
+  await stay()
+  expect((await readSave(page)).activity[t]?.seconds ?? 0).toBeGreaterThan(0)
+})
