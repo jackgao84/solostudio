@@ -119,7 +119,7 @@ test('all five steps in order with her track, each said first, nothing said over
   await expect.poll(async () => (await trackAudio(page))?.paused, { timeout: 10_000 }).toBe(false)
   expect((await trackAudio(page))!.time).toBeLessThan(2)
   await expect(page.locator('.mark-note')).toHaveText(KID_COPY.practice.energyHalf)
-  await expect(page.locator('.progress__bar')).toBeVisible()
+  await expect(page.locator('.progress')).toBeVisible()
   await expect(page.getByRole('button', { name: KID_COPY.showtime.stopHold })).toBeVisible()
   await checkScreen(page, 'kid', 'show day marking run')
   await expect(page.locator('.routine-done')).toHaveText(D.markDone, { timeout: 20_000 })
