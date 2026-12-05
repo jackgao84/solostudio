@@ -138,6 +138,21 @@ describe('her thoughts after the show', () => {
     expect(showReflection(resetForNewShow(d, { name: 'Talent show', date: '2031-05-20' }, addDays(SHOW, 2)))).toBeNull()
   })
 
+  it('are not practice: a day with only her note about the show is not a practised day', () => {
+    const d = base()
+    const day = addDays(SHOW, 1)
+    d.reflections = [{ id: 'mine', at: local(day), kind: 'show', target: SHOW, wentWell: 'I smiled', workOn: 'Breathing' }]
+    const w = weekSummary(d, day)
+    expect(w.daysPractised).toBe(0)
+    expect(w.days.find((x) => x.date === day)?.practised).toBe(false)
+    // A grown-up sets the next show the same day: the next run-up starts with nothing practised yet.
+    const next = resetForNewShow(d, { name: 'Talent show', date: addDays(day, 30) }, day)
+    expect(showCelebration(next).daysPractised).toBe(0)
+    // Notes after practising still count, as before.
+    d.reflections.push({ id: 'st', at: local(day, 18), kind: 'showtime', target: 'run', wentWell: 'a', workOn: 'b' })
+    expect(weekSummary(d, day).daysPractised).toBe(1)
+  })
+
   it('come through the save and show in the grown-ups’ week', () => {
     const d = base()
     const at = local(addDays(SHOW, 1))
