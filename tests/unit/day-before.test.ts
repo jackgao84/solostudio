@@ -115,6 +115,20 @@ describe('the day before in the guided session and on home', () => {
     expect(routeFor(walk)).toBe(`/block/${encodeURIComponent(walk.blockId)}?session=1`)
   })
 
+  it('gives a lesson she still needs before the walk-on, even when she has moved it before the run', () => {
+    const late = structuredClone(d)
+    late.lessons.done = SKILL_LESSON_IDS.filter((id) => id !== 'performing')
+    const walk = day.blocks.find((b) => b.type === 'walkon')!.id
+    const run = day.blocks.find((b) => b.type === 'runthrough')!.id
+    // In the plan's order the lesson comes before the run, as before.
+    expect(sessionItems(late, day, TODAY).map((i) => (i.kind === 'lesson' ? i.lessonId : i.kind))).toEqual(['routine', 'performing', 'showtime', 'walkon', 'listen', 'routine'])
+    // She moved the walk-on above the run: the lesson comes first, once.
+    late.days[TODAY] = { order: day.blocks.map((b) => b.id).map((id) => (id === walk ? run : id === run ? walk : id)), done: [] }
+    const items = sessionItems(late, day, TODAY)
+    expect(items.map((i) => (i.kind === 'lesson' ? i.lessonId : i.kind))).toEqual(['routine', 'performing', 'walkon', 'showtime', 'listen', 'routine'])
+    expect(items[1]).toEqual({ kind: 'lesson', blockId: 'lesson:performing', lessonId: 'performing', before: walk })
+  })
+
   it('says "Next: Walk-on" in the coach’s voice', () => {
     const cue = fill(KID_COPY.cues.nextBlock, { block: BLOCK_COPY.walkon.title })
     expect(narrationLines().map((l) => l.text)).toContain(cue)

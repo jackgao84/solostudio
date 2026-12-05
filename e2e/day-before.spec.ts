@@ -9,7 +9,7 @@ import { BLOCK_COPY } from '../src/content/blocks'
 import { KID_COPY } from '../src/content/kid'
 import { COUNT_IN_WORDS } from '../src/model/countin'
 import { checkScreen, expect, expectRoute, readSave, seedSave, setUpSave, tap, today, ytPlayers } from './helpers'
-import { nothingSpokenOverMedia, test, words } from './voice'
+import { nothingSpokenOverMedia, spoken, test, words } from './voice'
 
 const TYPES = ['warmup', 'runthrough', 'walkon', 'listen', 'cooldown']
 
@@ -84,4 +84,35 @@ test('the walk-on block on its own: she starts it, then All done', async ({ page
   await tap(page.getByRole('button', { name: KID_COPY.block.allDone }))
   await expectRoute(page, '/today')
   await expect(page.locator('.block[data-type="walkon"] .block__done')).toHaveText(KID_COPY.today.doneMark)
+})
+
+test('the walk-on as the last thing in the session: "That’s today’s practice done" is said in full', async ({ page }) => {
+  test.setTimeout(60_000)
+  // Notes every recorded line that is stopped before its end.
+  await page.addInitScript(() => {
+    const stops: string[] = []
+    ;(window as unknown as { __clipStops: string[] }).__clipStops = stops
+    const stop = AudioBufferSourceNode.prototype.stop
+    AudioBufferSourceNode.prototype.stop = function (this: AudioBufferSourceNode & { solostudioSay?: unknown }, ...args: unknown[]) {
+      if (typeof this.solostudioSay === 'string') stops.push(this.solostudioSay)
+      return (stop as (...a: unknown[]) => void).apply(this, args)
+    }
+  })
+  const save = setUpSave({ showInDays: 1 })
+  save.tour.seen = true
+  save.showtime = { breaths: 1, walkOnSeconds: 3 }
+  const t = today()
+  // Everything else is done already (she did those on their own).
+  save.days[t] = { order: [], done: [`${t}-0-warmup`, `${t}-1-runthrough`, `${t}-3-listen`, `${t}-4-cooldown`] }
+  await seedSave(page, save)
+  await page.goto('./#/today')
+  await tap(page.getByRole('button', { name: KID_COPY.today.startPractice }))
+  await expectRoute(page, `/block/${t}-2-walkon`)
+  await expect(page.locator('.routine-done')).toHaveText(KID_COPY.showtime.walkOnDone, { timeout: 15_000 })
+  await tap(page.getByRole('button', { name: KID_COPY.session.next }))
+  await expectRoute(page, '/today')
+  const done = KID_COPY.cues.sessionDone
+  await expect.poll(async () => (await spoken(page)).filter((u) => u.clip).map((u) => u.text)).toContain(done)
+  await page.waitForTimeout(3000)
+  expect(await page.evaluate(() => (window as unknown as { __clipStops: string[] }).__clipStops)).not.toContain(done)
 })
