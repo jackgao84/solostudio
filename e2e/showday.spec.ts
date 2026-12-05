@@ -18,7 +18,7 @@ import { KID_COPY } from '../src/content/kid'
 import { ROUTINES } from '../src/content/routines'
 import { COUNT_IN_WORDS } from '../src/model/countin'
 import { checkScreen, expect, expectRoute, holdGate, loadTrack, readSave, seedSave, setUpSave, tap, today, trackAudio } from './helpers'
-import { nothingSpokenOverMedia, sounds, test, words } from './voice'
+import { nothingSpokenOverMedia, sounds, spoken, test, words } from './voice'
 
 const D = KID_COPY.showDay
 const TRACK_SECONDS = 6
@@ -211,4 +211,51 @@ test('a grown-up can open it early to try it; home keeps the plan and nothing is
   await expect(page.locator('.showday')).toHaveCount(0)
   const days = (await readSave(page)).days
   expect(Object.values(days).flatMap((d) => d.done).filter((id) => id.startsWith('showday:'))).toEqual([])
+})
+
+test('tapping Start while "Next: …" is said starts the step once, not twice', async ({ page }) => {
+  test.setTimeout(60_000)
+  const save = setUpSave({ showInDays: 0 })
+  save.showtime = { breaths: 1, walkOnSeconds: 3 }
+  save.days[today()] = { order: [], done: ['showday:warmup', 'showday:mark'] }
+  await seedSave(page, save)
+  await page.goto('./#/today')
+  await tap(page.getByRole('button', { name: D.start }))
+  await expectRoute(page, '/showday/walkon')
+  // She doesn't wait for it to start by itself.
+  await tap(page.getByRole('button', { name: KID_COPY.today.start, exact: true }))
+  const counts: string[] = []
+  const t0 = Date.now()
+  while (Date.now() - t0 < 6000) {
+    const c = await page.evaluate(() => document.querySelector('.walk-count')?.textContent ?? '')
+    if (c && counts[counts.length - 1] !== c) counts.push(c)
+    await page.waitForTimeout(100)
+  }
+  expect(counts).toEqual(['3', '2', '1'])
+  expect((await words(page)).filter((w) => w === KID_COPY.showtime.walk)).toHaveLength(1)
+})
+
+test('"Next: Marking run" is said in full, not cut off as the step gets ready', async ({ page }) => {
+  // Notes every recorded line that is stopped before its end.
+  await page.addInitScript(() => {
+    const stops: string[] = []
+    ;(window as unknown as { __clipStops: string[] }).__clipStops = stops
+    const stop = AudioBufferSourceNode.prototype.stop
+    AudioBufferSourceNode.prototype.stop = function (this: AudioBufferSourceNode & { solostudioSay?: unknown }, ...args: unknown[]) {
+      if (typeof this.solostudioSay === 'string') stops.push(this.solostudioSay)
+      return (stop as (...a: unknown[]) => void).apply(this, args)
+    }
+  })
+  // No track and no video standing in: the step is ready at once, the quickest it can be.
+  const save = setUpSave({ showInDays: 0, standIn: '' })
+  save.days[today()] = { order: [], done: ['showday:warmup'] }
+  await seedSave(page, save)
+  await page.goto('./#/today')
+  await tap(page.getByRole('button', { name: D.start }))
+  await expectRoute(page, '/showday/mark')
+  const cue = `Next: ${D.markTitle}`
+  await expect.poll(async () => (await spoken(page)).filter((u) => u.clip).map((u) => u.text)).toContain(cue)
+  await page.waitForTimeout(3000)
+  expect(await page.evaluate(() => (window as unknown as { __clipStops: string[] }).__clipStops)).not.toContain(cue)
+  await expect(page.getByText(KID_COPY.practice.needsTrack)).toBeVisible()
 })
