@@ -7,6 +7,12 @@
 
 ## Status
 
+- **Change freeze until 19 December 2026** (the owner, 2026-12-05): no more changes before then
+  unless something breaks. Every push to `main` redeploys the live site, so this note is committed
+  locally and pushed after the freeze. For after the showcase: fix the plan's rounding quirk (Version
+  1.5, part 2: 11 minutes of blocks for a 15-minute-a-day plan's 10-minute days, and 92 for 90 at
+  175–184 minutes).
+
 - **Version 1.5.0 done and live (2026-12-05), build aafe651** (see "Version 1.5" below): Show day,
   the day before and the day after (save version 6). The deploy workflow (run 47485269207) passed:
   unit "Test Files 46 passed (46)", "Tests 442 passed (442)"; "Voice check: all 226 lines have clips".
@@ -159,7 +165,8 @@ changed without the owner's approval.
    - Found by the review, pre-existing, not changed (outside the brief, for the owner): at 15 minutes
      a day (the form's minimum), weekly light days and show day plan 11 minutes of blocks for a
      10-minute day with no practice in it; at 175–184 minutes a learn-phase light day plans 92 for 90.
-     The day before no longer has the first fault.
+     The day before no longer has the first fault. The owner (2026-12-05): leave it for now, a fix
+     for after the showcase.
    - Unit 418 (the 16 approved 5 → 6 assertions wait for part 3); WebKit day-before and session 16/16.
 3. [x] The day after. The owner approved changing 5 to 6 in the existing migration checks and nothing
    else in them (ce2c17d). Checks first (ac32b2a): `tests/fixtures/v5-save.ts` (a save exactly as 1.4
