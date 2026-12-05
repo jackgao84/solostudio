@@ -29,8 +29,8 @@ function storageWith(doc: unknown): MemoryStorage {
 }
 
 describe('the save’s version', () => {
-  it('is 5, and a fresh save has every new part', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(5)
+  it('is 6, and a fresh save has every new part', () => {
+    expect(CURRENT_SCHEMA_VERSION).toBe(6)
     const d = defaultSave() as unknown as Record<string, unknown>
     for (const k of NEW_KEYS) expect(d[k], k).toBeDefined()
   })

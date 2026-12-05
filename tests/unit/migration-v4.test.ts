@@ -31,7 +31,7 @@ function storageWith(doc: unknown): MemoryStorage {
 
 describe('version 4 of the save', () => {
   it('is the current one, and a fresh save has no parts yet', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(5)
+    expect(CURRENT_SCHEMA_VERSION).toBe(6)
     expect(defaultSave().parts).toEqual([])
   })
 
@@ -46,7 +46,7 @@ describe('a version-3 (1.2) save carries over', () => {
     const v3 = v3Save()
     const { data, info } = loadSave(storageWith(v3))
     expect(info).toEqual({ kind: 'migrated', from: 3 })
-    expect(data.schemaVersion).toBe(5)
+    expect(data.schemaVersion).toBe(6)
     const got = data as unknown as Record<string, unknown>
     for (const k of V3_KEYS) expect(got[k], k).toEqual(k === 'refs' ? [...(v3.refs as unknown[]), ...KARAOKE_REFS] : v3[k])
     expect(data.narration.on).toBe(false)
@@ -63,7 +63,7 @@ describe('a version-3 (1.2) save carries over', () => {
     const store = new Store(storage, 0)
     expect(store.loadInfo.kind).toBe('migrated')
     expect(storage.getItem(KEYS.backup)).toBe(before)
-    expect(JSON.parse(storage.getItem(KEYS.save)!).schemaVersion).toBe(5)
+    expect(JSON.parse(storage.getItem(KEYS.save)!).schemaVersion).toBe(6)
     const saved = storage.getItem(KEYS.save)
     const again = new Store(storage, 0)
     expect(again.loadInfo.kind).toBe('loaded')
@@ -73,7 +73,7 @@ describe('a version-3 (1.2) save carries over', () => {
 
   it('is the same through migrate() on its own or the store', () => {
     const viaMigrate = migrate(v3Save()) as Record<string, unknown>
-    expect(viaMigrate.schemaVersion).toBe(5)
+    expect(viaMigrate.schemaVersion).toBe(6)
     expect(viaMigrate.parts).toEqual([])
     expect(loadSave(storageWith(v3Save())).data).toEqual(loadSave(storageWith(viaMigrate)).data)
   })
@@ -88,7 +88,7 @@ describe('a version-3 (1.2) save carries over', () => {
   it('brings 1.0 and 1.1 saves all the way up, with no parts', () => {
     for (const old of [v1Save(), v2Save()]) {
       const { data } = loadSave(storageWith(old))
-      expect(data.schemaVersion).toBe(5)
+      expect(data.schemaVersion).toBe(6)
       expect(data.parts).toEqual([])
     }
   })
