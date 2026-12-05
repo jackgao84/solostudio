@@ -7,10 +7,20 @@
 
 ## Status
 
-- **Version 1.5 in progress** (see "Version 1.5" below): Show day, the day before and the day after.
-  All three parts are done and committed: 1 (Show day), 2 (the day before), 3 (the day after, save
-  version 6). Full checks and every new screen in both orientations done; next: 1.5.0, push, the
-  deploy and the live site.
+- **Version 1.5.0 done and live (2026-12-05), build aafe651** (see "Version 1.5" below): Show day,
+  the day before and the day after (save version 6). The deploy workflow (run 47485269207) passed:
+  unit "Test Files 46 passed (46)", "Tests 442 passed (442)"; "Voice check: all 226 lines have clips".
+  The live bundle reads version 1.5.0, build aafe651; `sw.js` precaches 235 files (226 clips).
+  Confirmed in WebKit against the live site at iPad portrait and landscape (a scratch spec, not kept):
+  the grown-ups' version line reads "Version 1.5.0 · build aafe651 · 2026-12-05"; the service worker
+  controls the page, with one `solostudio:precache:<hash>` cache of 235 files (226 clips); a 1.4 save
+  carries over (save version 6, `practisedDays` empty, the 1.4 document as the backup copy); on the
+  show date home is Show day with its five steps; the day before is warm-up, run-through, walk-on,
+  listening run, cool-down; the day after shows "You did it!", her two questions and the grown-ups'
+  hold for the next show. Show day offline was not driven on the live site: WebKit's simulated
+  offline mode can't load any page (an internal error); the local offline checks cover it with the
+  server really stopped. This PROGRESS update is a later docs-only commit, so the live build line
+  then reads its hash.
 
 - **Version 1.4.0 done and live (2026-11-27), build ff49f9f** (see "Version 1.4" below). The deploy
   workflow's unit checks passed (42 files, 399). The live bundle reads version 1.4.0, build ff49f9f,
@@ -111,7 +121,7 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.5 (in progress)
+## Version 1.5 (done)
 
 The owner's 1.5 brief: show day and the day after. Three parts, each checks first, then code, a commit
 after each; the existing save migrates under test (save version 6, part 3). No existing check is
@@ -196,6 +206,7 @@ Then, for all of 1.5:
   "I'm excited", ready), home when all five are done; the day before's home and its walk-on block
   (before, walking, the pose, done); after the show (the celebration, her two questions, saved, the
   next day, nothing to count) and The next show. Nothing cut off, no sideways scrolling.
+- [x] Version 1.5.0 (aafe651), pushed, deployed, live site checked (see Status).
 
 Decisions (1.5):
 
