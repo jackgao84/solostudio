@@ -9,6 +9,7 @@ import { sessionItem, sessionNext } from '../../app/session'
 import type { Screen } from '../../app/router'
 import { KID_COPY } from '../../content/kid'
 import { LESSONS, lessonVideo } from '../../content/lessons'
+import { lessonFits, routineIn } from '../../model/routine-type'
 import { lessonScript } from '../../content/narration'
 import type { Player } from '../../media/player'
 import { button } from '../../ui/components'
@@ -22,6 +23,9 @@ const L = KID_COPY.lessons
 
 export const lessonsScreen: Screen = (root) => {
   const done = new Set(save().lessons.done)
+  // A dance routine (version 1.6) leaves the voice lessons out.
+  const routine = routineIn(save())
+  const shown = LESSONS.filter((l) => lessonFits(routine, l.id))
   kidScreen(
     root,
     'lessons',
@@ -30,13 +34,13 @@ export const lessonsScreen: Screen = (root) => {
     h(
       'div',
       { class: 'lesson-cards' },
-      ...LESSONS.map((l) =>
+      ...shown.map((l) =>
         button(
           [h('span', { class: 'lesson-card__title' }, l.title), h('span', { class: 'note' }, fill(L.minutes, { n: l.minutes })), done.has(l.id) ? h('span', { class: 'lesson-card__done', 'aria-hidden': 'true' }, '✓') : null],
           () => go(`/lesson/${l.id}`),
           { class: `lesson-card${done.has(l.id) ? ' is-done' : ''}` },
         ),
-      ).map((b, i) => (b.setAttribute('data-lesson', LESSONS[i].id), b)),
+      ).map((b, i) => (b.setAttribute('data-lesson', shown[i].id), b)),
     ),
   )
 }

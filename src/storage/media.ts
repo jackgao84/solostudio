@@ -20,6 +20,8 @@ export interface MediaMeta {
   createdAt: number
   /** Clips: 'section:<id>' or 'run'. Empty otherwise. */
   group: string
+  /** Clips (version 1.6): the child who filmed it. Older clips have none and belong to the first child. */
+  owner?: string
 }
 
 export interface MediaRecord extends MediaMeta {
@@ -98,7 +100,7 @@ export class MediaDb {
   }
 
   async put(rec: MediaRecord): Promise<void> {
-    const meta: MediaMeta = { id: rec.id, kind: rec.kind, name: rec.name, type: rec.type, size: rec.size, createdAt: rec.createdAt, group: rec.group }
+    const meta: MediaMeta = { id: rec.id, kind: rec.kind, name: rec.name, type: rec.type, size: rec.size, createdAt: rec.createdAt, group: rec.group, ...(rec.owner ? { owner: rec.owner } : {}) }
     if (this.blobsWork) {
       try {
         await this.write(meta, { id: rec.id, type: rec.type, blob: rec.blob })

@@ -322,7 +322,7 @@ describe('plan settings from the save', () => {
       { id: 'late', name: 'Late', lines: [], track: { start: 50, end: 60 }, refs: {}, createdAt: '2031-01-01T00:00:00.000Z' },
       { id: 'early', name: 'Early', lines: [], track: { start: 5, end: 15 }, refs: {}, createdAt: '2031-01-02T00:00:00.000Z' },
     ]
-    expect(planInputFrom(save)).toEqual({ ...input({ holidayStart: null, sectionIds: ['early', 'late'] }) })
+    expect(planInputFrom(save)).toEqual({ ...input({ holidayStart: null, sectionIds: ['early', 'late'] }), routine: 'rapDance' })
   })
 })
 

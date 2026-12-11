@@ -10,7 +10,31 @@ export const KEYS = {
   save: `${PREFIX}save`,
   /** Last known-good copy, written before imports, resets and migrations. */
   backup: `${PREFIX}save:backup`,
+  /** Who practises on this iPad (version 1.6): each child's name and colour, and who is practising now. */
+  profiles: `${PREFIX}profiles`,
+  /**
+   * A copy of the save exactly as it was when profiles arrived (version 1.6), written once before
+   * anything else and never touched again.
+   */
+  beforeProfiles: `${PREFIX}save:before-profiles`,
 } as const
+
+/**
+ * The first child keeps the save the app has always used (KEYS.save and KEYS.backup), so the save
+ * that was on the iPad before profiles never moves. Every other child gets keys of their own.
+ */
+export const FIRST_PROFILE = 'p1'
+export const PROFILE_PREFIX = `${PREFIX}profile:`
+
+export interface SaveKeys {
+  save: string
+  backup: string
+}
+
+export function saveKeysFor(profileId: string): SaveKeys {
+  if (profileId === FIRST_PROFILE) return { save: KEYS.save, backup: KEYS.backup }
+  return { save: `${PROFILE_PREFIX}${profileId}:save`, backup: `${PROFILE_PREFIX}${profileId}:backup` }
+}
 
 /** IndexedDB database holding media (her track, local reference videos, her clips). */
 export const MEDIA_DB = `${PREFIX}media`
@@ -25,4 +49,4 @@ export const CACHE_PREFIX = `${PREFIX}precache:`
 export const SW_SKIP_WAITING = `${PREFIX}skip-waiting`
 
 /** Every name above, for the prefix check. */
-export const ALL_NAMES: readonly string[] = [KEYS.save, KEYS.backup, MEDIA_DB, CACHE_PREFIX, SW_SKIP_WAITING]
+export const ALL_NAMES: readonly string[] = [KEYS.save, KEYS.backup, KEYS.profiles, KEYS.beforeProfiles, PROFILE_PREFIX, MEDIA_DB, CACHE_PREFIX, SW_SKIP_WAITING]

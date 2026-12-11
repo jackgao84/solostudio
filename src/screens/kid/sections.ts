@@ -6,7 +6,8 @@ import { go, save, sectionById, sectionsInOrder, today, update } from '../../app
 import type { Screen } from '../../app/router'
 import { KID_COPY } from '../../content/kid'
 import { LADDER_COPY } from '../../content/ladders'
-import { LADDERS, LADDER_IDS } from '../../model/ladders'
+import { LADDERS } from '../../model/ladders'
+import { laddersFor, routineIn, usesVoice } from '../../model/routine-type'
 import { logShaky } from '../../model/activity'
 import { clearShaky, dueItems, markShaky, progressOf } from '../../model/progress'
 import { stageRigs } from '../../model/stage'
@@ -61,12 +62,14 @@ export const sectionScreen: Screen = (root, { params }) => {
   }
   const el = kidScreen(root, 'section', topbar(button(KID_COPY.nav.sections, () => go('/sections'))), h('h1', null, s.name))
   const p = progressOf(save().progress, s.id)
-  if (dueItems(save().progress, [s.id], today()).length) el.append(h('p', { class: 'shaky-note' }, S.checkToday))
+  const routine = routineIn(save())
+  const ladders = laddersFor(routine)
+  if (dueItems(save().progress, [s.id], today(), ladders).length) el.append(h('p', { class: 'shaky-note' }, S.checkToday))
   el.append(
     h(
       'div',
       { class: 'ladders' },
-      ...LADDER_IDS.map((l) =>
+      ...ladders.map((l) =>
         h(
           'section',
           { class: 'ladder card', 'data-ladder': l },
@@ -88,7 +91,8 @@ export const sectionScreen: Screen = (root, { params }) => {
       'section',
       { class: 'card stack' },
       h('h2', null, S.quickTests),
-      h('div', { class: 'row' }, button(S.missingWords, () => go(`/quiz/${s.id}/words`)), button(S.buildLine, () => go(`/quiz/${s.id}/build`)), button(S.countsTest, () => go(`/quiz/${s.id}/counts`))),
+      // A dance routine (version 1.6) has no lines, so only the counts test.
+      h('div', { class: 'row' }, usesVoice(routine) ? button(S.missingWords, () => go(`/quiz/${s.id}/words`)) : null, usesVoice(routine) ? button(S.buildLine, () => go(`/quiz/${s.id}/build`)) : null, button(S.countsTest, () => go(`/quiz/${s.id}/counts`))),
       toggle(S.shaky, p.shaky, (on) =>
         update((d) => {
           const cur = progressOf(d.progress, s.id)

@@ -2,11 +2,38 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 559 lines in 30 groups
+- 578 lines in 32 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
-## 1. Welcome and the grown-ups’ button (5)
+## 1. Who’s practising? (5)
+
+Version 1.6: with two or more children on the iPad, the app opens here. A big tile for each child, with the name and colour a grown-up typed on the iPad, and a Switch button on Today.
+
+- Who’s practising? <sub>`kid.who.title`</sub>
+- Someone new <sub>`kid.who.unnamed`</sub>
+- Start practising as {name} <sub>`kid.who.tile`</sub>
+- Switch <sub>`kid.who.switch`</sub>
+- Not {name}? Switch <sub>`kid.who.switchLabel`</sub>
+
+## 2. My songs (12)
+
+Version 1.6: each child’s song library. They pick the song they are working on; each song keeps its own track, lines, videos, lessons and parts.
+
+- My songs <sub>`kid.songs.title`</sub>
+- Pick the song you’re working on. Each song keeps its own lessons and parts. <sub>`kid.songs.intro`</sub>
+- Working on this one <sub>`kid.songs.working`</sub>
+- Work on this one <sub>`kid.songs.pick`</sub>
+- Work on {song} <sub>`kid.songs.pickLabel`</sub>
+- Song {n} <sub>`kid.songs.unnamed`</sub>
+- {n} parts set up <sub>`kid.songs.sections`</sub>
+- 1 part set up <sub>`kid.songs.sectionOne`</sub>
+- A grown-up can set this one up. <sub>`kid.songs.notSetUp`</sub>
+- Now you’re working on {song}. <sub>`kid.songs.picked`</sub>
+- A grown-up can add a new song. <sub>`kid.songs.addHint`</sub>
+- My songs <sub>`kid.songs.nav`</sub>
+
+## 3. Welcome and the grown-ups’ button (5)
 
 The first screen on a new iPad (the practice room needs no setup), and the press-and-hold button.
 
@@ -16,7 +43,7 @@ The first screen on a new iPad (the practice room needs no setup), and the press
 - Grown-ups: press and hold <sub>`kid.welcome.gate`</sub>
 - Keep holding… <sub>`kid.welcome.gateHolding`</sub>
 
-## 2. Buttons that appear everywhere (7)
+## 4. Buttons that appear everywhere (7)
 
 The buttons for getting around, and the "new version" button on Today.
 
@@ -28,7 +55,7 @@ The buttons for getting around, and the "new version" button on Today.
 - New version: tap to update <sub>`kid.nav.newVersion`</sub>
 - Sounds <sub>`kid.nav.sounds`</sub>
 
-## 3. Today (33)
+## 5. Today (33)
 
 Her day: the countdown, the phase, the blocks, moving blocks, checks that are due.
 
@@ -66,7 +93,7 @@ Her day: the countdown, the phase, the blocks, moving blocks, checks that are du
 - Take the tour <sub>`kid.today.tourGo`</sub>
 - Not now <sub>`kid.today.tourLater`</sub>
 
-## 4. Home: today’s lessons and her lesson path (9)
+## 6. Home: today’s lessons and her lesson path (9)
 
 The top of the home page (Start, the D-day, today’s lessons) and her whole lesson path below it.
 
@@ -80,7 +107,7 @@ The top of the home page (Start, the D-day, today’s lessons) and her whole les
 - No show date yet, so today you do the next lessons on your path. <sub>`kid.home.noDates`</sub>
 - Start {title} <sub>`kid.home.openLesson`</sub>
 
-## 5. A section lesson (22)
+## 7. A section lesson (22)
 
 One of her sections on one ladder: its intro, its video, its steps, and what it says when setup hasn’t covered something yet.
 
@@ -116,7 +143,7 @@ One of her sections on one ladder: its intro, its video, its steps, and what it 
 - Start by marking the moves small while you rap out loud. <sub>`learn.together.2`</sub>
 - Then go full out, and link it to the part before. <sub>`learn.together.3`</sub>
 
-## 6. Phases and blocks (32)
+## 8. Phases and blocks (34)
 
 The names of the plan’s phases and the day’s blocks.
 
@@ -130,6 +157,11 @@ The names of the plan’s phases and the day’s blocks.
 - Whole run-throughs, and performing for your family. <sub>`phase.showReady.about`</sub>
 - Show day! <sub>`phase.showDay.name`</sub>
 - Warm up gently, sip water, and enjoy it. <sub>`phase.showDay.about`</sub>
+
+### Phases, dance routine
+
+- Dance moves, one section at a time, slowly. <sub>`phase.learn.danceAbout`</sub>
+- Dancing the sections in a row, and the whole routine from the top. <sub>`phase.together.danceAbout`</sub>
 
 ### Blocks
 
@@ -161,7 +193,7 @@ The names of the plan’s phases and the day’s blocks.
 - Jump back in <sub>`drill.rejoin.title`</sub>
 - If the music stops or skips, keep going and pick it back up. <sub>`drill.rejoin.how`</sub>
 
-## 7. Inside a block (15)
+## 9. Inside a block (15)
 
 The screen for one block: the gentle timer and what to practise.
 
@@ -181,7 +213,7 @@ The screen for one block: the gentle timer and what to practise.
 - {minutes} min <sub>`kid.block.minutesLeft`</sub>
 - under a minute <sub>`kid.block.lessThanMinute`</sub>
 
-## 8. Warm-up, water and cool-down (18)
+## 10. Warm-up, water and cool-down (18)
 
 The steps shown in those blocks.
 
@@ -212,7 +244,7 @@ The steps shown in those blocks.
 - Sip some water. <sub>`routine.cooldown.4`</sub>
 - Hum softly for a few seconds, then rest your voice. <sub>`routine.cooldown.5`</sub>
 
-## 9. The three ladders (44)
+## 11. The three ladders (44)
 
 Each ladder and each rung, with the one-line how-to shown on the practice screen.
 
@@ -275,7 +307,7 @@ Each ladder and each rung, with the one-line how-to shown on the practice screen
 - Say it with no voice <sub>`rapGuide.rap-fade.name`</sub>
 - No voice now. A few words hide each time. Keep rapping them anyway. <sub>`rapGuide.rap-fade.how`</sub>
 
-## 10. Practising (43)
+## 12. Practising (43)
 
 The practice screen: buttons, notes, speeds and what she sees when a video won’t play.
 
@@ -323,7 +355,7 @@ The practice screen: buttons, notes, speeds and what she sees when a video won�
 - From your teacher <sub>`kid.practice.teacherNote`</sub>
 - Back a step <sub>`kid.practice.back`</sub>
 
-## 11. Start anywhere and jump back in (8)
+## 13. Start anywhere and jump back in (8)
 
 The two drills from the together phase on: a random part with a count-in, and keeping going when the music drops out or skips.
 
@@ -336,7 +368,7 @@ The two drills from the together phase on: a random part with a count-in, and ke
 - Keep going! <sub>`kid.drills.keepGoing`</sub>
 - A grown-up needs to mark your sections on your track first. <sub>`kid.drills.needsMarks`</sub>
 
-## 12. Her stage (14)
+## 14. Her stage (14)
 
 Naming her stage and choosing its colours and her light stick’s colour.
 
@@ -355,7 +387,7 @@ Naming her stage and choosing its colours and her light stick’s colour.
 - Lime <sub>`kid.stage.lime`</sub>
 - Gold <sub>`kid.stage.gold`</sub>
 
-## 13. The listening run (5)
+## 15. The listening run (5)
 
 On light days: her track with no words on screen while she imagines performing it, eyes closed.
 
@@ -365,14 +397,14 @@ On light days: her track with no words on screen while she imagines performing i
 - Open your eyes. That was your listening run. <sub>`kid.listen.cueEnd`</sub>
 - That was your listening run. You can tap All done. <sub>`kid.listen.done`</sub>
 
-## 14. The guided session (2)
+## 16. The guided session (2)
 
 Start today’s practice: the buttons she taps between reps.
 
 - Next <sub>`kid.session.next`</sub>
 - Part {n} of {total} <sub>`kid.session.progress`</sub>
 
-## 15. Sounds (10)
+## 17. Sounds (10)
 
 Her volume and mute for the spoken cues and the sound effects.
 
@@ -387,7 +419,7 @@ Her volume and mute for the spoken cues and the sound effects.
 - Volume {n} of 5 <sub>`kid.sounds.volume`</sub>
 - Off <sub>`kid.sounds.muted`</sub>
 
-## 16. The first-run tour (10)
+## 18. The first-run tour (10)
 
 Five short slides, about 30 seconds, offered on Today the first time.
 
@@ -402,7 +434,7 @@ Five short slides, about 30 seconds, offered on Today the first time.
 - Let’s go <sub>`kid.tour.go`</sub>
 - Skip the tour <sub>`kid.tour.skip`</sub>
 
-## 17. Spoken cues (7)
+## 19. Spoken cues (7)
 
 What the coach says out loud (recorded; a custom section name is said in the iPad’s own voice). Only between reps, never over a video or her track.
 
@@ -414,7 +446,7 @@ What the coach says out loud (recorded; a custom section name is said in the iPa
 - Get to your spot <sub>`kid.cues.getToSpot`</sub>
 - Again <sub>`kid.cues.again`</sub>
 
-## 18. Her sections (18)
+## 20. Her sections (18)
 
 The list of sections and each section’s page.
 
@@ -437,7 +469,7 @@ The list of sections and each section’s page.
 - Back for a quick check today <sub>`kid.sections.checkToday`</sub>
 - ticked <sub>`kid.sections.rungTicked`</sub>
 
-## 19. Quick tests (14)
+## 21. Quick tests (14)
 
 Missing words and counts from memory.
 
@@ -456,7 +488,7 @@ Missing words and counts from memory.
 - Next line <sub>`kid.quiz.nextLine`</sub>
 - You built every line! <sub>`kid.quiz.allBuilt`</sub>
 
-## 20. Showtime (31)
+## 22. Showtime (31)
 
 The whole track from the top, with no stopping.
 
@@ -492,7 +524,7 @@ The whole track from the top, with no stopping.
 - Film my Showtime <sub>`kid.showtime.film`</sub>
 - Your Showtime is saved in My clips. <sub>`kid.showtime.filmSaved`</sub>
 
-## 21. Looking back (25)
+## 23. Looking back (25)
 
 After Showtime, a clip or performing for family: one thing that went well, one to work on.
 
@@ -528,7 +560,7 @@ After Showtime, a clip or performing for family: one thing that went well, one t
 - My face and eyes <sub>`reflect.workOn.7`</sub>
 - Keeping the mic still <sub>`reflect.workOn.8`</sub>
 
-## 22. Recording (16)
+## 24. Recording (16)
 
 The camera, recording beside the reference, and the note when an older clip is deleted.
 
@@ -549,7 +581,7 @@ The camera, recording beside the reference, and the note when an older clip is d
 - A grown-up needs to load your track before you can record. <sub>`kid.record.needsTrack`</sub>
 - Nothing was recorded that time. Tap Record to try again. <sub>`kid.record.nothingRecorded`</sub>
 
-## 23. Her clips (8)
+## 25. Her clips (8)
 
 The list of clips kept on the iPad.
 
@@ -562,7 +594,7 @@ The list of clips kept on the iPad.
 - You keep the newest 3 of each. <sub>`kid.clips.keepNote`</sub>
 - Close <sub>`kid.clips.close`</sub>
 
-## 24. The singer’s voice (6)
+## 26. The singer’s voice (6)
 
 Version 1.4: wherever her track plays, the singer’s voice from the guide file a grown-up loaded, at Off, Light or Full. {singer} is the name a grown-up types on the iPad. With no guide file, one line for a grown-up instead.
 
@@ -573,7 +605,7 @@ Version 1.4: wherever her track plays, the singer’s voice from the guide file 
 - Full <sub>`kid.voice.full`</sub>
 - A grown-up can add a guide file in Grown-ups → Her track. <sub>`kid.voice.noGuide`</sub>
 
-## 25. The coach’s voice (4)
+## 27. The coach’s voice (4)
 
 The buttons for the coach reading a lesson aloud.
 
@@ -582,7 +614,7 @@ The buttons for the coach reading a lesson aloud.
 - Replay <sub>`kid.narrator.replay`</sub>
 - Skip <sub>`kid.narrator.skip`</sub>
 
-## 26. Her own loop (9)
+## 28. Her own loop (9)
 
 Looping any bit of a video or her track herself: tap Loop start and Loop end while it plays, then nudge either end.
 
@@ -596,7 +628,7 @@ Looping any bit of a video or her track herself: tap Loop start and Loop end whi
 - Loop end earlier <sub>`kid.video.endEarlier`</sub>
 - Loop end later <sub>`kid.video.endLater`</sub>
 
-## 27. The practice room (37)
+## 29. The practice room (37)
 
 Practice that needs no setup: any video or her track, her own loop with the count-in, and her parts (saved loops she names, ticks at 50, 75 and 100% speed, renames or deletes).
 
@@ -638,7 +670,7 @@ Practice that needs no setup: any video or her track, her own loop with the coun
 - Find your part in this video. Tap Loop start where it begins, and Loop end where it finishes. <sub>`kid.room.stepHint1`</sub>
 - Then rap along with it, and tap I did it when you’re ready. <sub>`kid.room.stepHint2`</sub>
 
-## 28. Show day (18)
+## 30. Show day (18)
 
 Version 1.5: on the show date, home is this calm page instead of the plan. Five steps in order: the warm-up, one marking run with her track, the walk-on and bow with no music, the breathing circle, and “I’m excited”. A grown-up can open it early to try it.
 
@@ -661,7 +693,7 @@ Version 1.5: on the show date, home is this calm page instead of the plan. Five 
 - You’re ready. Enjoy your show! <sub>`kid.showDay.ready`</sub>
 - This is your Show day page. On the day of the show, it’s your home page. <sub>`kid.showDay.tryEarly`</sub>
 
-## 29. After the show (10)
+## 31. After the show (10)
 
 Version 1.5: from the day after the show date, home celebrates what she did to get there (days practised, parts learned, stage lights; only counts above zero, never a score), asks once for one thing that went well and one to work on, and a grown-up can press and hold to set the next show.
 
@@ -676,7 +708,7 @@ Version 1.5: from the day after the show date, home celebrates what she did to g
 - Now think back to your show. <sub>`kid.afterShow.thinkBack`</sub>
 - Grown-ups: hold to set the next show <sub>`kid.afterShow.nextShowHold`</sub>
 
-## 30. Lessons (79)
+## 32. Lessons (79)
 
 The eight skill lessons, in full, each read aloud by the coach word for word, with its “try it” and the line that puts her teachers first.
 

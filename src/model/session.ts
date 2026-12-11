@@ -20,6 +20,7 @@ import { applyOrder, type Block, type BlockType, type Drill, type PlanDay } from
 import { skillsDue, type Need } from './path'
 import { dueItems, nextStep, progressOf } from './progress'
 import { defaultSource, nextPartSpeed, roomSources } from './room'
+import { laddersFor, routineIn } from './routine-type'
 
 export type SessionItem =
   | { kind: 'routine'; blockId: string; type: BlockType }
@@ -45,7 +46,7 @@ export function practiceChoices(save: SaveData, block: Pick<Block, 'type' | 'sec
   const ladder = LADDER_OF[block.type]
   if (!ladder) return []
   const ids = [...block.sectionIds]
-  const due = dueItems(save.progress, ids.length ? save.sections.map((s) => s.id) : [], today).filter((i) => i.ladder === ladder)
+  const due = dueItems(save.progress, ids.length ? save.sections.map((s) => s.id) : [], today, laddersFor(routineIn(save))).filter((i) => i.ladder === ladder)
   for (const item of due) if (!ids.includes(item.sectionId)) ids.unshift(item.sectionId)
   const list = ids.length ? ids : save.sections.slice(0, 1).map((s) => s.id)
   return list
