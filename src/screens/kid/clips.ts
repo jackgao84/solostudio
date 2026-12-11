@@ -7,6 +7,8 @@ import { button, confirmButton } from '../../ui/components'
 import { h } from '../../ui/dom'
 import { kidScreen, topbar } from './common'
 import { revokeLater } from '../../media/blob-url'
+import { clipsOf } from '../../model/clips'
+import { me } from '../../app/profiles'
 
 const C = KID_COPY.clips
 
@@ -28,7 +30,7 @@ export const clipsScreen: Screen = (root) => {
   }
 
   const draw = async () => {
-    const clips = await (await media()).list('clip')
+    const clips = clipsOf(await (await media()).list('clip'), me().id)
     if (gone) return
     if (!clips.length) return list.replaceChildren(h('p', { class: 'note' }, C.none))
     const names = new Map(save().sections.map((s) => [`section:${s.id}`, s.name]))

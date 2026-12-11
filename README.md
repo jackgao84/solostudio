@@ -67,6 +67,17 @@ headset mic while dancing, at a showcase and again at a talent show.
   parts she learned, her stage lights; counts only, nothing scored), asks for one thing that went
   well and one to work on, and a grown-up's press and hold sets the next show date, which restarts
   the plan and keeps her parts and her lights.
+- **More than one child** (1.6): a grown-up adds each child (a name and a colour typed on the iPad,
+  no passwords) under Children. With two or more, the app opens on **Who's practising?**, a big tile
+  per child, and Today has a Switch button. Each child has their own save (show date, plan, lessons,
+  stage, parts, notes, clips and songs). The save that was on the iPad becomes the first child's
+  without moving, and a copy of it is kept first. Backups are per child: export one for each.
+- **A song library** (1.6): each child can keep several songs and pick the one they are working on
+  (My songs, or Songs in the grown-ups' area). Each song has its own track, lines, sections, tempo,
+  guide, videos, lessons and parts; switching never loses any of them, and media stays on the iPad.
+- **A routine type per child** (1.6): Rap and dance (as before), or Dance only, which leaves out the
+  rap and rap-and-dance ladders, the drills, the voice lessons and the word quizzes, and plans dance,
+  run-throughs and a family show instead.
 - **Honest video messages** (1.3): "Videos need the internet" only when the iPad is offline; online,
   a player that didn't load says so, with Try again and Open in YouTube. **Test YouTube** in the
   grown-ups' area says whether the iPad is offline, YouTube is blocked, or it works.

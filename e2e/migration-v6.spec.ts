@@ -25,14 +25,14 @@ test('a save from version 1.4 carries over when the app updates', async ({ page 
   await checkScreen(page, 'kid', 'home after the 1.5 update')
 
   const save = (await readSave(page)) as unknown as Record<string, unknown>
-  expect(save.schemaVersion).toBe(6)
+  expect(save.schemaVersion).toBe(7)
   for (const k of Object.keys(v5).filter((k) => k !== 'schemaVersion')) expect(save[k], k).toEqual(v5[k])
   expect(save.practisedDays).toEqual([])
   expect(await page.evaluate((k) => localStorage.getItem(k), KEYS.backup)).toBe(text)
 
   await page.reload()
   expect(await page.evaluate((k) => localStorage.getItem(k), KEYS.backup)).toBe(text)
-  expect(((await readSave(page)) as unknown as Record<string, unknown>).schemaVersion).toBe(6)
+  expect(((await readSave(page)) as unknown as Record<string, unknown>).schemaVersion).toBe(7)
 })
 
 test('after the show, what she did on 1.4 counts in the celebration', async ({ page }) => {
@@ -46,5 +46,5 @@ test('after the show, what she did on 1.4 counts in the celebration', async ({ p
   await expect(card.getByRole('heading', { name: A.title })).toBeVisible()
   await expect(card.locator('.after-show__lines li')).toHaveText([A.dayOne, fill(A.lights, { n: 5 })])
   await expect(page.locator('.reflect')).toBeVisible()
-  expect(((await readSave(page)) as unknown as Record<string, unknown>).schemaVersion).toBe(6)
+  expect(((await readSave(page)) as unknown as Record<string, unknown>).schemaVersion).toBe(7)
 })

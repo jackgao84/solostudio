@@ -7,10 +7,13 @@
  *    since 1.2.1, right before her first rap lesson);
  *  - version 1.3: while no grown-up sections exist, her own parts on the mirrored follow-along are the
  *    dance lessons, in the order they appear in the video (each opens in the practice room).
+ * Version 1.6: on a dance routine the path has only Dance lessons, the skill lessons a dancer needs
+ * (no voice ones) and Showtime.
  * The path order is the default; the plan still decides which lessons are today's.
  * Pure, so the checks can read it.
  */
-import type { LadderId, MyPart, Reference, RefRole, SaveData, Section, SkillLessonId, WizardStep } from '../storage/schema'
+import type { LadderId, MyPart, Reference, RefRole, RoutineType, SaveData, Section, SkillLessonId, WizardStep } from '../storage/schema'
+import { laddersFor, lessonFits, routineIn } from './routine-type'
 import { orderSections, spanOf } from './timing'
 import { LADDERS } from './ladders'
 import { partFinished } from './room'
@@ -27,6 +30,13 @@ export const SKILL_NEEDS: Record<Need, readonly SkillLessonId[]> = {
   showtime: ['expressions', 'performing'],
 }
 
+/** The skill lessons something needs first on her routine (a dance routine leaves the voice ones out, and marking comes with dance). */
+export function skillNeeds(routine: RoutineType, need: Need): readonly SkillLessonId[] {
+  if (routine !== 'dance') return SKILL_NEEDS[need]
+  const ids = need === 'dance' ? [...SKILL_NEEDS.dance, 'marking' as const] : SKILL_NEEDS[need]
+  return ids.filter((id) => lessonFits(routine, id))
+}
+
 export function pathKey(i: PathItem): string {
   return i.kind === 'skill' ? `skill:${i.id}` : i.kind === 'section' ? `section:${i.sectionId}:${i.ladder}` : i.kind === 'part' ? `part:${i.partId}` : 'showtime'
 }
@@ -37,11 +47,13 @@ export function followAlongParts(save: Pick<SaveData, 'parts' | 'refs'>): MyPart
   return save.parts.filter((p) => mirrored.has(p.source)).sort((a, b) => a.from - b.from || a.to - b.to || a.createdAt.localeCompare(b.createdAt))
 }
 
-export function lessonPath(save: Pick<SaveData, 'sections' | 'parts' | 'refs'>): PathItem[] {
+export function lessonPath(save: Pick<SaveData, 'sections' | 'parts' | 'refs'> & { routine?: RoutineType }): PathItem[] {
+  const routine = routineIn(save)
+  const ladders = laddersFor(routine)
   const sections = orderSections(save.sections)
   const lessons: { item: PathItem; need: Need }[] = []
-  for (const s of sections) for (const ladder of ['rap', 'dance'] as const) lessons.push({ item: { kind: 'section', sectionId: s.id, ladder }, need: ladder })
-  for (const s of sections) lessons.push({ item: { kind: 'section', sectionId: s.id, ladder: 'together' }, need: 'together' })
+  for (const s of sections) for (const ladder of (['rap', 'dance'] as const).filter((l) => ladders.includes(l))) lessons.push({ item: { kind: 'section', sectionId: s.id, ladder }, need: ladder })
+  if (ladders.includes('together')) for (const s of sections) lessons.push({ item: { kind: 'section', sectionId: s.id, ladder: 'together' }, need: 'together' })
   // No grown-up sections yet: her own follow-along parts are the dance lessons.
   if (!sections.length) for (const p of followAlongParts(save)) lessons.push({ item: { kind: 'part', partId: p.id }, need: 'dance' })
   lessons.push({ item: { kind: 'showtime' }, need: 'showtime' })
@@ -50,7 +62,7 @@ export function lessonPath(save: Pick<SaveData, 'sections' | 'parts' | 'refs'>):
   for (const l of lessons) {
     // With no sections yet, every skill lesson still has its place, before Showtime.
     const needs: Need[] = l.need === 'showtime' ? ['rap', 'dance', 'together', 'showtime'] : [l.need]
-    for (const id of needs.flatMap((n) => SKILL_NEEDS[n])) {
+    for (const id of needs.flatMap((n) => skillNeeds(routine, n))) {
       if (placed.has(id)) continue
       placed.add(id)
       out.push({ kind: 'skill', id })
@@ -72,8 +84,8 @@ export function isDone(save: Pick<SaveData, 'lessons' | 'progress' | 'celebrated
 }
 
 /** The skill lessons something needs that she hasn't done yet, in path order. */
-export function skillsDue(save: Pick<SaveData, 'lessons'>, need: Need): SkillLessonId[] {
-  return SKILL_NEEDS[need].filter((id) => !save.lessons.done.includes(id))
+export function skillsDue(save: Pick<SaveData, 'lessons'> & { routine?: RoutineType }, need: Need): SkillLessonId[] {
+  return skillNeeds(routineIn(save), need).filter((id) => !save.lessons.done.includes(id))
 }
 
 /** The first lesson on the path she hasn't finished. */

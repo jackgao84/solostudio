@@ -1,5 +1,5 @@
 /**
- * Boot: styles → store → service worker → router → debug hook → (once set up) ask the browser to
+ * Boot: styles → profiles and the current child's store → service worker → router → debug hook → (once set up) ask the browser to
  * keep storage. Saves are written when the app is hidden or closed.
  */
 import './styles/base.css'
@@ -8,7 +8,8 @@ import { Router, type Screen } from './app/router'
 import { registerServiceWorker } from './app/sw-register'
 import { installDebugHook } from './app/debug'
 import { KEYS } from './storage/keys'
-import { MemoryStorage, initStore, type StorageLike } from './storage/store'
+import { MemoryStorage, store as currentStore, type StorageLike } from './storage/store'
+import { reloadProfiles, startProfiles } from './app/profiles'
 import { welcomeScreen } from './screens/kid/welcome'
 import { todayScreen } from './screens/kid/today'
 import { blockScreen } from './screens/kid/block'
@@ -45,6 +46,10 @@ import { learnScreen } from './screens/kid/learn'
 import { roomScreen } from './screens/kid/room'
 import { showDayScreen, showDayStepScreen } from './screens/kid/showday'
 import { KID_COPY } from './content/kid'
+import { whoScreen } from './screens/kid/who'
+import { songsScreen } from './screens/kid/songs'
+import { childrenScreen } from './screens/grownups/children'
+import { songsAdmin } from './screens/grownups/songs'
 
 function pickStorage(): StorageLike {
   try {
@@ -55,16 +60,18 @@ function pickStorage(): StorageLike {
   return new MemoryStorage()
 }
 
-const store = initStore(pickStorage())
+// Version 1.6: the list of children is read (made the first time) and the current child's save opened.
+const store = startProfiles(pickStorage())
 applyTheme(store.data.stage.theme)
 
-window.addEventListener('pagehide', () => store.flush())
+window.addEventListener('pagehide', () => currentStore().flush())
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') store.flush()
+  if (document.visibilityState === 'hidden') currentStore().flush()
 })
 // Another tab of the app saved: take its copy so this one never writes stale data over it.
 window.addEventListener('storage', (e) => {
-  if (e.key === KEYS.save && e.newValue) store.reloadFromStorage()
+  if (e.key === currentStore().keys.save && e.newValue) currentStore().reloadFromStorage()
+  if (e.key === KEYS.profiles && e.newValue) reloadProfiles()
 })
 
 registerServiceWorker()
@@ -80,6 +87,8 @@ document.addEventListener('pointerdown', unlock, true)
 startActivityLog()
 
 const routes: [string, Screen][] = [
+  ['/who', whoScreen],
+  ['/songs', songsScreen],
   ['/welcome', welcomeScreen],
   ['/today', todayScreen],
   ['/block/:id', blockScreen],
@@ -116,6 +125,8 @@ const routes: [string, Screen][] = [
   ['/grownups/notes', notesScreen],
   ['/grownups/lessons', lessonsAdmin],
   ['/grownups/setup', setupWizard],
+  ['/grownups/children', childrenScreen],
+  ['/grownups/songs', songsAdmin],
 ]
 
 const app = document.getElementById('app')
@@ -123,4 +134,4 @@ if (app) new Router(app, routes).start()
 
 installDebugHook()
 
-if (store.data.setup.complete) void askPersistenceOnce()
+if (currentStore().data.setup.complete) void askPersistenceOnce()

@@ -12,8 +12,9 @@ import { DEFAULT_REFS } from '../content/references'
  * 3: version 1.2 (narration, her lessons, the setup wizard). 4: version 1.3 (her own parts).
  * 5: version 1.4 (the two karaoke videos, and the guide: the singer's voice in time with her track).
  * 6: version 1.5 (practice days kept after the practice log lets them go, and her notes after a show).
+ * 7: version 1.6 (a song library, and a routine type for each child; each child's save is one of these).
  */
-export const CURRENT_SCHEMA_VERSION = 6
+export const CURRENT_SCHEMA_VERSION = 7
 
 export type Lang = 'en' | 'ko'
 
@@ -318,6 +319,40 @@ export function emptyGuide(): Guide {
   return { mediaId: null, fileName: '', duration: null, kind: null, guess: null, offset: 0, mixId: null, forTrack: null, singer: '' }
 }
 
+/**
+ * What kind of solo a child is working on (version 1.6). 'rapDance': rap and dance, with the three
+ * ladders (rap, dance, together). 'dance': dance only, so only the dance ladder, and no rap or voice
+ * blocks in the plan.
+ */
+export const ROUTINE_TYPES = ['rapDance', 'dance'] as const
+export type RoutineType = (typeof ROUTINE_TYPES)[number]
+
+/**
+ * One song in a child's library (version 1.6): its own track, sections (with their lines), tempo,
+ * guide, videos, her progress on its sections, her parts on it and its setup. The song she is working
+ * on lives in the save's own fields (track, refs, sections and so on); the others wait in `songs`
+ * until she picks one, so the rest of the app only ever sees the current song.
+ */
+export interface Song {
+  id: string
+  name: string
+  track: Track
+  refs: Reference[]
+  sections: Section[]
+  tempo: Tempo
+  guide: Guide
+  progress: Record<string, SectionProgress>
+  parts: MyPart[]
+  wizard: WizardState
+  /** A teacher's note for each of this song's sections. */
+  teacherNotes: Record<string, string>
+  createdAt: string
+}
+
+export const SONG_NAME_MAX = 40
+/** The id of the song a save had before the library (version 1.6). */
+export const FIRST_SONG = 'song-1'
+
 export interface SaveData {
   schemaVersion: number
   setup: {
@@ -362,6 +397,12 @@ export interface SaveData {
    * the celebration after a show can count every day of a long run-up.
    */
   practisedDays: string[]
+  /** Rap and dance, or dance only (version 1.6). */
+  routine: RoutineType
+  /** The song she is working on (version 1.6); its name is profile.songName. */
+  songId: string
+  /** Her other songs, waiting until she picks one (version 1.6). */
+  songs: Song[]
 }
 
 /** The original video (a default reference) stands in for her track until it is loaded. */
@@ -411,6 +452,11 @@ export function emptyActivity(): DayActivity {
   return { seconds: 0, ticks: [], shaky: [] }
 }
 
+/** No track loaded and nothing standing in for it (a new song, version 1.6). */
+export function emptyTrack(): Track {
+  return { mediaId: null, fileName: '', duration: null, standInYoutubeId: '' }
+}
+
 /** A fresh save: no sections, no lines, the default reference videos. */
 export function defaultSave(_now: Date = new Date()): SaveData {
   return {
@@ -442,5 +488,8 @@ export function defaultSave(_now: Date = new Date()): SaveData {
     parts: [],
     guide: emptyGuide(),
     practisedDays: [],
+    routine: 'rapDance',
+    songId: FIRST_SONG,
+    songs: [],
   }
 }

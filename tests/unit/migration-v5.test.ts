@@ -33,7 +33,7 @@ function storageWith(doc: unknown): MemoryStorage {
 
 describe('version 5 of the save', () => {
   it('is the current one; a fresh save has both karaoke videos and no guide yet', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(6)
+    expect(CURRENT_SCHEMA_VERSION).toBe(7)
     const d = defaultSave()
     expect(d.refs.map((r) => r.id)).toEqual(DEFAULT_REFS.map((r) => r.id))
     expect(d.refs.filter((r) => NEW_IDS.includes(r.id))).toEqual(newRefs())
@@ -49,7 +49,7 @@ describe('a version-4 (1.3) save carries over', () => {
     const v4 = v4Save()
     const { data, info } = loadSave(storageWith(v4))
     expect(info).toEqual({ kind: 'migrated', from: 4 })
-    expect(data.schemaVersion).toBe(6)
+    expect(data.schemaVersion).toBe(7)
     const got = data as unknown as Record<string, unknown>
     for (const k of V4_KEYS) expect(got[k], k).toEqual(v4[k])
     expect(data.parts.map((p) => p.name)).toEqual(['Spin', 'The hook'])
@@ -79,7 +79,7 @@ describe('a version-4 (1.3) save carries over', () => {
     const store = new Store(storage, 0)
     expect(store.loadInfo.kind).toBe('migrated')
     expect(storage.getItem(KEYS.backup)).toBe(before)
-    expect(JSON.parse(storage.getItem(KEYS.save)!).schemaVersion).toBe(6)
+    expect(JSON.parse(storage.getItem(KEYS.save)!).schemaVersion).toBe(7)
     const saved = storage.getItem(KEYS.save)
     const again = new Store(storage, 0)
     expect(again.loadInfo.kind).toBe('loaded')
@@ -89,7 +89,7 @@ describe('a version-4 (1.3) save carries over', () => {
 
   it('is the same through migrate() on its own or the store', () => {
     const viaMigrate = migrate(v4Save()) as Record<string, unknown>
-    expect(viaMigrate.schemaVersion).toBe(6)
+    expect(viaMigrate.schemaVersion).toBe(7)
     expect((viaMigrate.refs as Reference[]).map((r) => r.id).slice(-2)).toEqual(NEW_IDS)
     expect(loadSave(storageWith(v4Save())).data).toEqual(loadSave(storageWith(viaMigrate)).data)
   })
@@ -104,7 +104,7 @@ describe('a version-4 (1.3) save carries over', () => {
   it('brings 1.0, 1.1 and 1.2 saves all the way up, with both karaoke videos and no guide', () => {
     for (const old of [v1Save(), v2Save(), v3Save()]) {
       const { data } = loadSave(storageWith(old))
-      expect(data.schemaVersion).toBe(6)
+      expect(data.schemaVersion).toBe(7)
       expect(data.refs.map((r) => r.id).slice(-2)).toEqual(NEW_IDS)
       expect(data.guide).toEqual(emptyGuide())
     }

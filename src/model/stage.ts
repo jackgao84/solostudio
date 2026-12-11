@@ -6,7 +6,8 @@
 import { KID_COPY } from '../content/kid'
 import type { LadderId, SaveData } from '../storage/schema'
 import { fill } from '../ui/dom'
-import { LADDERS, LADDER_IDS } from './ladders'
+import { LADDERS } from './ladders'
+import { laddersFor, routineIn } from './routine-type'
 import { progressOf } from './progress'
 import { orderSections } from './timing'
 
@@ -23,7 +24,7 @@ export function stageRigs(save: SaveData, today: string): { rigs: Rig[]; allOn: 
     return {
       sectionId: s.id,
       name: s.name,
-      lights: LADDER_IDS.flatMap((ladder) => LADDERS[ladder].map((step) => ({ ladder, stepId: step.id, on: allOn || p[ladder].done.includes(step.id) }))),
+      lights: laddersFor(routineIn(save)).flatMap((ladder) => LADDERS[ladder].map((step) => ({ ladder, stepId: step.id, on: allOn || p[ladder].done.includes(step.id) }))),
     }
   })
   return { rigs, allOn }

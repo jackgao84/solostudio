@@ -24,6 +24,13 @@ import {
   GUIDE_KINDS,
   SINGER_NAME_MAX,
   emptyGuide,
+  FIRST_SONG,
+  ROUTINE_TYPES,
+  SONG_NAME_MAX,
+  type RoutineType,
+  type Song,
+  type Tempo,
+  type Track,
   type Guide,
   type GuideKind,
   type MyPart,
@@ -262,6 +269,53 @@ function guide(v: unknown): Guide {
   }
 }
 
+function trackOf(v: unknown, standIn: string): Track {
+  const t = isObj(v) ? v : {}
+  return { mediaId: typeof t.mediaId === 'string' ? t.mediaId : null, fileName: str(t.fileName), duration: num(t.duration), standInYoutubeId: str(t.standInYoutubeId, standIn) }
+}
+
+function tempoOf(v: unknown): Tempo {
+  const t = isObj(v) ? v : {}
+  return { bpm: num(t.bpm), offset: num(t.offset) }
+}
+
+function progressMap(v: unknown): Record<string, SectionProgress> {
+  const out: Record<string, SectionProgress> = {}
+  if (isObj(v)) for (const [k, p] of Object.entries(v)) out[k] = progress(p)
+  return out
+}
+
+/** One song waiting in her library (version 1.6), field by field; null without an id. */
+function song(v: unknown, i: number): Song | null {
+  if (!isObj(v) || typeof v.id !== 'string' || !v.id) return null
+  return {
+    id: v.id,
+    name: str(v.name).trim().slice(0, SONG_NAME_MAX).trim(),
+    track: trackOf(v.track, ''),
+    refs: arr(v.refs).map(reference).filter((r): r is Reference => !!r),
+    sections: arr(v.sections).map(section),
+    tempo: tempoOf(v.tempo),
+    guide: guide(v.guide),
+    progress: progressMap(v.progress),
+    parts: parts(v.parts),
+    wizard: wizard(v.wizard),
+    teacherNotes: notes({ teacher: v.teacherNotes }).teacher,
+    createdAt: str(v.createdAt, new Date(i).toISOString()),
+  }
+}
+
+function songs(v: unknown, current: string): Song[] {
+  const ids = new Set([current])
+  const out: Song[] = []
+  arr(v).forEach((x, i) => {
+    const s = song(x, i)
+    if (!s || ids.has(s.id)) return
+    ids.add(s.id)
+    out.push(s)
+  })
+  return out
+}
+
 export function normalize(raw: unknown): SaveData {
   const d = defaultSave()
   const o = isObj(raw) ? raw : {}
@@ -319,6 +373,9 @@ export function normalize(raw: unknown): SaveData {
     parts: parts(o.parts),
     guide: guide(o.guide),
     practisedDays: [...new Set(strs(o.practisedDays).filter(isDay))].sort(),
+    routine: (ROUTINE_TYPES as readonly string[]).includes(str(o.routine)) ? (o.routine as RoutineType) : 'rapDance',
+    songId: str(o.songId) || FIRST_SONG,
+    songs: songs(o.songs, str(o.songId) || FIRST_SONG),
   }
 }
 
