@@ -13,15 +13,17 @@ import { todayPlan } from '../../model/today'
 import { lessonPathView } from '../../ui/path'
 import type { SessionItem } from '../../model/session'
 import { gateButton } from '../../app/gate'
+import { askAgain, hasPicker, me } from '../../app/profiles'
 import type { Screen } from '../../app/router'
 import { applyUpdateIfSafe, onUpdateReady } from '../../app/sw-register'
-import { PHASE_COPY, blockCopy } from '../../content/blocks'
+import { DANCE_PHASE_ABOUT, PHASE_COPY, blockCopy } from '../../content/blocks'
 import { KID_COPY } from '../../content/kid'
 import { LADDER_COPY } from '../../content/ladders'
 import { daysBetween } from '../../model/dates'
 import { ddayLabel } from '../../model/stage'
 import { PINNED_TYPES, applyOrder, moveBlock, type Block } from '../../model/plan'
 import { dueItems } from '../../model/progress'
+import { laddersFor, routineIn } from '../../model/routine-type'
 import { button } from '../../ui/components'
 import { fill, h } from '../../ui/dom'
 import { homeMode } from '../../model/showday'
@@ -54,6 +56,20 @@ export const todayScreen: Screen = (root) => {
   const hello = h('h1', { class: 'today__hello' }, d.profile.name ? fill(T.hello, { name: d.profile.name }) : T.helloNoName)
   const headText = h('div', { class: 'dday-row__text' }, hello)
   head.append(headText)
+  // Version 1.6: with two or more children, a way back to "Who's practising?".
+  if (hasPicker()) {
+    const who = me().name || KID_COPY.who.unnamed
+    head.append(
+      button(
+        KID_COPY.who.switch,
+        () => {
+          askAgain()
+          go('/who')
+        },
+        { variant: 'quiet', class: 'who-switch', label: fill(KID_COPY.who.switchLabel, { name: who }) },
+      ),
+    )
+  }
   el.append(top, updateSlot)
   const below = h('div', { class: 'home-below' })
   el.append(below)
@@ -113,7 +129,7 @@ export const todayScreen: Screen = (root) => {
     if (day && d.show && day.daysToShow === 1) below.append(h('p', { class: 'day-before' }, T.dayBefore))
     else {
       if (day?.light && day.phase !== 'showDay') below.append(h('p', { class: 'light-day' }, T.lightDay))
-      if (day && d.show) below.append(h('p', { class: 'note' }, PHASE_COPY[day.phase].about))
+      if (day && d.show) below.append(h('p', { class: 'note' }, d.routine === 'dance' ? DANCE_PHASE_ABOUT[day.phase] : PHASE_COPY[day.phase].about))
     }
     const checks = checksList()
     if (checks) below.append(checks)
@@ -128,6 +144,8 @@ export const todayScreen: Screen = (root) => {
       button(KID_COPY.nav.sections, () => go('/sections')),
       button(KID_COPY.nav.lessons, () => go('/lessons')),
       button(KID_COPY.nav.clips, () => go('/clips')),
+      // Version 1.6: her song library, once a grown-up has added a second song.
+      d.songs.length ? button(KID_COPY.songs.nav, () => go('/songs')) : null,
       button(KID_COPY.nav.sounds, () => go('/sounds'), { variant: 'quiet' }),
     ),
     h('div', { class: 'row' }, gateButton()),
@@ -159,7 +177,7 @@ export const todayScreen: Screen = (root) => {
 
   function checksList(): HTMLElement | null {
     const names = new Map(sectionsInOrder().map((s) => [s.id, s.name]))
-    const items = dueItems(save().progress, sectionsInOrder().map((s) => s.id), t).filter((i) => names.has(i.sectionId))
+    const items = dueItems(save().progress, sectionsInOrder().map((s) => s.id), t, laddersFor(routineIn(save()))).filter((i) => names.has(i.sectionId))
     if (!items.length) return null
     return h(
       'section',
@@ -229,7 +247,7 @@ export const todayScreen: Screen = (root) => {
       }
     }
     const move = (blocks: Block[], id: string, dir: -1 | 1) => {
-      const r = moveBlock(blocks, id, dir)
+      const r = moveBlock(blocks, id, dir, save().routine)
       if (!r.ok) {
         if (r.reason === 'voice' || r.reason === 'water') {
           note.textContent = r.reason === 'voice' ? T.moveVoice : T.moveWater

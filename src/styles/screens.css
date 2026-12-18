@@ -2554,3 +2554,87 @@ html[data-theme='mint'] {
   box-shadow: none;
   font-weight: 600;
 }
+
+/* ---- 1.6: who's practising, and her songs ------------------------------------------------------ */
+.who {
+  min-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  text-align: center;
+}
+.who__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+  width: min(100%, 880px);
+}
+.who-tile {
+  --tile: #ff5fae;
+  min-height: 200px;
+  border-radius: calc(var(--radius) * 1.5);
+  border: 4px solid var(--tile);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tile) 35%, transparent), var(--panel));
+  color: var(--text);
+  font: inherit;
+  font-size: 1.6em;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.who-tile__dot {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--tile);
+  box-shadow: 0 0 22px var(--tile);
+}
+.who-tile[data-colour='pink'],
+.profile-row[data-colour='pink'] {
+  --tile: #ff5fae;
+}
+.who-tile[data-colour='violet'],
+.profile-row[data-colour='violet'] {
+  --tile: #a77bff;
+}
+.who-tile[data-colour='cyan'],
+.profile-row[data-colour='cyan'] {
+  --tile: #45e3ff;
+}
+.who-tile[data-colour='lime'],
+.profile-row[data-colour='lime'] {
+  --tile: #c6ff6b;
+}
+.who-tile[data-colour='gold'],
+.profile-row[data-colour='gold'] {
+  --tile: #ffd36e;
+}
+.profile-row {
+  border-left: 8px solid var(--tile, var(--pink));
+}
+.song-list {
+  display: grid;
+  gap: 16px;
+}
+.song-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.song-row__name {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: 700;
+}
+.song-row.is-current {
+  box-shadow: inset 6px 0 0 var(--lime);
+}

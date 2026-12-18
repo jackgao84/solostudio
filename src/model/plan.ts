@@ -18,11 +18,14 @@
  * Light days also end with a listening run (version 1.1): her track with the lyrics hidden while she
  * imagines performing it, eyes closed, just before the cool-down. It rests her voice.
  * The day before the show (version 1.5) stays light: one full run and the walk-on, then rest.
+ * Version 1.6: a dance routine (no rap) keeps the same phases with dance, run-throughs and family
+ * shows only: no rap, no rap-and-dance blocks and no drills, and the voice rule has nothing to count.
  * Everything here is pure, so the same settings always give the same plan.
  */
 import { orderSections } from './timing'
 import { addDays, daysBetween, weekdayOf } from './dates'
-import type { SaveData } from '../storage/schema'
+import type { RoutineType, SaveData } from '../storage/schema'
+import { usesVoice } from './routine-type'
 
 export type Phase = 'learn' | 'together' | 'showReady' | 'showDay'
 export type BlockType = 'warmup' | 'rap' | 'dance' | 'water' | 'together' | 'runthrough' | 'family' | 'listen' | 'walkon' | 'cooldown'
@@ -55,6 +58,8 @@ export interface PlanInput {
   lightWeekday: number
   /** In song order. */
   sectionIds: string[]
+  /** Version 1.6: what she practises (rap and dance when left out). */
+  routine?: RoutineType
 }
 
 export interface Block {
@@ -96,12 +101,17 @@ export function phaseFor(daysToShow: number): Phase {
 
 export const isVoice = (t: BlockType): boolean => VOICE_TYPES.includes(t)
 
+/** Is this block voice work on her routine? (A dance routine has none.) */
+type VoiceOf = (t: BlockType) => boolean
+const NO_VOICE: VoiceOf = () => false
+const voiceFor = (routine: RoutineType | undefined): VoiceOf => (usesVoice(routine ?? 'rapDance') ? isVoice : NO_VOICE)
+
 /** Minutes of each run of voice blocks in a row (any other block rests her voice). */
-export function voiceRuns(blocks: readonly Pick<Block, 'type' | 'minutes'>[]): number[] {
+export function voiceRuns(blocks: readonly Pick<Block, 'type' | 'minutes'>[], voice: VoiceOf = isVoice): number[] {
   const runs: number[] = []
   let run = 0
   for (const b of blocks) {
-    if (isVoice(b.type)) run += b.minutes
+    if (voice(b.type)) run += b.minutes
     else if (run > 0) {
       runs.push(run)
       run = 0
@@ -125,8 +135,8 @@ export function waterGaps(blocks: readonly Pick<Block, 'type' | 'minutes'>[]): n
   return gaps
 }
 
-export function dayOk(blocks: readonly Pick<Block, 'type' | 'minutes'>[]): boolean {
-  return voiceRuns(blocks).every((r) => r <= VOICE_LIMIT_MIN) && waterGaps(blocks).every((g) => g <= WATER_MAX_GAP_MIN)
+export function dayOk(blocks: readonly Pick<Block, 'type' | 'minutes'>[], voice: VoiceOf = isVoice): boolean {
+  return voiceRuns(blocks, voice).every((r) => r <= VOICE_LIMIT_MIN) && waterGaps(blocks).every((g) => g <= WATER_MAX_GAP_MIN)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -145,7 +155,8 @@ type Weights = Partial<Record<Kind, number>>
  * What fills the middle of a day, by phase. Dance is the longer job while learning. The drills take
  * a small share from the together phase on (lightest first to go when a day is short).
  */
-function weightsFor(phase: Phase, light: boolean, daysToShow: number): Weights {
+function weightsFor(phase: Phase, light: boolean, daysToShow: number, routine: RoutineType = 'rapDance'): Weights {
+  if (routine === 'dance') return danceWeightsFor(phase, light, daysToShow)
   switch (phase) {
     case 'learn':
       return { rap: 0.38, dance: 0.62 }
@@ -155,6 +166,24 @@ function weightsFor(phase: Phase, light: boolean, daysToShow: number): Weights {
       return light || daysToShow <= 1 ? { runthrough: 0.52, rejoin: 0.1, dance: 0.38 } : { runthrough: 0.32, family: 0.19, together: 0.12, anywhere: 0.07, rejoin: 0.07, dance: 0.23 }
     case 'showDay':
       return { together: 1 }
+  }
+}
+
+/**
+ * A dance routine (version 1.6): dance moves while learning; then dance with run-throughs of the whole
+ * routine; show-ready days are mostly run-throughs and a show for the family. No drills: both are
+ * rap-and-dance-together blocks.
+ */
+function danceWeightsFor(phase: Phase, light: boolean, daysToShow: number): Weights {
+  switch (phase) {
+    case 'learn':
+      return { dance: 1 }
+    case 'together':
+      return light ? { dance: 0.55, runthrough: 0.45 } : { dance: 0.6, runthrough: 0.4 }
+    case 'showReady':
+      return light || daysToShow <= 1 ? { runthrough: 0.6, dance: 0.4 } : { runthrough: 0.45, family: 0.22, dance: 0.33 }
+    case 'showDay':
+      return { dance: 1 }
   }
 }
 
@@ -215,7 +244,7 @@ function chunk(pieces: Piece[]): Piece[][] {
 }
 
 /** Round-robin in the brief's order, pulling a non-voice block forward whenever her voice needs a rest. */
-function interleave(queues: Piece[][]): Piece[] {
+function interleave(queues: Piece[][], isVoice: VoiceOf): Piece[] {
   const qs = queues.map((q) => q.slice())
   const out: Piece[] = []
   let run = 0
@@ -244,7 +273,7 @@ function interleave(queues: Piece[][]): Piece[] {
 }
 
 /** Insert water breaks: before the gap since the last one would pass the limit, or to rest her voice. */
-function placeWater(seq: Piece[]): Piece[] {
+function placeWater(seq: Piece[], isVoice: VoiceOf): Piece[] {
   const out: Piece[] = []
   let since = 0
   let run = 0
@@ -264,16 +293,17 @@ function placeWater(seq: Piece[]): Piece[] {
 }
 
 /** The blocks of one day, adding up to exactly `minutes`. */
-function layout(minutes: number, phase: Phase, light: boolean, daysToShow: number): Piece[] {
+function layout(minutes: number, phase: Phase, light: boolean, daysToShow: number, routine: RoutineType = 'rapDance'): Piece[] {
+  const voice = voiceFor(routine)
   const warm = minutes >= 90 ? 10 : 5
   const cool = minutes >= 90 ? 8 : minutes >= 40 ? 5 : minutes >= 25 ? 4 : 3
   const listen = light ? (minutes >= 25 ? LISTEN_MIN : 3) : 0
   const tail: Piece[] = [...(listen ? [{ type: 'listen' as const, minutes: listen }] : []), { type: 'cooldown', minutes: cool }]
-  const weights = weightsFor(phase, light, daysToShow)
+  const weights = weightsFor(phase, light, daysToShow, routine)
   const build = (k: number): Piece[] => {
     const middle = Math.max(0, minutes - warm - cool - listen - WATER_MIN * k)
-    const seq = interleave(chunk(allocate(middle, weights)))
-    return placeWater([{ type: 'warmup', minutes: warm }, ...seq, ...tail])
+    const seq = interleave(chunk(allocate(middle, weights)), voice)
+    return placeWater([{ type: 'warmup', minutes: warm }, ...seq, ...tail], voice)
   }
   const waters = (day: Piece[]) => day.filter((p) => p.type === 'water').length
   const k0 = Math.max(0, Math.ceil((minutes - WATER_MAX_GAP_MIN) / (WATER_MAX_GAP_MIN + WATER_MIN)))
@@ -281,19 +311,19 @@ function layout(minutes: number, phase: Phase, light: boolean, daysToShow: numbe
   for (let k = k0; k <= k0 + 6; k++) {
     const day = build(k)
     const placed = waters(day)
-    if (placed === k && dayOk(day)) return day
+    if (placed === k && dayOk(day, voice)) return day
     if (placed < k && !fallback) {
       // Fewer breaks were needed than reserved: give the spare minutes back to the day.
       const spare = WATER_MIN * (k - placed)
-      const padded = pad(day, spare)
-      if (padded && dayOk(padded)) fallback = padded
+      const padded = pad(day, spare, voice)
+      if (padded && dayOk(padded, voice)) fallback = padded
     }
   }
-  return fallback ?? safeLayout(minutes, warm, cool, listen, weights)
+  return fallback ?? safeLayout(minutes, warm, cool, listen, weights, voice)
 }
 
 /** Add `spare` minutes to blocks without breaking the rules (dance first, then the cool-down). */
-function pad(day: Piece[], spare: number): Piece[] | null {
+function pad(day: Piece[], spare: number, voice: VoiceOf): Piece[] | null {
   const out = day.map((p) => ({ ...p }))
   const candidates = out
     .map((p, i) => ({ p, i }))
@@ -302,7 +332,7 @@ function pad(day: Piece[], spare: number): Piece[] | null {
   for (const { p } of candidates) {
     while (spare > 0) {
       p.minutes++
-      if (!dayOk(out) || p.minutes > MAX_CHUNK[p.type] + 3) {
+      if (!dayOk(out, voice) || p.minutes > MAX_CHUNK[p.type] + 3) {
         p.minutes--
         break
       }
@@ -314,7 +344,7 @@ function pad(day: Piece[], spare: number): Piece[] | null {
 }
 
 /** A plain layout that always keeps the rules: short blocks, water whenever it's due. */
-function safeLayout(minutes: number, warm: number, cool: number, listen: number, weights: Weights): Piece[] {
+function safeLayout(minutes: number, warm: number, cool: number, listen: number, weights: Weights, isVoice: VoiceOf): Piece[] {
   const kinds = ORDER.filter((t) => (weights[t] ?? 0) > 0)
   const out: Piece[] = [{ type: 'warmup', minutes: warm }]
   let left = minutes - warm - cool - listen
@@ -411,7 +441,11 @@ export function buildPlan(input: PlanInput): PlanDay[] {
     const headset = phase !== 'learn'
 
     let focus: Focus
-    if (phase === 'learn') {
+    if (input.routine === 'dance') {
+      // A dance routine: every dance block has its sections, from learning to show day.
+      const dance = phase === 'learn' ? learnFocus(0, ids.length, ids, learnDays, 0.7, i) : cycleFocus(ids, i - firstTogether)
+      focus = { rap: [], dance, together: [] }
+    } else if (phase === 'learn') {
       focus = {
         rap: learnFocus(0, ids.length, ids, learnDays, 0.4, i),
         dance: learnFocus(0, ids.length, ids, learnDays, 0.7, i),
@@ -424,7 +458,7 @@ export function buildPlan(input: PlanInput): PlanDay[] {
       focus = { rap: [], dance: [], together: cycleFocus(ids, i - firstTogether) }
     }
 
-    const pieces = daysToShow === 1 ? dayBeforeLayout(minutes) : layout(minutes, phase, light, daysToShow)
+    const pieces = daysToShow === 1 ? dayBeforeLayout(minutes) : layout(minutes, phase, light, daysToShow, input.routine)
     const blocks: Block[] = pieces.map((p, idx) => {
       const b: Block = {
         id: `${date}-${idx}-${p.drill ?? p.type}`,
@@ -458,6 +492,7 @@ export function planInputFrom(save: SaveData): PlanInput | null {
     holidayMinutes: save.plan.holidayMinutes,
     lightWeekday: save.plan.lightWeekday,
     sectionIds: orderSections(save.sections).map((s) => s.id),
+    routine: save.routine ?? 'rapDance',
   }
 }
 
@@ -467,7 +502,7 @@ export function planInputFrom(save: SaveData): PlanInput | null {
 export type MoveResult = { ok: true; blocks: Block[] } | { ok: false; reason: 'pinned' | 'edge' | 'voice' | 'water' }
 
 /** Move a block past its neighbour (water breaks stay where they are). */
-export function moveBlock(blocks: readonly Block[], id: string, dir: -1 | 1): MoveResult {
+export function moveBlock(blocks: readonly Block[], id: string, dir: -1 | 1, routine?: RoutineType): MoveResult {
   const i = blocks.findIndex((b) => b.id === id)
   if (i < 0) return { ok: false, reason: 'edge' }
   if (PINNED_TYPES.includes(blocks[i].type)) return { ok: false, reason: 'pinned' }
@@ -476,7 +511,7 @@ export function moveBlock(blocks: readonly Block[], id: string, dir: -1 | 1): Mo
   if (j < 0 || j >= blocks.length || PINNED_TYPES.includes(blocks[j].type)) return { ok: false, reason: 'edge' }
   const out = blocks.slice()
   ;[out[i], out[j]] = [out[j], out[i]]
-  if (!voiceRuns(out).every((r) => r <= VOICE_LIMIT_MIN)) return { ok: false, reason: 'voice' }
+  if (!voiceRuns(out, voiceFor(routine)).every((r) => r <= VOICE_LIMIT_MIN)) return { ok: false, reason: 'voice' }
   if (!waterGaps(out).every((g) => g <= WATER_MAX_GAP_MIN)) return { ok: false, reason: 'water' }
   return { ok: true, blocks: out }
 }

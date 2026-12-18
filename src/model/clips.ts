@@ -1,4 +1,5 @@
-/** Clips stay on the iPad: the newest 3 per section and the newest 3 run-throughs. */
+/** Clips stay on the iPad: the newest 3 per section and the newest 3 run-throughs, for each child. */
+import { clipOwner } from '../storage/profiles'
 
 export const KEEP_NEWEST = 3
 
@@ -16,6 +17,11 @@ export function stopDelay(elapsedMs: number): number {
 /** A clip is kept only when there is something in it. */
 export function keepable(size: number): boolean {
   return size > 0
+}
+
+/** One child's clips (version 1.6): a clip from before profiles belongs to the first child. */
+export function clipsOf<T extends { owner?: string }>(clips: readonly T[], owner: string): T[] {
+  return clips.filter((c) => clipOwner(c.owner) === owner)
 }
 
 /** 'run' for run-throughs, 'section:<id>' for a section. */

@@ -2,7 +2,7 @@
  * All kid-facing text, gathered for REVIEW.md and the copy checks: KID_COPY, phases and blocks,
  * ladders and rungs, routines, reflection choices, the sources' names and the lessons.
  */
-import { BLOCK_COPY, DRILL_COPY, PHASE_COPY } from './blocks'
+import { BLOCK_COPY, DANCE_PHASE_ABOUT, DRILL_COPY, PHASE_COPY } from './blocks'
 import { KID_COPY } from './kid'
 import { LADDER_COPY, RAP_GUIDE_STEP_COPY, RAP_VIDEO_STEP_COPY, STEP_COPY } from './ladders'
 import { SECTION_LESSON_COPY } from './learn'
@@ -21,6 +21,8 @@ export interface KidString {
 }
 
 export const KID_GROUPS: readonly { id: string; title: string; about: string }[] = [
+  { id: 'who', title: 'Who’s practising?', about: 'Version 1.6: with two or more children on the iPad, the app opens here. A big tile for each child, with the name and colour a grown-up typed on the iPad, and a Switch button on Today.' },
+  { id: 'songs', title: 'My songs', about: 'Version 1.6: each child’s song library. They pick the song they are working on; each song keeps its own track, lines, videos, lessons and parts.' },
   { id: 'welcome', title: 'Welcome and the grown-ups’ button', about: 'The first screen on a new iPad (the practice room needs no setup), and the press-and-hold button.' },
   { id: 'nav', title: 'Buttons that appear everywhere', about: 'The buttons for getting around, and the "new version" button on Today.' },
   { id: 'today', title: 'Today', about: 'Her day: the countdown, the phase, the blocks, moving blocks, checks that are due.' },
@@ -63,6 +65,10 @@ export function kidStrings(): KidString[] {
   for (const [phase, c] of Object.entries(PHASE_COPY)) {
     out.push({ group: 'plan', sub: 'Phases', where: `phase.${phase}.name`, text: c.name })
     out.push({ group: 'plan', sub: 'Phases', where: `phase.${phase}.about`, text: c.about })
+  }
+  // Version 1.6: a dance routine's own phase lines (where they differ).
+  for (const [phase, about] of Object.entries(DANCE_PHASE_ABOUT)) {
+    if (about !== PHASE_COPY[phase as keyof typeof PHASE_COPY].about) out.push({ group: 'plan', sub: 'Phases, dance routine', where: `phase.${phase}.danceAbout`, text: about })
   }
   for (const [type, c] of Object.entries(BLOCK_COPY)) {
     out.push({ group: 'plan', sub: 'Blocks', where: `block.${type}.title`, text: c.title })

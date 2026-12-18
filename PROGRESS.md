@@ -121,6 +121,30 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
+## Version 1.6 (in review, not merged or deployed)
+
+Branch `profiles-and-songs`, from 1.5.0 (4c5d5c6). Save version 7. Not to be merged to main or
+deployed until the owner says so (not before the showcase on 19 Dec).
+
+- **Profiles.** `solostudio:profiles` holds the children (id, name, colour, created) and who is
+  practising. The first child (`p1`) keeps `solostudio:save` and `solostudio:save:backup`, so the
+  1.5 save never moves; the first time 1.6 opens it is copied, raw, to
+  `solostudio:save:before-profiles` (once, never overwritten). Other children use
+  `solostudio:profile:<id>:save` and `:backup`. With two or more children the router sends every
+  route to `/who` until a tile is tapped; the choice is kept in memory only (sessionStorage is not
+  allowed), so a fresh start asks again. Removing a child deletes nothing. Clips carry an `owner`
+  (older clips are `p1`'s) and the newest-three rule counts per child.
+- **Song library.** The current song stays in the save's own fields, so the rest of the app is
+  unchanged; other songs wait in `songs` with their track, refs, sections, tempo, guide, progress,
+  parts, wizard and teacher notes. `pickSong` swaps them. `songId` names the current song.
+- **Routine type.** `routine` is `rapDance` (default, every older save) or `dance`. Dance: ladders
+  `dance` only; plan weights dance, run-through and family, no rap, together or drills; the voice
+  rule has nothing to count; no voice-warm-up, rap-basics or breathing lessons (marking comes with
+  dance); no missing-words or build-the-line quiz. No new narrated lines (a dance routine's phase
+  lines are on screen only), so the voice check still passes without a key.
+- **Checks added.** Unit: `profiles.test.ts`, `songs.test.ts`, `routine-type.test.ts`. WebKit:
+  `e2e/profiles.spec.ts`, `e2e/songs.spec.ts`. Migration checks now expect save version 7.
+
 ## Version 1.5 (done)
 
 The owner's 1.5 brief: show day and the day after. Three parts, each checks first, then code, a commit

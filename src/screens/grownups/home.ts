@@ -115,6 +115,8 @@ export const grownupsHome: Screen = (root) => {
       { class: 'gu-menu' },
       ...(
         [
+          ['Children', '/grownups/children'],
+          ['Songs', '/grownups/songs'],
           ['Her week', '/grownups/week'],
           ['Notes', '/grownups/notes'],
           ['Show and plan', '/grownups/plan'],
