@@ -11,7 +11,8 @@ permissions:
 
 jobs:
   e2e:
-    runs-on: ubuntu-latest
+    # macOS, because Linux WebKit has no MediaRecorder, which the recording checks need.
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -24,7 +25,7 @@ jobs:
       - run: npm ci
 
       - name: Install WebKit
-        run: npx playwright install --with-deps webkit
+        run: npx playwright install webkit
 
       - name: iPad checks
         run: npm run e2e
