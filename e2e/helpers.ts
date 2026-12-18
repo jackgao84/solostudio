@@ -252,6 +252,8 @@ export async function installStandIns(context: BrowserContext): Promise<void> {
   await context.addInitScript(INIT_STANDINS)
   await context.addInitScript(RECORDER_STANDIN, TEST_CLIP_MP4_BASE64)
   await context.route('https://www.youtube.com/iframe_api', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: YT_API_STUB }))
+  // Find videos (1.8): YouTube's search answers with nothing unless a check routes its own answer.
+  await context.route('https://www.googleapis.com/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"items":[]}' }))
   await context.route('https://www.youtube-nocookie.com/**', (route) =>
     route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><body style="margin:0;background:#202030"></body></html>' }),
   )
@@ -276,6 +278,7 @@ function watch(context: BrowserContext, host: string): Watch {
     if (u.host === host) return
     if (u.host === 'www.youtube.com' && u.pathname === '/iframe_api') return
     if (u.host === 'www.youtube-nocookie.com' && u.pathname.startsWith('/embed/')) return
+    if (u.host === 'www.googleapis.com' && u.pathname === '/youtube/v3/search') return
     w.problems.push(`off-site request: ${req.url()}`)
   })
   return w

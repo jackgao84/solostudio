@@ -182,6 +182,28 @@ the coach says what's next.
   today, counting back from the new date. Her sections, lines, parts, lessons and stage lights stay.
   The save is backed up first. **Back to practice** goes to her new plan.
 
+## Find videos: your own YouTube key (version 1.8, 10 minutes, once)
+
+Find videos (Grown-ups → Songs) searches YouTube for a song's videos. YouTube asks every app for a
+key, so this uses your own free one, made once. It stays on the iPad (never in a backup or in the
+app's code), and the free allowance covers about 12 songs a day. No card or billing is needed.
+
+1. On a computer, open console.cloud.google.com and sign in with your Google account.
+2. In the project picker at the top, choose **New project**, name it **Solo Studio** and create it.
+3. Open **APIs & Services → Library**, search for **YouTube Data API v3**, and tap **Enable**.
+4. Open **APIs & Services → Credentials → Create credentials → API key**, and copy the key (it
+   starts with AIza).
+5. Still on the key, tap **Edit API key**. Under **Application restrictions** choose **Websites** and
+   add `https://jackgao84.github.io/*`. Under **API restrictions** choose **Restrict key** and tick
+   only **YouTube Data API v3**. Save. These limits mean the key only works for this app.
+6. On the iPad: **Grown-ups → Songs → Find a song's videos**, paste the key, tap **Save key**.
+
+Then type a song and its singer and tap **Find videos**. The app looks for each kind of video
+(lyrics, official, live, mirrored dance practice, tutorials, slow and karaoke), only ones that can
+play inside the app, with YouTube's strict safe search on. The first of each is picked: watch any
+you're unsure of, pick another or None, then tap **Add this song**. Its track and lines still go in
+through Set up. **Forget the key** removes it from the iPad.
+
 ## Lessons, narration and videos
 
 - **Grown-ups → Lessons and narration**: **Read lessons aloud** turns the coach's reading of the

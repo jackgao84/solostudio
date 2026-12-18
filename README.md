@@ -80,6 +80,10 @@ headset mic while dancing, at a showcase and again at a talent show.
   song with its videos in place. A line that needs fixing is named and nothing is added until it's
   fixed. The app never searches YouTube: a pack is written outside it and checked before importing.
   Its track and lines are still added in Set up.
+- **Find videos** (1.8): on Songs, type a song and its singer; the app searches YouTube for each
+  kind of video (only ones that can play inside the app, strict safe search) using the grown-ups'
+  own free YouTube key, kept on the iPad only. Pick from up to three of each, or None, and add the
+  song. The only search address the app ever calls, and only when a grown-up taps Find videos.
 - **A routine type per child** (1.6): Rap and dance (as before), or Dance only, which leaves out the
   rap and rap-and-dance ladders, the drills, the voice lessons and the word quizzes, and plans dance,
   run-throughs and a family show instead.
@@ -94,7 +98,7 @@ headset mic while dancing, at a showcase and again at a talent show.
   Showtime routine, backup).
 
 No lyrics, song audio, photos or logos are in this repo: a grown-up types the lines and loads the
-audio on the iPad, and they stay there (the checks make their own tones and clicks). YouTube videos play only through YouTube's own player (youtube-nocookie.com). Her track,
+audio on the iPad, and they stay there (the checks make their own tones and clicks). YouTube videos play only through YouTube's own player (youtube-nocookie.com); Find videos (1.8) calls YouTube's search with the grown-ups' own key, only when they tap it. Her track,
 videos and clips stay on the iPad; nothing is uploaded and there are no accounts or analytics.
 
 ## Put it on an iPad
