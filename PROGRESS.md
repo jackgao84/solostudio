@@ -121,7 +121,15 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.6 (in review, not merged or deployed)
+## Version 1.7 (in review, not merged or deployed)
+
+- Song packs: `src/model/song-pack.ts` (parse, format, import as a new song), an Import a song pack
+  card on Grown-ups → Songs. Names map to the app's video roles (own names and short forms); other
+  names become added videos; problems are reported by line and nothing is imported until fixed.
+  No YouTube search inside the app (no key, no requests): packs are made outside and pasted in.
+- Checks: tests/unit/song-pack.test.ts, e2e/song-pack.spec.ts.
+
+## Version 1.6 (merged and live 2026-12-19)
 
 Branch `profiles-and-songs`, from 1.5.0 (4c5d5c6). Save version 7. Not to be merged to main or
 deployed until the owner says so (not before the showcase on 19 Dec).
