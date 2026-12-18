@@ -75,6 +75,11 @@ headset mic while dancing, at a showcase and again at a talent show.
 - **A song library** (1.6): each child can keep several songs and pick the one they are working on
   (My songs, or Songs in the grown-ups' area). Each song has its own track, lines, sections, tempo,
   guide, videos, lessons and parts; switching never loses any of them, and media stays on the iPad.
+- **Song packs** (1.7): on Songs, paste a song pack (the song's name, then one YouTube video per
+  line, by the name the Videos screen uses or a short form like Mirrored or Karaoke) to start a new
+  song with its videos in place. A line that needs fixing is named and nothing is added until it's
+  fixed. The app never searches YouTube: a pack is written outside it and checked before importing.
+  Its track and lines are still added in Set up.
 - **A routine type per child** (1.6): Rap and dance (as before), or Dance only, which leaves out the
   rap and rap-and-dance ladders, the drills, the voice lessons and the word quizzes, and plans dance,
   run-throughs and a family show instead.
