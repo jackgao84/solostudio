@@ -69,7 +69,7 @@ test('save a key, find a song’s videos, change two picks and add the song', as
   expect(JSON.stringify(await readSave(page))).not.toContain(KEY)
 })
 
-test('a refusal from YouTube is said plainly, and nothing is added', async ({ page }) => {
+test('a refusal from YouTube is said plainly, and nothing is added', async ({ page, problems }) => {
   await page.context().route('https://www.googleapis.com/youtube/v3/search**', (route) =>
     route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: { code: 403, errors: [{ reason: 'quotaExceeded' }] } }) }),
   )
@@ -82,4 +82,9 @@ test('a refusal from YouTube is said plainly, and nothing is added', async ({ pa
   await expect(card.locator('.import-error')).toContainText('used up')
   await expect(card.locator('.find-kind')).toHaveCount(0)
   expect((await readSave(page)).songs).toEqual([])
+  // The browser itself logs the refused search (a 403) as a failed load; that is the refusal this
+  // check is about, so it is taken off the list. Any other problem still fails the check.
+  const REFUSED = /^console\.error: Failed to load resource: the server responded with a status of 403/
+  expect(problems.filter((p) => REFUSED.test(p)).length).toBeGreaterThan(0)
+  for (let i = problems.length - 1; i >= 0; i--) if (REFUSED.test(problems[i])) problems.splice(i, 1)
 })
