@@ -175,10 +175,16 @@ test('from first launch to Showtime', async ({ page }) => {
   await tap(page.getByRole('button', { name: 'Tempo and counts' }))
   await expectRoute(page, '/grownups/tempo')
   await tap(page.getByRole('button', { name: 'Play' }))
-  for (let i = 0; i < 9; i++) {
-    await page.locator('.tap-tempo').tap()
-    await page.waitForTimeout(470)
-  }
+  // The taps are timed inside the page, 470 ms apart: timed from the test, each tap's round trip
+  // to the browser adds its own delay, and on a busy machine that reads as a slower tempo.
+  await page.locator('.tap-tempo').tap()
+  await page.evaluate(async () => {
+    const btn = document.querySelector<HTMLButtonElement>('.tap-tempo')!
+    for (let i = 1; i < 9; i++) {
+      await new Promise((r) => setTimeout(r, 470))
+      btn.click()
+    }
+  })
   await expect(page.locator('.bpm')).toHaveText(/\d{2,3}/)
   await tap(page.getByRole('button', { name: 'This is a 1' }))
   await tap(page.getByRole('button', { name: 'Pause' }))

@@ -17,6 +17,11 @@ export const KEYS = {
    * anything else and never touched again.
    */
   beforeProfiles: `${PREFIX}save:before-profiles`,
+  /**
+   * The grown-ups' own YouTube key for Find videos (version 1.8). Kept on this iPad only, for every
+   * child; never in a save, a backup or the app's code.
+   */
+  youtubeKey: `${PREFIX}youtube-key`,
 } as const
 
 /**

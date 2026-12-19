@@ -5,11 +5,17 @@
  *
  * Version 1.7: import a song pack (a song's name and its YouTube videos, as text) to start a new song
  * with its videos already in place.
+ *
+ * Version 1.8: Find videos searches YouTube for a song's videos with the grown-ups' own YouTube key,
+ * offers up to three of each kind to pick from, and adds the song.
  */
 import { go, save, update } from '../../app/ctx'
 import { me } from '../../app/profiles'
 import type { Screen } from '../../app/router'
-import { importPack, missingRoles, parsePack, roleName, type PackProblem } from '../../model/song-pack'
+import { findVideos, looksLikeKey, packFromPicks, SEARCHES, SONGS_PER_DAY, type Candidate, type FindError } from '../../model/find-videos'
+import { importPack, missingRoles, parsePack, roleName, type PackProblem, type PackRole } from '../../model/song-pack'
+import { watchUrl } from '../../media/youtube-util'
+import { readYouTubeKey, writeYouTubeKey } from '../../storage/youtube-key'
 import { addSong, pickSong, removeSong, renameSong, songList } from '../../model/songs'
 import { SONG_NAME_MAX } from '../../storage/schema'
 import { button, confirmButton } from '../../ui/components'
@@ -109,6 +115,7 @@ export const songsAdmin: Screen = (root) => {
         ),
       ),
     ),
+    findCard(draw),
     importCard(draw),
     h('div', { class: 'row' }, button('Back to Grown-ups', () => go('/grownups'))),
   )
@@ -187,4 +194,124 @@ function importCard(redraw: () => void): HTMLElement {
     ),
     status,
   )
+}
+
+const FIND_ERRORS: Record<FindError, string> = {
+  'no-key': 'Save a YouTube key first.',
+  'bad-key': 'YouTube didn’t accept the key. Check it was copied whole, and that it isn’t limited to other websites.',
+  'not-enabled': 'The key works, but YouTube Data API v3 isn’t switched on for it yet. Switch it on in Google Cloud, wait a few minutes, then try again.',
+  quota: `Today’s searches are used up (about ${SONGS_PER_DAY} songs a day). They start again tomorrow; a song pack still works meanwhile.`,
+  offline: 'The iPad seems to be offline. Connect to the internet and try again.',
+  other: 'YouTube didn’t answer the search. Try again in a moment.',
+}
+
+/** Find videos (1.8): search YouTube for a song's videos with the grown-ups' own key, pick, and add the song. */
+function findCard(redraw: () => void): HTMLElement {
+  const card = h('section', { class: 'card stack find-videos' })
+  const status = h('div', { class: 'form-status', role: 'status' })
+  const results = h('div', { class: 'stack find-results' })
+
+  const keyForm = () => {
+    const keyInput = h('input', { name: 'youtube-key', type: 'text', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off' })
+    return h(
+      'div',
+      { class: 'stack' },
+      h('p', { class: 'note' }, 'Find videos uses your own free YouTube key, made once in Google Cloud (the steps are in SETUP.md, “Find videos”). It stays on this iPad and is never in a backup.'),
+      field('YouTube key', keyInput),
+      h(
+        'div',
+        { class: 'row' },
+        button('Save key', () => {
+          if (!looksLikeKey(keyInput.value)) return status.replaceChildren(h('p', { class: 'import-error' }, 'That doesn’t look like a YouTube key: it starts with AIza and is 39 characters long.'))
+          writeYouTubeKey(keyInput.value)
+          status.replaceChildren(savedNote('Key saved on this iPad.'))
+          draw()
+        }, { variant: 'primary' }),
+      ),
+    )
+  }
+
+  const searchForm = () => {
+    const song = h('input', { name: 'find-song', type: 'text', autocomplete: 'off', placeholder: 'For example: All By Myself Celine Dion' })
+    const go_ = button('Find videos', async () => {
+      const q = song.value.trim()
+      if (!q) return status.replaceChildren(h('p', { class: 'import-error' }, 'Type the song’s name first. Adding the singer helps.'))
+      go_.disabled = true
+      results.replaceChildren()
+      status.replaceChildren(h('p', { class: 'note' }, 'Searching YouTube…'))
+      const r = await findVideos(readYouTubeKey(), q)
+      go_.disabled = false
+      if (r.error) return status.replaceChildren(h('p', { class: 'import-error' }, FIND_ERRORS[r.error]))
+      status.replaceChildren()
+      showPicks(q, r.found)
+    }, { variant: 'primary' })
+    return h(
+      'div',
+      { class: 'stack' },
+      field('Song and singer', song, 'The app searches YouTube for each kind of video: lyrics, the official video, a live one, mirrored dance practice, tutorials, slow and karaoke.'),
+      h(
+        'div',
+        { class: 'row' },
+        go_,
+        confirmButton('Forget the key', 'Tap again to forget it on this iPad', () => {
+          writeYouTubeKey('')
+          results.replaceChildren()
+          status.replaceChildren(savedNote('Key forgotten.'))
+          draw()
+        }),
+      ),
+    )
+  }
+
+  const showPicks = (query: string, found: Partial<Record<PackRole, Candidate[]>>) => {
+    const picks: Partial<Record<PackRole, string | null>> = {}
+    const rows = SEARCHES.map((s) => {
+      const list = found[s.role] ?? []
+      picks[s.role] = list[0]?.youtubeId ?? null
+      const open = h('a', { class: 'btn btn--quiet', target: '_blank', rel: 'noopener noreferrer' }, 'Watch on YouTube')
+      const setOpen = () => {
+        const id = picks[s.role]
+        open.style.display = id ? '' : 'none'
+        if (id) open.setAttribute('href', watchUrl(id))
+      }
+      const group = h('div', { role: 'radiogroup', 'aria-label': roleName(s.role), class: 'chips find-choices' })
+      const choice = (label: string, id: string | null) => {
+        const chip = h('button', { type: 'button', role: 'radio', class: 'chip find-choice', 'data-video': id ?? '', 'aria-checked': picks[s.role] === id ? 'true' : 'false' }, label)
+        chip.addEventListener('click', () => {
+          picks[s.role] = id
+          for (const c of Array.from(group.querySelectorAll('[role="radio"]'))) c.setAttribute('aria-checked', c === chip ? 'true' : 'false')
+          setOpen()
+        })
+        return chip
+      }
+      group.append(...list.map((c) => choice(c.channel ? `${c.title} · ${c.channel}` : c.title, c.youtubeId)), choice('None', null))
+      setOpen()
+      return h('section', { class: 'stack find-kind', 'data-role': s.role }, h('h3', null, roleName(s.role)), list.length ? null : h('p', { class: 'note' }, 'Nothing found.'), group, open)
+    })
+    const name = h('input', { name: 'find-song-name', type: 'text', maxlength: String(SONG_NAME_MAX), autocomplete: 'off', value: query.slice(0, SONG_NAME_MAX) })
+    const add = (setUp: boolean) => {
+      const pack = packFromPicks(name.value.trim() || query, picks)
+      if (!pack.videos.length) return status.replaceChildren(h('p', { class: 'import-error' }, 'Pick at least one video, or try other words.'))
+      update((d) => {
+        const song = importPack(d, pack, pack.name)
+        if (setUp) pickSong(d, song.id)
+      })
+      if (setUp) return go('/grownups/setup')
+      results.replaceChildren()
+      redraw()
+      status.replaceChildren(savedNote(`Added ${pack.name} with ${pack.videos.length} ${pack.videos.length === 1 ? 'video' : 'videos'}. Load its track and type its lines in Set up.`))
+    }
+    results.replaceChildren(
+      h('p', { class: 'note' }, 'The first of each is picked. Watch any you’re unsure of before she uses it; pick None to leave one out.'),
+      ...rows,
+      field('Song name', name),
+      h('div', { class: 'row' }, button('Add this song', () => add(false)), button('Add and set it up now', () => add(true), { variant: 'primary' })),
+    )
+  }
+
+  const draw = () => {
+    card.replaceChildren(h('h2', null, 'Find a song’s videos'), readYouTubeKey() ? searchForm() : keyForm(), status, results)
+  }
+  draw()
+  return card
 }

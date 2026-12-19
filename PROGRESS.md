@@ -121,7 +121,17 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.7 (in review, not merged or deployed)
+## Version 1.8 (in review, not merged or deployed)
+
+- Find videos: `src/model/find-videos.ts` (YouTube Data API v3 search.list, videoEmbeddable=true,
+  safeSearch=strict, 3 per kind, 8 kinds, stops at the first refusal), a Find a song's videos card
+  on Grown-ups → Songs, the key in `solostudio:youtube-key` (localStorage, not in saves or backups;
+  `src/storage/youtube-key.ts`). Picks become a song pack (1.7) imported as a new song.
+- The app's only network call beyond its own clips: tests/unit/lyrics.test.ts allows exactly one
+  fetch, to that one address, in find-videos.ts. e2e stand-ins answer googleapis with nothing.
+- Checks: tests/unit/find-videos.test.ts, e2e/find-videos.spec.ts. Key steps: SETUP.md.
+
+## Version 1.7 (merged and live 2026-12-19)
 
 - Song packs: `src/model/song-pack.ts` (parse, format, import as a new song), an Import a song pack
   card on Grown-ups → Songs. Names map to the app's video roles (own names and short forms); other
