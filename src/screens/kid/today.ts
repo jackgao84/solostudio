@@ -5,6 +5,10 @@
  * lesson path with finished lessons folded away and her stage lights on every section lesson.
  * She can move blocks (warm-up, water and cool-down stay put); a move that would strain her voice or
  * skip water is refused with a kind note. With no dates set yet, today is the next lessons on her path.
+ *
+ * Version 1.9: tidier, so an ordinary day fits on one screen. Today is one slim row a step, and a tap
+ * anywhere on it opens it; the arrows come with "Change the order"; her path shows the next few
+ * lessons until she asks for all of it; the other pages are one row of buttons with pictures.
  */
 import { go, save, sectionsInOrder, today, update } from '../../app/ctx'
 import { startSession, todaysItems } from '../../app/session'
@@ -25,7 +29,8 @@ import { PINNED_TYPES, applyOrder, moveBlock, type Block } from '../../model/pla
 import { dueItems } from '../../model/progress'
 import { laddersFor, routineIn } from '../../model/routine-type'
 import { button } from '../../ui/components'
-import { fill, h } from '../../ui/dom'
+import { fill, h, type Child } from '../../ui/dom'
+import { icon, type IconName } from '../../ui/icons'
 import { homeMode } from '../../model/showday'
 import { kidScreen } from './common'
 import { showDayView } from './showday'
@@ -54,12 +59,17 @@ export const todayScreen: Screen = (root) => {
   const top = h('div', { class: 'home-top' })
   const head = h('header', { class: 'today__head dday-row' })
   const hello = h('h1', { class: 'today__hello' }, d.profile.name ? fill(T.hello, { name: d.profile.name }) : T.helloNoName)
-  const headText = h('div', { class: 'dday-row__text' }, hello)
+  const headText = h('div', { class: 'dday-row__text' })
   head.append(headText)
+  // The greeting: above everything on a practice day, beside the D-day on the show day and after it.
+  const practising = homeMode(d, t) !== 'showDay' && homeMode(d, t) !== 'afterShow'
+  const greet = practising ? h('div', { class: 'home-hello' }, hello) : head
+  if (practising) el.append(greet)
+  else headText.append(hello)
   // Version 1.6: with two or more children, a way back to "Who's practising?".
   if (hasPicker()) {
     const who = me().name || KID_COPY.who.unnamed
-    head.append(
+    greet.append(
       button(
         KID_COPY.who.switch,
         () => {
@@ -100,6 +110,8 @@ export const todayScreen: Screen = (root) => {
     return () => stopUpdates()
   }
   const day = todayPlan(d, t)
+  /** What this part of her plan is for: shown with the whole path. */
+  let about: string | null = null
   // From the day after the show (version 1.5): what she did to get there, her thoughts, the next show.
   if (homeMode(d, t) === 'afterShow') {
     top.append(h('div', { class: 'today__start' }, button(KID_COPY.room.open, () => go('/room'), { class: 'btn--huge room-go' })), head, ...afterShowView())
@@ -129,28 +141,32 @@ export const todayScreen: Screen = (root) => {
     if (day && d.show && day.daysToShow === 1) below.append(h('p', { class: 'day-before' }, T.dayBefore))
     else {
       if (day?.light && day.phase !== 'showDay') below.append(h('p', { class: 'light-day' }, T.lightDay))
-      if (day && d.show) below.append(h('p', { class: 'note' }, d.routine === 'dance' ? DANCE_PHASE_ABOUT[day.phase] : PHASE_COPY[day.phase].about))
+      if (day && d.show) about = d.routine === 'dance' ? DANCE_PHASE_ABOUT[day.phase] : PHASE_COPY[day.phase].about
     }
     const checks = checksList()
     if (checks) below.append(checks)
   }
-  below.append(lessonPathView(save()))
+  below.append(lessonPathView(save(), about))
 
   below.append(
     h(
-      'div',
-      { class: 'nav-row' },
-      button(KID_COPY.nav.showtime, () => go('/showtime')),
-      button(KID_COPY.nav.sections, () => go('/sections')),
-      button(KID_COPY.nav.lessons, () => go('/lessons')),
-      button(KID_COPY.nav.clips, () => go('/clips')),
+      'nav',
+      { class: 'home-nav' },
+      place('mic', KID_COPY.nav.showtime, '/showtime'),
+      place('list', KID_COPY.nav.sections, '/sections'),
+      place('book', KID_COPY.nav.lessons, '/lessons'),
+      place('film', KID_COPY.nav.clips, '/clips'),
       // Version 1.6: her song library, once a grown-up has added a second song.
-      d.songs.length ? button(KID_COPY.songs.nav, () => go('/songs')) : null,
-      button(KID_COPY.nav.sounds, () => go('/sounds'), { variant: 'quiet' }),
+      d.songs.length ? place('notes', KID_COPY.songs.nav, '/songs') : null,
+      place('sound', KID_COPY.nav.sounds, '/sounds'),
     ),
     h('div', { class: 'row' }, gateButton()),
   )
   return () => stopUpdates()
+
+  function place(pic: IconName, name: string, path: string): HTMLButtonElement {
+    return button([icon(pic), h('span', null, name)], () => go(path), { variant: 'quiet', class: 'home-nav__btn' })
+  }
 
   function tourCard(): HTMLElement {
     const seen = () =>
@@ -195,7 +211,14 @@ export const todayScreen: Screen = (root) => {
   }
 
   function blocksList(planned: Block[], items: SessionItem[]): HTMLElement {
-    const wrap = h('section', { class: 'today__blocks today-lessons' }, h('h2', null, H.todayTitle))
+    let moving = false
+    const movable = planned.filter((b) => !PINNED_TYPES.includes(b.type)).length > 1
+    const order = button(T.changeOrder, () => {
+      moving = !moving
+      note.hidden = true
+      draw()
+    }, { variant: 'quiet', class: 'order-btn' })
+    const wrap = h('section', { class: 'today__blocks today-lessons' }, h('div', { class: 'home-head' }, h('h2', null, H.todayTitle), movable ? order : null))
     // Skill lessons due today, by the block they come just before.
     const skillsBefore = new Map<string, string[]>()
     for (const i of items) if (i.kind === 'lesson') skillsBefore.set(i.before, [...(skillsBefore.get(i.before) ?? []), i.lessonId])
@@ -207,43 +230,49 @@ export const todayScreen: Screen = (root) => {
     const draw = () => {
       const state = save().days[t] ?? { order: [], done: [] }
       const blocks = applyOrder(planned, state.order)
-      list.replaceChildren(
-        ...blocks.flatMap((b) => [...(skillsBefore.get(b.id) ?? []).map(skillCard), blockItem(b)]),
-      )
+      let n = 0
+      order.textContent = moving ? T.orderDone : T.changeOrder
+      wrap.classList.toggle('is-moving', moving)
+      list.replaceChildren(...blocks.flatMap((b) => [...(skillsBefore.get(b.id) ?? []).map(skillRow), blockRow(b)]))
       allDone.hidden = !blocks.every((b) => state.done.includes(b.id))
-      function skillCard(id: string): HTMLElement {
+
+      /** One step of today: the whole row is its button. */
+      function rowButton(label: string, path: string, info: Child[], side: Child): HTMLButtonElement {
+        n += 1
+        return button([h('span', { class: 'block__n', 'aria-hidden': 'true' }, String(n)), h('span', { class: 'block__info' }, ...info), side], () => go(path), { class: 'block__go', label })
+      }
+      function skillRow(id: string): HTMLElement {
         const lesson = LESSONS.find((l) => l.id === id)!
         return h(
           'li',
           { class: 'today-skill', 'data-lesson': id },
-          h('div', { class: 'block__info' }, h('p', { class: 'block__meta today-skill__tag' }, H.lessonTag), h('p', { class: 'block__title' }, lesson.title), h('p', { class: 'block__meta' }, fill(KID_COPY.lessons.minutes, { n: lesson.minutes }))),
-          h('div', { class: 'block__actions' }, button(T.start, () => go(`/lesson/${id}`), { label: fill(H.openLesson, { title: lesson.title }) })),
+          rowButton(
+            fill(H.openLesson, { title: lesson.title }),
+            `/lesson/${id}`,
+            [h('span', { class: 'block__title' }, lesson.title), h('span', { class: 'today-skill__tag' }, H.lessonTag)],
+            h('span', { class: 'block__meta block__side' }, fill(KID_COPY.lessons.minutes, { n: lesson.minutes })),
+          ),
         )
       }
-      function blockItem(b: Block): HTMLElement {
-        {
-          const done = state.done.includes(b.id)
-          const title = blockCopy(b).title
-          const focus = [...b.sectionIds, ...(b.partIds ?? [])].map((id) => names.get(id)).filter(Boolean).join(', ')
-          const actions = h('div', { class: 'block__actions' }, button(T.start, () => go(`/block/${b.id}`), { label: fill(T.startLabel, { title }) }))
-          if (!PINNED_TYPES.includes(b.type)) {
-            actions.append(button('▲', () => move(blocks, b.id, -1), { label: T.moveUp, class: 'move' }), button('▼', () => move(blocks, b.id, 1), { label: T.moveDown, class: 'move' }))
-          }
-          return h(
-            'li',
-            { class: `block${done ? ' is-done' : ''}`, 'data-block-id': b.id, 'data-type': b.type, 'data-drill': b.drill },
-            h(
-              'div',
-              { class: 'block__info' },
-              h('p', { class: 'block__title' }, title),
-              h('p', { class: 'block__meta' }, fill(T.about, { minutes: b.minutes })),
-              focus ? h('p', { class: 'block__meta' }, fill(T.sectionsFocus, { sections: focus })) : null,
-              b.headset ? h('p', { class: 'headset-note' }, T.headset) : null,
-              done ? h('p', { class: 'block__done' }, T.doneMark) : null,
-            ),
-            actions,
-          )
-        }
+      function blockRow(b: Block): HTMLElement {
+        const done = state.done.includes(b.id)
+        const title = blockCopy(b).title
+        const focus = [...b.sectionIds, ...(b.partIds ?? [])].map((id) => names.get(id)).filter(Boolean).join(', ')
+        const arrows =
+          moving && !PINNED_TYPES.includes(b.type)
+            ? h('div', { class: 'block__actions' }, button('▲', () => move(blocks, b.id, -1), { label: T.moveUp, class: 'move' }), button('▼', () => move(blocks, b.id, 1), { label: T.moveDown, class: 'move' }))
+            : null
+        return h(
+          'li',
+          { class: `block${done ? ' is-done' : ''}`, 'data-block-id': b.id, 'data-type': b.type, 'data-drill': b.drill },
+          rowButton(
+            fill(T.startLabel, { title }),
+            `/block/${b.id}`,
+            [h('span', { class: 'block__title' }, title), focus ? h('span', { class: 'block__meta' }, focus) : null, b.headset ? h('span', { class: 'headset-note' }, T.headset) : null],
+            done ? h('span', { class: 'block__done block__side' }, T.doneMark) : h('span', { class: 'block__meta block__side' }, fill(T.about, { minutes: b.minutes })),
+          ),
+          arrows,
+        )
       }
     }
     const move = (blocks: Block[], id: string, dir: -1 | 1) => {

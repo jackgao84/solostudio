@@ -2001,6 +2001,174 @@ html[data-theme='mint'] {
   opacity: 0.75;
 }
 
+/* ---- A tidier home (version 1.9) ------------------------------------------------------------ */
+
+.home-hello {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: 10px;
+}
+
+.home-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.home-head .btn {
+  padding: 8px 18px;
+  font-size: 22px;
+}
+
+/* On a practice day the D-day, the countdown and the phase share one line. */
+.home-top .dday-row:not(:has(.today__hello)) .dday-row__text {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 18px;
+}
+
+.dday-row:not(:has(.today__hello)) .countdown {
+  font-size: 26px;
+}
+
+/* Today: one slim row a step, and the whole row is its button. */
+.today-lessons .blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.today-lessons.is-moving .blocks {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.today-lessons .block,
+.today-lessons .today-skill {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 0;
+}
+
+.block__go {
+  flex: 1;
+  min-width: 0;
+  min-height: 68px;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 8px 18px 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 400;
+  text-align: left;
+}
+
+.block__n {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--panel-strong);
+  font-weight: 700;
+}
+
+.block.is-done .block__n {
+  background: var(--lime);
+  color: #1b1b1b;
+}
+
+.block__go .block__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+}
+
+.block__go .block__title {
+  font-size: 26px;
+}
+
+.block__side {
+  flex: none;
+}
+
+.today-lessons .block__actions {
+  flex-wrap: nowrap;
+  align-items: center;
+  padding-right: 10px;
+}
+
+/* Her next few lessons, side by side. */
+.lesson-path.is-folded .path-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Start is the one main button; the practice room sits beside it, smaller. */
+.home-top .today__start .btn--primary {
+  flex-grow: 1.7;
+}
+
+.home-top .today__start .btn--huge {
+  padding-inline: 20px;
+}
+
+/* On its side, the iPad is wide and short: more across, less down. */
+@media (min-width: 1000px) {
+  .home-hello .today__hello {
+    font-size: 36px;
+    margin: 0;
+  }
+
+  .today-lessons:not(.is-moving) .blocks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .lesson-path.is-folded .path-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .lesson-path.is-folded .path-item,
+  .lesson-path.is-folded .path-item__btn {
+    height: 100%;
+  }
+}
+
+/* The other pages: one row, a picture over each name. */
+.home-nav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.home-nav__btn {
+  flex-direction: column;
+  gap: 4px;
+  min-height: 84px;
+  padding: 10px 4px;
+  border-radius: var(--radius);
+  font-size: 22px;
+}
+
+.icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
 /* ---- A section lesson ----------------------------------------------------------------------- */
 
 .rungs {

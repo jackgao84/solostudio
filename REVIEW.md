@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 578 lines in 32 groups
+- 581 lines in 32 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -55,7 +55,7 @@ The buttons for getting around, and the "new version" button on Today.
 - New version: tap to update <sub>`kid.nav.newVersion`</sub>
 - Sounds <sub>`kid.nav.sounds`</sub>
 
-## 5. Today (33)
+## 5. Today (34)
 
 Her day: the countdown, the phase, the blocks, moving blocks, checks that are due.
 
@@ -68,9 +68,11 @@ Her day: the countdown, the phase, the blocks, moving blocks, checks that are du
 - Light day: go easy today <sub>`kid.today.lightDay`</sub>
 - Tomorrow is the show! Today: one full run and the walk-on, then rest. <sub>`kid.today.dayBefore`</sub>
 - Today’s practice <sub>`kid.today.practiceTitle`</sub>
-- About {minutes} min <sub>`kid.today.about`</sub>
+- {minutes} min <sub>`kid.today.about`</sub>
 - Start <sub>`kid.today.start`</sub>
 - Start {title} <sub>`kid.today.startLabel`</sub>
+- Change the order <sub>`kid.today.changeOrder`</sub>
+- Done moving <sub>`kid.today.orderDone`</sub>
 - Move up <sub>`kid.today.moveUp`</sub>
 - Move down <sub>`kid.today.moveDown`</sub>
 - Your voice needs a rest between those. Keep a dance or a water break in between. <sub>`kid.today.moveVoice`</sub>
@@ -82,7 +84,6 @@ Her day: the countdown, the phase, the blocks, moving blocks, checks that are du
 - Back for a quick check today <sub>`kid.today.checksTitle`</sub>
 - {section}: {ladder} <sub>`kid.today.checkLine`</sub>
 - shaky <sub>`kid.today.shakyTag`</sub>
-- Today: {sections} <sub>`kid.today.sectionsFocus`</sub>
 - A note from a grown-up <sub>`kid.today.noteTitle`</sub>
 - Got it <sub>`kid.today.noteGotIt`</sub>
 - Start today’s practice <sub>`kid.today.startPractice`</sub>
@@ -93,12 +94,14 @@ Her day: the countdown, the phase, the blocks, moving blocks, checks that are du
 - Take the tour <sub>`kid.today.tourGo`</sub>
 - Not now <sub>`kid.today.tourLater`</sub>
 
-## 6. Home: today’s lessons and her lesson path (9)
+## 6. Home: today’s lessons and her lesson path (11)
 
-The top of the home page (Start, the D-day, today’s lessons) and her whole lesson path below it.
+The top of the home page (Start, the D-day, today’s lessons), then the next few lessons on her path; the whole path opens with a tap.
 
 - Today’s lessons <sub>`kid.home.todayTitle`</sub>
 - Your lesson path <sub>`kid.home.pathTitle`</sub>
+- See the whole path <sub>`kid.home.pathAll`</sub>
+- Show fewer <sub>`kid.home.pathLess`</sub>
 - Finished ({n}) <sub>`kid.home.finished`</sub>
 - Up next <sub>`kid.home.upNext`</sub>
 - Lesson <sub>`kid.home.lessonTag`</sub>
