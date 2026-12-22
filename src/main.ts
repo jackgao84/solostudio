@@ -30,6 +30,7 @@ import { applyTheme } from './ui/theme'
 import { recordScreen } from './screens/kid/record'
 import { clipsScreen } from './screens/kid/clips'
 import { lessonScreen, lessonsScreen } from './screens/kid/lessons'
+import { moveScreen, movesScreen } from './screens/kid/moves'
 import { grownupsHome } from './screens/grownups/home'
 import { askPersistenceOnce, planScreen } from './screens/grownups/plan'
 import { nextShowScreen } from './screens/grownups/new-show'
@@ -106,6 +107,8 @@ const routes: [string, Screen][] = [
   ['/my-stage', myStageScreen],
   ['/lessons', lessonsScreen],
   ['/lesson/:id', lessonScreen],
+  ['/moves', movesScreen],
+  ['/move/:id', moveScreen],
   ['/learn/:section/:ladder', learnScreen],
   ['/room', roomScreen],
   ['/showday', showDayScreen],

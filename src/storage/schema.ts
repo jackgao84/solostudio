@@ -245,6 +245,22 @@ export interface LessonState {
   done: SkillLessonId[]
   /** A grown-up's own video for a skill lesson, by lesson id (else the default). */
   videos: Partial<Record<SkillLessonId, LessonVideo>>
+  /**
+   * Her moves (version 1.9): not there until she ticks one or a grown-up swaps a video, so a save
+   * from before Moves is still a complete one and needs no new schema version.
+   */
+  moves?: MoveState
+}
+
+/** The moves on her Moves page, in order. Their words live in src/content/moves.ts. */
+export const MOVE_IDS = ['head', 'shoulders', 'chest', 'hips', 'dime-stops', 'robot', 'ticking', 'popping', 'arm-wave', 'body-wave', 'chest-pop', 'tutting', 'bounce-and-rock', 'running-man', 'heel-toe', 'moonwalk'] as const
+export type MoveId = (typeof MOVE_IDS)[number]
+
+export interface MoveState {
+  /** Moves she has ticked. */
+  done: MoveId[]
+  /** A grown-up's own video for a move (else the default). */
+  videos: Partial<Record<MoveId, LessonVideo>>
 }
 
 /**

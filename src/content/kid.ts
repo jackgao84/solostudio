@@ -20,6 +20,7 @@ export const KID_COPY = {
     showtime: 'Showtime',
     sections: 'Sections',
     lessons: 'Lessons',
+    moves: 'Moves',
     clips: 'My clips',
     newVersion: 'New version: tap to update',
     sounds: 'Sounds',
@@ -398,6 +399,13 @@ export const KID_COPY = {
     video: 'The video',
     faceLab: 'Practise expressions in Face Lab',
     upAnyway: 'Log a brave thing in Up Anyway',
+  },
+  moves: {
+    title: 'Moves',
+    intro: 'Skills you can use in any song. Warm up first, and stop if anything hurts.',
+    didIt: 'I did it',
+    done: 'Done',
+    untick: 'Take the tick off',
   },
   showDay: {
     title: 'Show day',

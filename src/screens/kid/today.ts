@@ -155,6 +155,7 @@ export const todayScreen: Screen = (root) => {
       place('mic', KID_COPY.nav.showtime, '/showtime'),
       place('list', KID_COPY.nav.sections, '/sections'),
       place('book', KID_COPY.nav.lessons, '/lessons'),
+      place('dancer', KID_COPY.nav.moves, '/moves'),
       place('film', KID_COPY.nav.clips, '/clips'),
       // Version 1.6: her song library, once a grown-up has added a second song.
       d.songs.length ? place('notes', KID_COPY.songs.nav, '/songs') : null,
