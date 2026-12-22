@@ -20,6 +20,8 @@
  * The day before the show (version 1.5) stays light: one full run and the walk-on, then rest.
  * Version 1.6: a dance routine (no rap) keeps the same phases with dance, run-throughs and family
  * shows only: no rap, no rap-and-dance blocks and no drills, and the voice rule has nothing to count.
+ * The blocks add up to the day's minutes at every setting the form allows (15 to 240 minutes a day). The
+ * shortest day, a light day at 15 minutes a day, is 10 minutes and still has practice in it.
  * Everything here is pure, so the same settings always give the same plan.
  */
 import { orderSections } from './timing'
@@ -295,8 +297,9 @@ function placeWater(seq: Piece[], isVoice: VoiceOf): Piece[] {
 /** The blocks of one day, adding up to exactly `minutes`. */
 function layout(minutes: number, phase: Phase, light: boolean, daysToShow: number, routine: RoutineType = 'rapDance'): Piece[] {
   const voice = voiceFor(routine)
-  const warm = minutes >= 90 ? 10 : 5
-  const cool = minutes >= 90 ? 8 : minutes >= 40 ? 5 : minutes >= 25 ? 4 : 3
+  // The shortest day (10 minutes) has a shorter warm-up and cool-down, to leave time to practise.
+  const warm = minutes >= 90 ? 10 : minutes >= 15 ? 5 : 2
+  const cool = minutes >= 90 ? 8 : minutes >= 40 ? 5 : minutes >= 25 ? 4 : minutes >= 15 ? 3 : 2
   const listen = light ? (minutes >= 25 ? LISTEN_MIN : 3) : 0
   const tail: Piece[] = [...(listen ? [{ type: 'listen' as const, minutes: listen }] : []), { type: 'cooldown', minutes: cool }]
   const weights = weightsFor(phase, light, daysToShow, routine)
@@ -308,6 +311,7 @@ function layout(minutes: number, phase: Phase, light: boolean, daysToShow: numbe
   const waters = (day: Piece[]) => day.filter((p) => p.type === 'water').length
   const k0 = Math.max(0, Math.ceil((minutes - WATER_MAX_GAP_MIN) / (WATER_MAX_GAP_MIN + WATER_MIN)))
   let fallback: Piece[] | null = null
+  let withBreak: Piece[] | null = null
   for (let k = k0; k <= k0 + 6; k++) {
     const day = build(k)
     const placed = waters(day)
@@ -317,19 +321,22 @@ function layout(minutes: number, phase: Phase, light: boolean, daysToShow: numbe
       const spare = WATER_MIN * (k - placed)
       const padded = pad(day, spare, voice)
       if (padded && dayOk(padded, voice)) fallback = padded
+      else if (placed === k - 1 && !withBreak) {
+        // They don't fit anywhere: have the reserved break after all, once the practice is done.
+        const at = day.length - tail.length
+        const kept: Piece[] = [...day.slice(0, at), { type: 'water', minutes: WATER_MIN }, ...day.slice(at)]
+        if (dayOk(kept, voice)) withBreak = kept
+      }
     }
   }
-  return fallback ?? safeLayout(minutes, warm, cool, listen, weights, voice)
+  return fallback ?? withBreak ?? safeLayout(minutes, warm, cool, listen, weights, voice)
 }
 
-/** Add `spare` minutes to blocks without breaking the rules (dance first, then the cool-down). */
+/** Add `spare` minutes to blocks without breaking the rules (from the end: the cool-down, dance and the warm-up, then rap). */
 function pad(day: Piece[], spare: number, voice: VoiceOf): Piece[] | null {
   const out = day.map((p) => ({ ...p }))
-  const candidates = out
-    .map((p, i) => ({ p, i }))
-    .filter(({ p }) => p.type === 'dance' || p.type === 'cooldown' || p.type === 'warmup')
-    .reverse()
-  for (const { p } of candidates) {
+  const candidates = [...out.filter((p) => p.type === 'dance' || p.type === 'cooldown' || p.type === 'warmup').reverse(), ...out.filter((p) => p.type === 'rap').reverse()]
+  for (const p of candidates) {
     while (spare > 0) {
       p.minutes++
       if (!dayOk(out, voice) || p.minutes > MAX_CHUNK[p.type] + 3) {
@@ -372,8 +379,11 @@ function safeLayout(minutes: number, warm: number, cool: number, listen: number,
   }
   if (listen) {
     if (since + listen > WATER_MAX_GAP_MIN - cool) {
+      // This break's minutes come out of the day's, not on top of them: any left over, then the longest practice.
+      const longest = out.filter((p) => kinds.includes(p.drill ?? p.type)).reduce((a, b) => (b.minutes > a.minutes ? b : a))
+      longest.minutes -= Math.max(0, WATER_MIN - left)
+      left = Math.max(0, left - WATER_MIN)
       out.push({ type: 'water', minutes: WATER_MIN })
-      left -= WATER_MIN
     }
     out.push({ type: 'listen', minutes: listen })
   }
