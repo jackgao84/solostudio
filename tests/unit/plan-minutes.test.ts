@@ -95,6 +95,12 @@ describe('the plan’s minutes, at every setting the form allows', () => {
     expect(learning.length).toBeGreaterThan(1000)
     expect(wrong(({ day }) => sum(day, ['dance']) > sum(day, ['rap']), learning)).toEqual([])
   })
+
+  it('gives the dance more time than the rap on every ordinary learning day too', () => {
+    const learning = cases.filter((c) => c.routine === 'rapDance' && c.day.phase === 'learn' && !c.day.light)
+    expect(learning.length).toBeGreaterThan(1000)
+    expect(wrong(({ day }) => sum(day, ['rap']) > 0 && sum(day, ['dance']) > sum(day, ['rap']), learning)).toEqual([])
+  })
 })
 
 describe('the shortest day (10 minutes: a light day at 15 minutes a day)', () => {
