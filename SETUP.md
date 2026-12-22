@@ -188,8 +188,9 @@ time, with nothing set up:
 - **Grooves and steps**: bounce and rock, running man, heel toe, moonwalk
 
 Each has a few short steps beside a lesson video, with her own speed buttons and loop, and **I did
-it** to tick it. The steps are on screen only (the coach doesn't read them aloud). Watch a video
-before she uses it, and swap any you don't like: **Grown-ups → Lessons and narration → Moves: change a
+it** to tick it. The coach reads each move aloud as it opens, with **Pause**, **Replay** and **Skip**,
+and stops by herself when the video plays (turn this off with **Read lessons aloud**). Watch a video
+before she uses it (YouTube may show an advert first), and swap any you don't like: **Grown-ups → Lessons and narration → Moves: change a
 video**. The moonwalk needs a clear, smooth floor.
 
 ## Show day, the day before and the day after (version 1.5)
@@ -243,7 +244,7 @@ song**.
 ## Lessons, narration and videos
 
 - **Grown-ups → Lessons and narration**: **Read lessons aloud** turns the coach's reading of the
-  lessons on or off (the cues stay; she can turn those down or off in **Today → Sounds**). Each skill
+  lessons and moves on or off (the cues stay; she can turn those down or off in **Today → Sounds**). Each skill
   lesson's video can be swapped here: paste a YouTube link and a start time (m:ss). So can each
   move's, under **Moves: change a video**.
 - **Videos** (as before): seven reference videos. No video needs marking: tutorials and the

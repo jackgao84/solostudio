@@ -84,7 +84,7 @@ export const lessonsAdmin: Screen = (root) => {
     h(
       'section',
       { class: 'card stack' },
-      h('p', null, 'A coach’s recorded voice reads each lesson to her, word for word, and says the cues. Turn the reading off and the lessons are text only (the cues stay; she can turn those down or off in Sounds).'),
+      h('p', null, 'A coach’s recorded voice reads each lesson and move to her, word for word, and says the cues. Turn the reading off and they are text only (the cues stay; she can turn those down or off in Sounds).'),
       toggle('Read lessons aloud', save().narration.on, (on) =>
         update((d) => {
           d.narration.on = on

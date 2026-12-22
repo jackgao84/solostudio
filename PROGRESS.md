@@ -7,11 +7,15 @@
 
 ## Status
 
+- **Version 1.10.0 (2026-12-23)**: the coach reads the moves aloud (see "Version 1.10" below). The owner
+  OK'd the release; it goes live when its pull request (branch `moves-voice`) is merged, after every
+  GitHub check has passed. The grown-ups' page shows the version and build that are live.
 - **Version 1.9.0 is live (2026-12-22), build 0c8b135**, merged as pull request 4 with the owner's OK:
   a recording fix, setup that starts from a song's name, a tidier home for her, and Moves (see
   "Version 1.9" below). The deploy (run 51098174324) passed. Checked in WebKit against the live site at
   iPad portrait and landscape (a scratch script, not kept): the version line; a 1.8 save carries over
-  unchanged; her home fits one screen; sixteen moves, a move's video plays, its tick is kept; New song
+  unchanged; her home fits one screen; sixteen moves, a move's YouTube player loads (Playwright's WebKit
+  can't play YouTube's video itself; see Version 1.10), its tick is kept; New song
   opens; the service worker holds one cache of 235 files; no console errors.
 - GitHub's iPad checks on 1.9.0 (run 51097914709): 270/270 (recording specs 38, the rest 232). Pull
   request 4 was merged about a minute after they started, before any result: wait for them next time.
@@ -23,10 +27,13 @@
   (135 tests × iPad portrait and landscape, three shards side by side). The two others, `guide.spec.ts`
   (switching the voice, a sound level read too low) and `youtube.spec.ts` (marking a local video), both
   portrait, passed 12 of 12 on their own; the code they cover is unchanged since 1.8.
-- **Version 1.9.1 (2026-12-22): the plan's minutes**, the rounding quirk the owner left until after the
-  showcase, and the 31 and 32-minute days (see "The plan's minutes" below). The owner OK'd the release
-  once every check had passed; it goes live when its pull request (branch `plan-minutes-release`) is
-  merged. The grown-ups' page shows the version and build that are live.
+- **Version 1.9.1 is live (2026-12-23), build df4a900**, pull request 5 with the owner's OK: the plan's
+  minutes, the rounding quirk left until after the showcase, and the 31 and 32-minute days (see "The
+  plan's minutes" below). Merged after GitHub's iPad checks (run 51113830097) passed 270/270 and the
+  same 270 had passed on this Mac. Two things for next time: GitHub's `Install WebKit` step can stall on
+  a slow package mirror until the job's 45-minute limit (twice on 2026-12-22): cancel after about 7
+  minutes and rerun that job. And ten checks failed here while the Mac's load was near 90 (pages closing
+  or not opening); all ten passed once it was calm.
 - **Version 1.5.0 done and live (2026-12-05), build aafe651** (see "Version 1.5" below): Show day,
   the day before and the day after (save version 6). The deploy workflow (run 47485269207) passed:
   unit "Test Files 46 passed (46)", "Tests 442 passed (442)"; "Voice check: all 226 lines have clips".
@@ -140,6 +147,34 @@
     (Playwright's WebKit drops overrides on the navigator objects ~2 s after load); the offline and
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
+
+## Version 1.10: the coach reads the moves
+
+The owner (2026-12-23): record the coach's voice for the moves. Checks first:
+`tests/unit/moves-voice.test.ts`, `e2e/moves-voice.spec.ts`. No existing check changed.
+
+- A move opens with the coach reading it, word for word as on screen (`moveScript` in
+  `src/content/narration.ts`; `src/ui/narrator.ts`, unchanged, in `src/screens/kid/moves.ts`): the line
+  lit, Pause, Replay, Skip. It stops for the video and when she leaves. **Read lessons aloud** turns it
+  off with the lessons.
+- 116 new clips, 7 min 21 s of speech; the 226 older clips are untouched. 342 clips, about 6 MB
+  on disk. ElevenLabs characters: 5,287 for the first take of every line, about 1,000 more for retakes.
+- How they were checked, since nobody here can listen: each clip transcribed on the Mac, offline
+  (macOS `SpeechTranscriber`, a scratch script), and compared with its words; and the ends looked at for
+  cut-offs. The words match, bar spellings ("4", "1st", "He'll too" for "Heel toe"). It found:
+  - titles recorded with the next line as context were cut short ("Head" 0.3 s, "Ticking" 0.5 s): titles
+    are now recorded on their own, as the lessons' are; a check keeps each at 0.6 s or more;
+  - "one, two, one-two-three" had a gap before "three" in both lines that count it: retaken.
+  A line recorded again (`npm run voice` after its words change) needs the same look: takes differ.
+- **Adverts.** YouTube can show an advert before a video, and its player then says nothing is playing, so
+  the coach read on over it (in the lessons too, since 1.2). A video now tells the reader it is being
+  started (`onVideoStart` in `src/media/now-playing.ts`) instead of being asked later. Check: the advert
+  one in `e2e/moves-voice.spec.ts`, which failed before the fix.
+- The moves' videos, played for real in a Chromium browser on the live 1.9.1 (2026-12-23): the 13
+  different videos all open; 11 played from their start time, the robot and the moonwalk showed an
+  advert first. Playwright's WebKit only shows that the player loads, not that the video plays.
+- Checks: typecheck and build clean; voice check 342 clips; WebKit 276/276 in one run before the advert
+  fix; the full set again on the final build, on this Mac and on GitHub, before the merge.
 
 ## The plan's minutes (version 1.9.1)
 

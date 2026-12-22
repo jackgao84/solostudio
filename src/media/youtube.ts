@@ -6,7 +6,7 @@
  * offline or YouTube's player simply didn't load (its script, or the player within READY_TIMEOUT_MS),
  * and can try again.
  */
-import { trackYouTube } from './now-playing'
+import { trackYouTube, videoStarting } from './now-playing'
 import type { Player } from './player'
 import { YT_API, YT_HOST, errorKind, loadFailure, nearestRate, playerVars, type ErrorKind, type LoadFailure } from './youtube-util'
 
@@ -146,6 +146,7 @@ export function youTubePlayer(container: HTMLElement, videoId: string, opts: You
               },
               onStateChange: (e: { data: number }) => {
                 state = e.data
+                if (e.data === 1 || e.data === 3) videoStarting()
                 if (e.data === 0) ended?.()
               },
               onError: (e: { data: number }) => {
@@ -180,7 +181,11 @@ export function youTubePlayer(container: HTMLElement, videoId: string, opts: You
     get ready() {
       return ready
     },
-    play: () => call((p) => p.playVideo()),
+    play: () =>
+      call((p) => {
+        videoStarting()
+        p.playVideo()
+      }),
     pause: () => {
       call((p) => p.pauseVideo())
       // The player reports the pause a moment later; it is not playing from now on.
