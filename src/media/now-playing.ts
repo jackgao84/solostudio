@@ -18,6 +18,22 @@ export function trackYouTube(p: Player): Player {
   return p
 }
 
+const starting = new Set<() => void>()
+
+/** Call `f` whenever a YouTube video is started; the result stops that. */
+export function onVideoStart(f: () => void): () => void {
+  starting.add(f)
+  return () => void starting.delete(f)
+}
+
+/**
+ * A YouTube video is being started (version 1.10). While YouTube shows an advert first, its player says
+ * nothing is playing, so whoever must be quiet for a video is told now instead of asking later.
+ */
+export function videoStarting(): void {
+  for (const f of [...starting]) f()
+}
+
 /** Her track, a video or a YouTube player is playing (the camera preview doesn't count). */
 export function mediaPlaying(): boolean {
   if (typeof document === 'undefined') return false

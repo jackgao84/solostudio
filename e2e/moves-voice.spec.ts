@@ -77,3 +77,41 @@ test('with reading aloud turned off, a move is text only', async ({ page }) => {
   await page.waitForTimeout(2500)
   expect(await said(page)).toEqual([])
 })
+
+/** From now on YouTube shows an advert first: Play is answered with "unstarted", as if nothing were playing. */
+const advertFirst = (page: Page) =>
+  page.evaluate(() => {
+    type Opts = { events: { onStateChange(e: { data: number }): void } }
+    type P = { playVideo(): void }
+    const w = window as unknown as { YT: { Player: new (el: unknown, o: Opts) => P }; __adverts: number }
+    const Real = w.YT.Player
+    w.__adverts = 0
+    w.YT.Player = function (el: unknown, o: Opts) {
+      const p = new Real(el, o)
+      p.playVideo = () => {
+        w.__adverts++
+        setTimeout(() => o.events.onStateChange({ data: -1 }), 0)
+      }
+      return p
+    } as unknown as typeof Real
+  })
+
+test('the coach stops the moment she plays the video, even when YouTube shows an advert first', async ({ page }) => {
+  test.setTimeout(90_000)
+  await open(page, 'head')
+  await expect.poll(async () => (await ytPlayers(page)).length).toBe(1)
+  await advertFirst(page)
+  let adverts = 0
+  for (const at of ['/move/robot', '/lesson/counting']) {
+    const before = (await said(page)).length
+    await page.evaluate((to) => (location.hash = `#${to}`), at)
+    await expectRoute(page, at)
+    await expect.poll(async () => (await said(page)).length, { timeout: 20_000 }).toBeGreaterThan(before)
+    await tap(page.locator('.video-controls').getByRole('button', { name: 'Play', exact: true }))
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __adverts: number }).__adverts)).toBe(++adverts)
+    await expect(page.locator('.narrator').getByRole('button', { name: N.play, exact: true }), at).toBeVisible()
+    const n = (await said(page)).length
+    await page.waitForTimeout(4000)
+    expect((await said(page)).length, `${at}: quiet during the advert`).toBe(n)
+  }
+})

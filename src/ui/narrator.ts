@@ -1,13 +1,14 @@
 /**
  * The coach reading a lesson aloud (version 1.2), line by line, exactly the words on screen. The line
  * being read is lit. She can pause it (Play carries on from the same place), replay the line, or skip
- * to the next one. It pauses by itself when a video starts, so nothing is ever read over a video.
+ * to the next one. It pauses by itself when a video starts (a YouTube advert before it included), so
+ * nothing is ever read over a video.
  */
 import { save } from '../app/ctx'
 import { playClip, preloadClips, type ClipPlayback } from '../audio/narration'
 import { clipFor } from '../audio/speech-plan'
 import { KID_COPY } from '../content/kid'
-import { mediaPlaying } from '../media/now-playing'
+import { mediaPlaying, onVideoStart } from '../media/now-playing'
 import { button } from './components'
 import { h } from './dom'
 
@@ -26,6 +27,7 @@ export class Narrator {
   private turn = 0
   private gapTimer = 0
   private readonly watch: number
+  private readonly unwatch: () => void
   private readonly playBtn: HTMLButtonElement
 
   constructor(
@@ -39,6 +41,7 @@ export class Narrator {
     this.watch = window.setInterval(() => {
       if (this.state === 'reading' && mediaPlaying()) this.pause()
     }, 300)
+    this.unwatch = onVideoStart(() => this.pause())
   }
 
   start(): void {
@@ -67,6 +70,7 @@ export class Narrator {
 
   destroy(): void {
     window.clearInterval(this.watch)
+    this.unwatch()
     this.halt()
     this.state = 'done'
   }

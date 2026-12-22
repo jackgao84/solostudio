@@ -14,7 +14,8 @@
   a recording fix, setup that starts from a song's name, a tidier home for her, and Moves (see
   "Version 1.9" below). The deploy (run 51098174324) passed. Checked in WebKit against the live site at
   iPad portrait and landscape (a scratch script, not kept): the version line; a 1.8 save carries over
-  unchanged; her home fits one screen; sixteen moves, a move's video plays, its tick is kept; New song
+  unchanged; her home fits one screen; sixteen moves, a move's YouTube player loads (Playwright's WebKit
+  can't play YouTube's video itself; see Version 1.10), its tick is kept; New song
   opens; the service worker holds one cache of 235 files; no console errors.
 - GitHub's iPad checks on 1.9.0 (run 51097914709): 270/270 (recording specs 38, the rest 232). Pull
   request 4 was merged about a minute after they started, before any result: wait for them next time.
@@ -165,8 +166,15 @@ The owner (2026-12-23): record the coach's voice for the moves. Checks first:
     are now recorded on their own, as the lessons' are; a check keeps each at 0.6 s or more;
   - "one, two, one-two-three" had a gap before "three" in both lines that count it: retaken.
   A line recorded again (`npm run voice` after its words change) needs the same look: takes differ.
-- Checks: typecheck and build clean; voice check 342 clips; WebKit 276/276 in one run (138 checks × iPad
-  portrait and landscape), then the moves, lessons and layout checks again after a last spacing change.
+- **Adverts.** YouTube can show an advert before a video, and its player then says nothing is playing, so
+  the coach read on over it (in the lessons too, since 1.2). A video now tells the reader it is being
+  started (`onVideoStart` in `src/media/now-playing.ts`) instead of being asked later. Check: the advert
+  one in `e2e/moves-voice.spec.ts`, which failed before the fix.
+- The moves' videos, played for real in a Chromium browser on the live 1.9.1 (2026-12-23): the 13
+  different videos all open; 11 played from their start time, the robot and the moonwalk showed an
+  advert first. Playwright's WebKit only shows that the player loads, not that the video plays.
+- Checks: typecheck and build clean; voice check 342 clips; WebKit 276/276 in one run before the advert
+  fix; the full set again on the final build, on this Mac and on GitHub, before the merge.
 
 ## The plan's minutes (version 1.9.1)
 
