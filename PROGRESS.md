@@ -19,9 +19,6 @@
 - **The plan's minutes fixed, NOT pushed or live (2026-12-22)**, on the local branch `plan-minutes` (from
   `simpler-setup`, 645b5e5): the rounding quirk the owner left until after the showcase (see "The plan's
   minutes" below). The version number is still 1.9.0. It waits for the owner's OK, like 1.9.
-- **To offer:** ordinary learning days of 31 or 32 minutes (typed in; the form's arrows go in fives) give
-  rap 12 or 13 minutes and dance 8, though dance should have more while learning. The minutes add up.
-  Found by the new checks, not changed.
 - **Version 1.5.0 done and live (2026-12-05), build aafe651** (see "Version 1.5" below): Show day,
   the day before and the day after (save version 6). The deploy workflow (run 47485269207) passed:
   unit "Test Files 46 passed (46)", "Tests 442 passed (442)"; "Voice check: all 226 lines have clips".
@@ -138,12 +135,13 @@
 
 ## The plan's minutes (built, not pushed)
 
-Two faults from 1.5's review (Version 1.5, part 2), left until after the showcase. Checks first:
+Two faults from 1.5's review (Version 1.5, part 2), left until after the showcase, and a third the new
+checks found (the owner, 2026-12-22: fix it too). Checks first:
 `tests/unit/plan-minutes.test.ts` goes through every setting the form allows (each whole number from 15
 to 240, as school-day and as holiday minutes), both routine types, every phase, the light day on each
 weekday, the day before and show day. The older checks used a handful of settings: light days from 20
-minutes a day up, and 15 and 180 for the day before only. Five of the ten new checks failed on the old
-code. No existing check changed.
+minutes a day up, and 15 and 180 for the day before only. Seven of the twelve new checks failed on the
+old code. No existing check changed.
 
 - **15 minutes a day:** weekly light days and show day (10 minutes) had 11 minutes of blocks and no
   practice, because the warm-up, listening run and cool-down alone came to 11.
@@ -152,9 +150,17 @@ code. No existing check changed.
   break came on top of the day's minutes. That break now comes out of them, and `pad` can give spare
   minutes to rap last of all, so this day has the same shape as the days either side of it: 13 warm-up,
   13 rap, water, 19 dance, 11 rap, water, 18 dance, 4 listening, 8 cool-down.
-- **Nothing else moved:** old and new code compared over all 1,508 kinds of day the form can give; only
-  the eight 10-minute days and that 90-minute day differ.
-- Checks: typecheck and build clean; unit 526/526 in 54 files; voice check 226 clips; WebKit `home`,
+- **31 and 32 minutes a day** (typed in; the form's arrows go in fives): learning days gave rap 12 or 13
+  minutes and dance 8. Later days were worse: no run-through or drills in the middle phase, and no
+  run-through or family in the last days (rap and dance). The minutes added up. The day has to have a
+  water break, but its blocks just fit without one, so the break's 2 minutes had nowhere to go and the
+  day fell back to `safeLayout`, whose short blocks go round the kinds in turn. `layout` now keeps the
+  break, before the cool-down (or the listening run), as on the days of 33 minutes and up.
+- **What moved:** old and new code compared over all 1,508 kinds of day the form can give; 27 differ. The
+  eight 10-minute days, the 90-minute light day, the twelve ordinary days of 31 and 32 minutes, and six
+  more that fell back for the same reason and now match the days beside them (learning, 63; dance only:
+  middle phase 63, 64, 223 and 224, last days 147). Days of 45 and 120 minutes, the defaults, are as before.
+- Checks: typecheck and build clean; unit 528/528 in 54 files; voice check 226 clips; WebKit `home`,
   `today`, `home-tidy`, `session`, `day-before`, `showday` 54/54 (iPad portrait and landscape). The rest
   of the WebKit suite was not run. The 10-minute day looked at on home in both orientations.
 

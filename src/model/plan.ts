@@ -311,6 +311,7 @@ function layout(minutes: number, phase: Phase, light: boolean, daysToShow: numbe
   const waters = (day: Piece[]) => day.filter((p) => p.type === 'water').length
   const k0 = Math.max(0, Math.ceil((minutes - WATER_MAX_GAP_MIN) / (WATER_MAX_GAP_MIN + WATER_MIN)))
   let fallback: Piece[] | null = null
+  let withBreak: Piece[] | null = null
   for (let k = k0; k <= k0 + 6; k++) {
     const day = build(k)
     const placed = waters(day)
@@ -320,9 +321,15 @@ function layout(minutes: number, phase: Phase, light: boolean, daysToShow: numbe
       const spare = WATER_MIN * (k - placed)
       const padded = pad(day, spare, voice)
       if (padded && dayOk(padded, voice)) fallback = padded
+      else if (placed === k - 1 && !withBreak) {
+        // They don't fit anywhere: have the reserved break after all, once the practice is done.
+        const at = day.length - tail.length
+        const kept: Piece[] = [...day.slice(0, at), { type: 'water', minutes: WATER_MIN }, ...day.slice(at)]
+        if (dayOk(kept, voice)) withBreak = kept
+      }
     }
   }
-  return fallback ?? safeLayout(minutes, warm, cool, listen, weights, voice)
+  return fallback ?? withBreak ?? safeLayout(minutes, warm, cool, listen, weights, voice)
 }
 
 /** Add `spare` minutes to blocks without breaking the rules (from the end: the cool-down, dance and the warm-up, then rap). */
