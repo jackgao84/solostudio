@@ -2,8 +2,10 @@
  * Find videos (version 1.8): a grown-up types a song's name and the app searches YouTube for each
  * kind of video the app uses, through the YouTube Data API with the grown-ups' own key (kept on the
  * iPad, never in the app's code). Only videos that can play inside other apps are asked for, with
- * YouTube's strict safe search on. The grown-up picks from up to three per kind, or none, and the
- * picks become a song pack, imported as a new song. Nothing is searched until they tap Find videos.
+ * YouTube's strict safe search on. Nothing is searched until they ask for it.
+ *
+ * Version 1.9: the app picks one of each kind itself (autoPicks), so typing a song is enough; the
+ * grown-up can then swap any of them for another of the three found, or none.
  */
 import { DEFAULT_REFS } from '../content/references'
 import type { PackRole, SongPack } from './song-pack'
@@ -11,16 +13,20 @@ import type { PackRole, SongPack } from './song-pack'
 export const API = 'https://www.googleapis.com/youtube/v3/search'
 export const PER_KIND = 3
 
-/** What each kind of video is searched as: the song's name then these words. */
-export const SEARCHES: readonly { role: PackRole; words: string }[] = [
+/**
+ * What each kind of video is searched as: the song's name then these words. `says` is what a title of
+ * that kind usually has in it, so the right one is picked (a follow-along that isn't mirrored would
+ * teach her the dance the wrong way round).
+ */
+export const SEARCHES: readonly { role: PackRole; words: string; says?: RegExp }[] = [
   { role: 'listen', words: 'lyrics' },
   { role: 'original', words: 'official video' },
   { role: 'performance', words: 'live performance' },
-  { role: 'mirrored', words: 'dance practice mirrored' },
-  { role: 'tutorialFull', words: 'dance tutorial' },
-  { role: 'tutorialParts', words: 'dance tutorial counts slow' },
-  { role: 'slow', words: 'slowed' },
-  { role: 'karaoke', words: 'karaoke instrumental' },
+  { role: 'mirrored', words: 'dance practice mirrored', says: /mirror/i },
+  { role: 'tutorialFull', words: 'dance tutorial', says: /tutorial|lesson|learn|step by step/i },
+  { role: 'tutorialParts', words: 'dance tutorial counts slow', says: /tutorial|lesson|learn|step by step|count|slow/i },
+  { role: 'slow', words: 'slowed', says: /slow/i },
+  { role: 'karaoke', words: 'karaoke instrumental', says: /karaoke|instrumental|\binst\b/i },
 ]
 
 /** YouTube's daily allowance is 10,000 units and each search costs 100. */
@@ -123,8 +129,32 @@ export async function findVideos(key: string, song: string, fetchFn: Fetch = (u)
   return { found, error: null }
 }
 
-/** The grown-up's picks (a video id per kind, or none) as a song pack. */
-export function packFromPicks(name: string, picks: Partial<Record<PackRole, string | null>>): SongPack {
+/** Whether a video's title says it is this kind (true for kinds with nothing to look for). */
+export function titleSays(role: PackRole, title: string): boolean {
+  const says = SEARCHES.find((s) => s.role === role)?.says
+  return !says || says.test(title)
+}
+
+export type Picks = Partial<Record<PackRole, string | null>>
+
+/**
+ * One video of each kind, picked by the app: the first whose title says it is that kind, else the
+ * first. A video already picked for another kind is never picked twice; with nothing left, none.
+ */
+export function autoPicks(found: FindResult['found']): Picks {
+  const picks: Picks = {}
+  const taken = new Set<string>()
+  for (const s of SEARCHES) {
+    const free = (found[s.role] ?? []).filter((c) => !taken.has(c.youtubeId))
+    const pick = free.find((c) => titleSays(s.role, c.title)) ?? free[0]
+    picks[s.role] = pick?.youtubeId ?? null
+    if (pick) taken.add(pick.youtubeId)
+  }
+  return picks
+}
+
+/** The picks (a video id per kind, or none) as a song pack. */
+export function packFromPicks(name: string, picks: Picks): SongPack {
   const videos = SEARCHES.flatMap((s) => {
     const id = picks[s.role]
     if (!id) return []

@@ -50,6 +50,7 @@ import { whoScreen } from './screens/kid/who'
 import { songsScreen } from './screens/kid/songs'
 import { childrenScreen } from './screens/grownups/children'
 import { songsAdmin } from './screens/grownups/songs'
+import { newSongScreen } from './screens/grownups/new-song'
 
 function pickStorage(): StorageLike {
   try {
@@ -127,6 +128,7 @@ const routes: [string, Screen][] = [
   ['/grownups/setup', setupWizard],
   ['/grownups/children', childrenScreen],
   ['/grownups/songs', songsAdmin],
+  ['/grownups/new-song', newSongScreen],
 ]
 
 const app = document.getElementById('app')

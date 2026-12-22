@@ -101,6 +101,9 @@ test('the optional steps: follow-along taps, the beat checked by ear, the dates 
   await holdGate(page)
   await tap(page.getByRole('button', { name: /^(Set up|Carry on setting up)/ }))
 
+  // The optional steps are under All the steps.
+  await tap(page.getByRole('button', { name: 'All the steps' }))
+
   // The mirrored follow-along: one play, a tap as each section starts.
   await tap(page.locator('.wizard-step[data-step="follow"] .wizard-step__head'))
   const follow = page.locator('.wizard-step[data-step="follow"]')

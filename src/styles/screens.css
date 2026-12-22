@@ -865,10 +865,149 @@
   gap: 12px;
 }
 
+/* ---- Setup one step at a time (version 1.9) ---------------------------------------------------- */
+
+.setup-dots {
+  display: flex;
+  gap: 6px;
+  max-width: 420px;
+}
+
+.setup-dots span {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.setup-dots span.is-on {
+  background: var(--lime);
+}
+
+.setup-progress {
+  margin: 4px 0 14px;
+}
+
+h2.wizard-step__head {
+  margin: 0;
+  padding: 8px 18px;
+}
+
+.setup-onward {
+  margin-top: 14px;
+}
+
+.setup-ready p {
+  margin: 0;
+}
+
+.setup-foot {
+  margin-top: 22px;
+}
+
+/* A fold for what is rarely needed. */
+.more > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.more > summary::before {
+  content: '›';
+  font-size: 1.4em;
+  line-height: 1;
+}
+
+.more[open] > summary::before {
+  content: '⌄';
+}
+
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.more .field {
+  margin-bottom: 12px;
+}
+
+.key-steps {
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+.key-steps li {
+  margin: 6px 0;
+}
+
+/* The videos filled in for a new song: one line each, the others found behind Change. */
+.find-results {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.find-kind {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.find-kind__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.find-kind__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.find-kind__text h3,
+.find-kind__text p {
+  margin: 0;
+}
+
+.find-kind__check {
+  color: var(--gold);
+}
+
+.find-kind .find-choices {
+  flex-direction: column;
+  align-items: stretch;
+  margin: 12px 0;
+}
+
+.find-kind .find-choice {
+  text-align: left;
+  border-radius: 14px;
+}
+
+.yt-test__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.yt-test__head p {
+  margin: 0;
+}
+
 /* ---- Grown-ups ---------------------------------------------------------------------------- */
 
 .screen--grownup .card {
   margin: 12px 0;
+}
+
+/* One group of the menu: this song, her practice, this iPad (version 1.9). */
+.gu-group {
+  margin: 22px 0;
+}
+
+.gu-group h2 {
+  margin: 0 0 10px;
 }
 
 .gu-menu {
@@ -880,16 +1019,6 @@
 .gu-menu .btn {
   justify-content: flex-start;
   border-radius: 14px;
-}
-
-.checklist {
-  list-style: none;
-  padding: 0;
-  margin: 8px 0;
-}
-
-.checklist li {
-  margin: 4px 0;
 }
 
 .version-line {
@@ -2628,6 +2757,22 @@ html[data-theme='mint'] {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
+}
+.song-row__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.song-row__head h2 {
+  margin: 0;
+}
+.song-row__now {
+  color: var(--lime);
+}
+.screen--grownup .song-row {
+  flex-direction: column;
+  align-items: stretch;
 }
 .song-row__name {
   flex: 1 1 260px;
