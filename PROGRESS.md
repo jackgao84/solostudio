@@ -13,9 +13,11 @@
   iPad portrait and landscape (a scratch script, not kept): the version line; a 1.8 save carries over
   unchanged; her home fits one screen; sixteen moves, a move's video plays, its tick is kept; New song
   opens; the service worker holds one cache of 235 files; no console errors.
-- **Merged too early:** pull request 4 went in while GitHub's iPad checks (run 51097914709) were still
-  running, about a minute after they started. Read that run's result before building on 1.9. The last
-  1.8 run failed one check, `guide.spec.ts` "recording and Showtime start at Off", landscape.
+- GitHub's iPad checks on 1.9.0 (run 51097914709): 270/270 (recording specs 38, the rest 232). Pull
+  request 4 was merged about a minute after they started, before any result: wait for them next time.
+  The first try at the 232 was cancelled at the job's 45-minute limit, because installing WebKit's
+  packages took 34 minutes; the rerun passed in full. `guide.spec.ts` "recording and Showtime start at
+  Off", which failed in the last 1.8 run, passes.
 - 1.9.0 final checks: typecheck clean; unit 516/516 in 53 files; voice check (226 clips); privacy scan
   clean apart from the three known noreply matches in GitHub's merge commits; Playwright WebKit 268/270
   (135 tests × iPad portrait and landscape, three shards side by side). The two others, `guide.spec.ts`
