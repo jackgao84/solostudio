@@ -7,9 +7,12 @@
 
 ## Status
 
-- **Version 1.10.0 (2026-12-23)**: the coach reads the moves aloud (see "Version 1.10" below). The owner
-  OK'd the release; it goes live when its pull request (branch `moves-voice`) is merged, after every
-  GitHub check has passed. The grown-ups' page shows the version and build that are live.
+- **Version 1.10.0 is live (2026-12-23), build c877886**, pull request 6 with the owner's OK: the coach
+  reads the moves aloud, and stops the moment a video is started (see "Version 1.10" below). Merged
+  after GitHub's iPad checks (run 51136222298) passed 278/278 and the same 278 had passed on this Mac.
+  The live site was checked in WebKit at iPad size, both ways up, and in a Chromium browser, where the
+  videos really play: a real advert came up before the arm wave and the coach stayed quiet for it.
+  Nobody but the owner can say how the recordings sound: they were checked by transcript only.
 - **Version 1.9.0 is live (2026-12-22), build 0c8b135**, merged as pull request 4 with the owner's OK:
   a recording fix, setup that starts from a song's name, a tidier home for her, and Moves (see
   "Version 1.9" below). The deploy (run 51098174324) passed. Checked in WebKit against the live site at
@@ -172,7 +175,7 @@ The owner (2026-12-23): record the coach's voice for the moves. Checks first:
   one in `e2e/moves-voice.spec.ts`, which failed before the fix.
 - The moves' videos, played for real in a Chromium browser on the live 1.9.1 (2026-12-23): the 13
   different videos all open; 11 played from their start time, the robot and the moonwalk showed an
-  advert first. Playwright's WebKit only shows that the player loads, not that the video plays.
+  advert first, and played from theirs on the live 1.10.0. Playwright's WebKit only shows that the player loads, not that the video plays.
 - Checks: typecheck and build clean; voice check 342 clips; WebKit 276/276 in one run before the advert
   fix; the full set again on the final build, on this Mac and on GitHub, before the merge.
 
