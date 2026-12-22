@@ -11,6 +11,11 @@
   81f5493): a recording fix, setup that starts from a song's name, a tidier home for her, and Moves
   (see "Version 1.9" below). Every push to `main` redeploys the live site, so it waits for the owner.
   Live is still 1.8.0, build 81f5493 (2026-12-19).
+- 1.9.0 final checks: typecheck clean; unit 516/516 in 53 files; voice check (226 clips); privacy scan
+  clean apart from the three known noreply matches in GitHub's merge commits; Playwright WebKit 268/270
+  (135 tests × iPad portrait and landscape, three shards side by side). The two others, `guide.spec.ts`
+  (switching the voice, a sound level read too low) and `youtube.spec.ts` (marking a local video), both
+  portrait, passed 12 of 12 on their own; the code they cover is unchanged since 1.8.
 - **To offer, now the showcase is over:** the plan's rounding quirk (Version 1.5, part 2: 11 minutes of
   blocks for a 15-minute-a-day plan's 10-minute days, and 92 for 90 at 175–184 minutes). The owner
   (2026-12-05) left it for after the showcase. Not started.
