@@ -101,6 +101,19 @@ describe('the plan’s minutes, at every setting the form allows', () => {
     expect(learning.length).toBeGreaterThan(1000)
     expect(wrong(({ day }) => sum(day, ['rap']) > 0 && sum(day, ['dance']) > sum(day, ['rap']), learning)).toEqual([])
   })
+
+  it('from 30 minutes a day, has run-throughs (and both drills) in the middle phase, and run-throughs and family in the last days', () => {
+    const later = cases.filter((c) => c.normal >= 30 && !c.day.light && (c.day.phase === 'together' || c.day.phase === 'showReady'))
+    expect(later.length).toBeGreaterThan(1000)
+    expect(
+      wrong(({ routine, day }) => {
+        const has = (t: BlockType) => day.blocks.some((b) => b.type === t)
+        if (day.phase === 'showReady') return has('runthrough') && has('family')
+        const drills = new Set(day.blocks.flatMap((b) => (b.drill ? [b.drill] : [])))
+        return has('runthrough') && drills.size === (routine === 'dance' ? 0 : 2)
+      }, later),
+    ).toEqual([])
+  })
 })
 
 describe('the shortest day (10 minutes: a light day at 15 minutes a day)', () => {
