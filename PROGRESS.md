@@ -23,10 +23,13 @@
   (135 tests × iPad portrait and landscape, three shards side by side). The two others, `guide.spec.ts`
   (switching the voice, a sound level read too low) and `youtube.spec.ts` (marking a local video), both
   portrait, passed 12 of 12 on their own; the code they cover is unchanged since 1.8.
-- **Version 1.9.1 (2026-12-22): the plan's minutes**, the rounding quirk the owner left until after the
-  showcase, and the 31 and 32-minute days (see "The plan's minutes" below). The owner OK'd the release
-  once every check had passed; it goes live when its pull request (branch `plan-minutes-release`) is
-  merged. The grown-ups' page shows the version and build that are live.
+- **Version 1.9.1 is live (2026-12-23), build df4a900**, pull request 5 with the owner's OK: the plan's
+  minutes, the rounding quirk left until after the showcase, and the 31 and 32-minute days (see "The
+  plan's minutes" below). Merged after GitHub's iPad checks (run 51113830097) passed 270/270 and the
+  same 270 had passed on this Mac. Two things for next time: GitHub's `Install WebKit` step can stall on
+  a slow package mirror until the job's 45-minute limit (twice on 2026-12-22): cancel after about 7
+  minutes and rerun that job. And ten checks failed here while the Mac's load was near 90 (pages closing
+  or not opening); all ten passed once it was calm.
 - **Version 1.5.0 done and live (2026-12-05), build aafe651** (see "Version 1.5" below): Show day,
   the day before and the day after (save version 6). The deploy workflow (run 47485269207) passed:
   unit "Test Files 46 passed (46)", "Tests 442 passed (442)"; "Voice check: all 226 lines have clips".
