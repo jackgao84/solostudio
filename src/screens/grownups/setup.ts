@@ -108,7 +108,8 @@ export const setupWizard: Screen = (root, { query }) => {
     store().flush()
     if (save().setup.complete) void askPersistenceOnce()
     // With every step showing, a finished one just closes; one at a time, the next comes up.
-    if (next) openStep(every ? null : (stepAfter(step) ?? step))
+    // A step that finishes late (her track, saving) leaves the one open now alone.
+    if (next && open === step) openStep(every ? null : (stepAfter(step) ?? step))
     else draw()
   }
 

@@ -14,7 +14,7 @@
  */
 import type { Page } from '@playwright/test'
 import { KID_COPY } from '../src/content/kid'
-import { checkScreen, expect, expectRoute, holdGate, readMedia, readSave, seedSave, setUpSave, tap, typeInto, ytPlayers } from './helpers'
+import { checkScreen, expect, expectRoute, holdGate, holdTrack, readMedia, readSave, releaseTrack, seedSave, setUpSave, tap, typeInto, ytPlayers } from './helpers'
 import { test } from './voice'
 
 const RATE = 22050
@@ -285,28 +285,6 @@ test('recording and Showtime start at Off, with Light as a choice before she beg
   await expect.poll(async () => (await voice(page))?.level).toBe('light')
 })
 
-/** From now on her track's file is slow to open: it waits until releaseTrack (the camera is quicker on some days). */
-const holdTrack = (page: Page) =>
-  page.evaluate(() => {
-    const src = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src')!
-    const waiting: (() => void)[] = []
-    Object.defineProperty(HTMLAudioElement.prototype, 'src', {
-      configurable: true,
-      get() {
-        return src.get!.call(this) as string
-      },
-      set(v: string) {
-        waiting.push(() => src.set!.call(this, v))
-      },
-    })
-    ;(window as unknown as { __releaseTrack: () => number }).__releaseTrack = () => {
-      delete (HTMLAudioElement.prototype as { src?: string }).src
-      for (const go of waiting) go()
-      return waiting.length
-    }
-  })
-const releaseTrack = (page: Page) => page.evaluate(() => (window as unknown as { __releaseTrack: () => number }).__releaseTrack())
-
 test('recording: the camera can start before her track has loaded; the voice control comes with the track', async ({ page }) => {
   test.setTimeout(150_000)
   await setUpWithGuide(page)
@@ -347,6 +325,26 @@ test('recording: with no track and no video standing in, a grown-up is asked for
   await expect(page.locator('video.camera-preview')).toBeVisible()
   await expect(page.getByText(KID_COPY.record.needsTrack)).toBeVisible()
   await expect(page.locator('.voice-control')).toHaveCount(0)
+})
+
+test('Showtime: Start waits for her track, so a tap is never lost while the page is still changing', async ({ page }) => {
+  test.setTimeout(150_000)
+  await setUpWithGuide(page)
+  await page.goto('./#/today')
+  await page.reload()
+  await expectRoute(page, '/today')
+  await holdTrack(page)
+
+  await page.goto('./#/showtime')
+  const start = page.getByRole('button', { name: KID_COPY.showtime.start, exact: true })
+  await expect(start).toBeVisible()
+  await expect(start, 'her track is still loading').toBeDisabled()
+  await expect(page.getByText(KID_COPY.practice.needsTrack), 'her track is on the iPad, only slow').toHaveCount(0)
+
+  expect(await releaseTrack(page), 'her track was held').toBeGreaterThan(0)
+  await expect(start).toBeEnabled()
+  await tap(start)
+  await expect(page.locator('.routine-stage')).toBeVisible()
 })
 
 test('without a guide file the control tells a grown-up in one line how to add one', async ({ page }) => {

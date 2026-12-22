@@ -13,7 +13,7 @@ import { addDays } from '../src/model/dates'
 import { SEARCHES } from '../src/model/find-videos'
 import { KEYS } from '../src/storage/keys'
 import { lyricLine } from '../tests/fixtures/placeholders'
-import { TRACK_FILE, checkScreen, expect, expectRoute, holdGate, readSave, seedSave, setUpSave, tap, test, today, typeInto, wav } from './helpers'
+import { TRACK_FILE, checkScreen, expect, expectRoute, holdGate, holdTrack, readSave, releaseTrack, seedSave, setUpSave, tap, test, today, typeInto, wav } from './helpers'
 
 const KEY = `AIza${'k'.repeat(35)}`
 
@@ -176,4 +176,24 @@ test('two taps too close together: the step says so and is not done until they a
   await expect(step).toHaveClass(/is-done/)
   await expect(step.locator('.import-error')).toHaveCount(0)
   await expect(page.locator('.setup-ready')).toBeVisible()
+})
+
+test('a step opened while her track is still saving stays open when it finishes', async ({ page }) => {
+  await seedSave(page, setUpSave())
+  await page.goto('./#/today')
+  await holdGate(page)
+  await tap(page.getByRole('button', { name: /^(Set up|Carry on setting up)/ }))
+  const all = page.getByRole('button', { name: 'All the steps' })
+  if (await all.isVisible()) await tap(all)
+  const head = (step: string) => page.locator(`.wizard-step[data-step="${step}"] .wizard-step__head`)
+  if (!(await page.locator('input[type="file"][name="track"]').count())) await tap(head('track'))
+  await holdTrack(page)
+  await page.locator('input[type="file"][name="track"]').setInputFiles({ name: TRACK_FILE, mimeType: 'audio/wav', buffer: wav(8) })
+  await tap(head('dates'))
+  await expect(page.locator('.wizard-step[data-step="dates"]')).toHaveClass(/is-open/)
+
+  expect(await releaseTrack(page), 'her track was held').toBeGreaterThan(0)
+  await expect.poll(async () => (await readSave(page)).track.mediaId).toBeTruthy()
+  await expect(page.locator('.wizard-step[data-step="track"]')).toHaveClass(/is-done/)
+  await expect(page.locator('.wizard-step[data-step="dates"]')).toHaveClass(/is-open/)
 })

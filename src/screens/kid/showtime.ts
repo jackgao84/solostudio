@@ -169,6 +169,7 @@ export const showtimeScreen: Screen = (root, { query }) => {
         loaded && !src ? h('p', { class: 'note' }, KID_COPY.practice.needsTrack) : null,
       ].filter(Boolean) as Node[]),
     )
+    // Start waits for her track: the page is drawn again when it comes, and a tap just then would be lost.
     bottom.replaceChildren(
       h(
         'div',
@@ -181,7 +182,7 @@ export const showtimeScreen: Screen = (root, { query }) => {
         toggle(S.film, film, (on) => (film = on)),
       ),
       ...(vc ? [vc.el] : []),
-      h('div', { class: 'row' }, button(S.start, () => void full(), { variant: 'primary', class: 'btn--huge', disabled: loaded && !src })),
+      h('div', { class: 'row' }, button(S.start, () => void full(), { variant: 'primary', class: 'btn--huge', disabled: !src })),
       h('div', { class: 'row' }, button(S.practiseWalkOn, () => void walkOn()), button(S.practiseBow, () => void bow())),
     )
   }
