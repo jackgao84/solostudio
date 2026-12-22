@@ -7,6 +7,13 @@
 
 ## Status
 
+- **Version 1.9.0 built, NOT pushed or live (2026-12-22)**, on the local branch `simpler-setup` (from
+  81f5493): a recording fix, setup that starts from a song's name, a tidier home for her, and Moves
+  (see "Version 1.9" below). Every push to `main` redeploys the live site, so it waits for the owner.
+  Live is still 1.8.0, build 81f5493 (2026-12-19).
+- **To offer, now the showcase is over:** the plan's rounding quirk (Version 1.5, part 2: 11 minutes of
+  blocks for a 15-minute-a-day plan's 10-minute days, and 92 for 90 at 175–184 minutes). The owner
+  (2026-12-05) left it for after the showcase. Not started.
 - **Version 1.5.0 done and live (2026-12-05), build aafe651** (see "Version 1.5" below): Show day,
   the day before and the day after (save version 6). The deploy workflow (run 47485269207) passed:
   unit "Test Files 46 passed (46)", "Tests 442 passed (442)"; "Voice check: all 226 lines have clips".
@@ -121,7 +128,45 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.8 (in review, not merged or deployed)
+## Version 1.9 (built, not pushed)
+
+The owner (2026-12-22): setting up is confusing; make it sequential and automatic (type a song, it
+becomes a project, its videos fill in); her pages cleaner; and a section for general skills. Checks
+first for each part, a commit after each.
+
+- **Recording fix** (99ed131, 52a30c8): CI's short-recording check failed because the voice control and
+  Record could be ready before her track was. They now come with her track.
+- **Setup from a song** (14cd681): `/grownups/new-song` (`src/screens/grownups/new-song.ts`) asks for the
+  song, searches with the grown-ups' key, picks one video a kind (`autoPicks` in
+  `src/model/find-videos.ts` prefers a title that names its kind and never uses a video twice) and adds
+  the song with them. Nothing is added if YouTube refuses. `src/model/song-setup.ts` says how far a song
+  has got (song, videos, track, lines, starts, date). The wizard shows one step at a time; the optional
+  steps are under All the steps. The date step sets the next show once one has passed.
+  Fault found on the way, older than this: two section taps under a second apart (`MIN_SECTION`) were
+  called done though she couldn't practise the section. It now says which, and stays open.
+- **Her home** (436af2a): slim numbered rows (the whole row is the button), arrows behind Change the
+  order, the next four lessons and See the whole path, one row of pages with drawn icons
+  (`src/ui/icons.ts`). An ordinary day fits on one screen in both orientations. Four lessons, not
+  fewer, because `e2e/home.spec.ts` opens the fourth.
+- **Moves** (6f57a2e): sixteen moves in `src/content/moves.ts`, screens in `src/screens/kid/moves.ts`,
+  `/moves` and `/move/:id`. Text and video only: no narration clips yet. Ticks and video swaps are in
+  `lessons.moves`, an optional field that is absent until used, so the save stays at version 7 and an
+  older save loads byte for byte the same (`tests/unit/moves.test.ts`). It sits inside `lessons` because
+  `migration-v6.test.ts` pins the save's top-level fields.
+  The videos were chosen on 2026-12-22 from each one's captions and a strip of frames across its whole
+  length; YouTube allows each to be embedded and marks it family-safe. Nobody has watched them right
+  through yet.
+- **Two late-loading faults** found by the full run: Showtime's Start moved when her track loaded, so a
+  tap just then was lost (in 1.8 too: `fun.spec.ts`'s confetti check failed on it on this Mac, though
+  not on CI). Start now waits for her track. And a setup step opened while her track was still saving
+  closed when the save finished (new in 1.9). New checks: `guide.spec.ts` (Start waits), `song-setup`
+  (stays open); both failed before the fixes.
+- **Existing checks changed, with the owner's OK (2026-12-22):** `find-videos.spec.ts` (both rewritten
+  for the new screen, nothing dropped), and one extra tap in `songs`, `song-pack` (both tests), `wizard`
+  (optional steps) and `today` (reordering). `parts-path` was in the OK too but needed no change.
+- **New checks:** `song-setup`, `home-tidy`, `moves` (e2e); `song-setup`, `moves` (unit).
+
+## Version 1.8 (merged and live 2026-12-19, build 81f5493)
 
 - Find videos: `src/model/find-videos.ts` (YouTube Data API v3 search.list, videoEmbeddable=true,
   safeSearch=strict, 3 per kind, 8 kinds, stops at the first refusal), a Find a song's videos card
