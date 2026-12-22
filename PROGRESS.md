@@ -7,8 +7,9 @@
 
 ## Status
 
-- **Version 1.10.0 built, NOT pushed or live (2026-12-23)**, on the local branch `moves-voice`: the coach
-  reads the moves aloud (see "Version 1.10" below). It waits for the owner to listen and OK it.
+- **Version 1.10.0 (2026-12-23)**: the coach reads the moves aloud (see "Version 1.10" below). The owner
+  OK'd the release; it goes live when its pull request (branch `moves-voice`) is merged, after every
+  GitHub check has passed. The grown-ups' page shows the version and build that are live.
 - **Version 1.9.0 is live (2026-12-22), build 0c8b135**, merged as pull request 4 with the owner's OK:
   a recording fix, setup that starts from a song's name, a tidier home for her, and Moves (see
   "Version 1.9" below). The deploy (run 51098174324) passed. Checked in WebKit against the live site at
@@ -146,7 +147,7 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.10 (built, not pushed): the coach reads the moves
+## Version 1.10: the coach reads the moves
 
 The owner (2026-12-23): record the coach's voice for the moves. Checks first:
 `tests/unit/moves-voice.test.ts`, `e2e/moves-voice.spec.ts`. No existing check changed.
