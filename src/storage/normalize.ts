@@ -17,6 +17,7 @@ import {
   defaultSound,
   defaultStage,
   SKILL_LESSON_IDS,
+  MOVE_IDS,
   WIZARD_STEPS,
   PART_NAME_MAX,
   PART_SPEEDS,
@@ -24,13 +25,20 @@ import {
   GUIDE_KINDS,
   SINGER_NAME_MAX,
   emptyGuide,
+  FIRST_SONG,
+  ROUTINE_TYPES,
+  SONG_NAME_MAX,
+  type RoutineType,
+  type Song,
+  type Tempo,
+  type Track,
   type Guide,
   type GuideKind,
   type MyPart,
   type PartSpeed,
   type DayActivity,
   type LessonState,
-  type SkillLessonId,
+  type LessonVideo,
   type WizardState,
   type WizardStep,
   type DayState,
@@ -208,9 +216,17 @@ const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
 
 function lessons(v: unknown): LessonState {
   const o = isObj(v) ? v : {}
-  const known = (x: unknown): x is SkillLessonId => typeof x === 'string' && (SKILL_LESSON_IDS as readonly string[]).includes(x)
+  const out: LessonState = ticksAndVideos(o, SKILL_LESSON_IDS)
+  // Her moves (version 1.9) are only there once there is something to keep.
+  if (isObj(o.moves)) out.moves = ticksAndVideos(o.moves, MOVE_IDS)
+  return out
+}
+
+/** What she has ticked and the videos a grown-up swapped, for the ids that exist. */
+function ticksAndVideos<T extends string>(o: Record<string, unknown>, ids: readonly T[]): { done: T[]; videos: Partial<Record<T, LessonVideo>> } {
+  const known = (x: unknown): x is T => typeof x === 'string' && (ids as readonly string[]).includes(x)
   const done = [...new Set(arr(o.done).filter(known))]
-  const videos: LessonState['videos'] = {}
+  const videos: Partial<Record<T, LessonVideo>> = {}
   if (isObj(o.videos)) {
     for (const [k, x] of Object.entries(o.videos)) {
       if (!known(k) || !isObj(x) || typeof x.youtubeId !== 'string' || !YOUTUBE_ID.test(x.youtubeId)) continue
@@ -260,6 +276,53 @@ function guide(v: unknown): Guide {
     forTrack: id(o.forTrack),
     singer: str(o.singer).trim().slice(0, SINGER_NAME_MAX).trim(),
   }
+}
+
+function trackOf(v: unknown, standIn: string): Track {
+  const t = isObj(v) ? v : {}
+  return { mediaId: typeof t.mediaId === 'string' ? t.mediaId : null, fileName: str(t.fileName), duration: num(t.duration), standInYoutubeId: str(t.standInYoutubeId, standIn) }
+}
+
+function tempoOf(v: unknown): Tempo {
+  const t = isObj(v) ? v : {}
+  return { bpm: num(t.bpm), offset: num(t.offset) }
+}
+
+function progressMap(v: unknown): Record<string, SectionProgress> {
+  const out: Record<string, SectionProgress> = {}
+  if (isObj(v)) for (const [k, p] of Object.entries(v)) out[k] = progress(p)
+  return out
+}
+
+/** One song waiting in her library (version 1.6), field by field; null without an id. */
+function song(v: unknown, i: number): Song | null {
+  if (!isObj(v) || typeof v.id !== 'string' || !v.id) return null
+  return {
+    id: v.id,
+    name: str(v.name).trim().slice(0, SONG_NAME_MAX).trim(),
+    track: trackOf(v.track, ''),
+    refs: arr(v.refs).map(reference).filter((r): r is Reference => !!r),
+    sections: arr(v.sections).map(section),
+    tempo: tempoOf(v.tempo),
+    guide: guide(v.guide),
+    progress: progressMap(v.progress),
+    parts: parts(v.parts),
+    wizard: wizard(v.wizard),
+    teacherNotes: notes({ teacher: v.teacherNotes }).teacher,
+    createdAt: str(v.createdAt, new Date(i).toISOString()),
+  }
+}
+
+function songs(v: unknown, current: string): Song[] {
+  const ids = new Set([current])
+  const out: Song[] = []
+  arr(v).forEach((x, i) => {
+    const s = song(x, i)
+    if (!s || ids.has(s.id)) return
+    ids.add(s.id)
+    out.push(s)
+  })
+  return out
 }
 
 export function normalize(raw: unknown): SaveData {
@@ -319,6 +382,9 @@ export function normalize(raw: unknown): SaveData {
     parts: parts(o.parts),
     guide: guide(o.guide),
     practisedDays: [...new Set(strs(o.practisedDays).filter(isDay))].sort(),
+    routine: (ROUTINE_TYPES as readonly string[]).includes(str(o.routine)) ? (o.routine as RoutineType) : 'rapDance',
+    songId: str(o.songId) || FIRST_SONG,
+    songs: songs(o.songs, str(o.songId) || FIRST_SONG),
   }
 }
 

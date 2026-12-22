@@ -7,8 +7,9 @@
  *  - every line in tests, e2e checks and fixtures is a placeholder such as "Line 3 of Verse 1";
  *  - the app never fetches anything: no fetch/XHR/beacons/sockets outside the service worker (except,
  *    since 1.2, src/audio/narration.ts loading the app's own recorded clips from its own voice/
- *    folder), and the only web addresses in the app are YouTube's player, the YouTube watch link and
- *    the family apps.
+ *    folder, and since 1.8, src/model/find-videos.ts searching the YouTube Data API with the grown-ups'
+ *    own key when they tap Find videos), and the only web addresses in the app are YouTube's player,
+ *    the YouTube watch link, the family apps and that one search address.
  */
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -100,6 +101,15 @@ describe('no lyrics in the repo', () => {
         if (calls.length !== 1 || !ownClip || !own || /XMLHttpRequest|sendBeacon|new\s+WebSocket|new\s+EventSource/.test(text)) hits.push(f)
         continue
       }
+      if (f === 'src/model/find-videos.ts') {
+        // The other exception (1.8): Find videos, one search address, only when a grown-up taps it.
+        const text = read(f)
+        const calls = text.match(/\bfetch\s*\(/g) ?? []
+        const api = /export const API = 'https:\/\/www\.googleapis\.com\/youtube\/v3\/search'/.test(text)
+        const hosts = [...text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1])
+        if (calls.length !== 1 || !api || hosts.some((x) => x !== 'www.googleapis.com') || /XMLHttpRequest|sendBeacon|new\s+WebSocket|new\s+EventSource/.test(text)) hits.push(f)
+        continue
+      }
       if (NET.test(read(f))) hits.push(f)
     }
     expect(hits).toEqual([])
@@ -109,7 +119,10 @@ describe('no lyrics in the repo', () => {
     const allowed = new Set(['www.youtube.com', 'www.youtube-nocookie.com', 'jackgao84.github.io', 'www.w3.org'])
     const hits: string[] = []
     for (const f of files.filter((f) => f.startsWith('src/') || f.startsWith('public/') || f === 'index.html')) {
-      for (const m of read(f).matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) if (!allowed.has(m[1].toLowerCase())) hits.push(`${f}: ${m[0]}`)
+      for (const m of read(f).matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {
+        if (f === 'src/model/find-videos.ts' && m[1] === 'www.googleapis.com') continue // Find videos (1.8)
+        if (!allowed.has(m[1].toLowerCase())) hits.push(`${f}: ${m[0]}`)
+      }
     }
     expect(hits).toEqual([])
   })

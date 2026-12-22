@@ -9,7 +9,8 @@ import { KID_COPY } from '../content/kid'
 import type { Reflection, SaveData } from '../storage/schema'
 import { PART_SPEEDS } from '../storage/schema'
 import { fill } from '../ui/dom'
-import { LADDERS, LADDER_IDS } from './ladders'
+import { LADDERS } from './ladders'
+import { laddersFor, routineIn } from './routine-type'
 import { partFinished } from './room'
 import { noteDays, practisedOn } from './week'
 
@@ -33,8 +34,9 @@ function daysPractised(save: SaveData): number {
 
 export function showCelebration(save: SaveData): ShowCelebration {
   const sections = save.sections.map((s) => save.progress[s.id]).filter((p) => !!p)
-  const rungs = sections.reduce((n, p) => n + LADDER_IDS.reduce((m, l) => m + LADDERS[l].filter((st) => p[l].done.includes(st.id)).length, 0), 0)
-  const learned = sections.filter((p) => LADDER_IDS.every((l) => LADDERS[l].every((st) => p[l].done.includes(st.id)))).length
+  const ladderIds = laddersFor(routineIn(save))
+  const rungs = sections.reduce((n, p) => n + ladderIds.reduce((m, l) => m + LADDERS[l].filter((st) => p[l].done.includes(st.id)).length, 0), 0)
+  const learned = sections.filter((p) => ladderIds.every((l) => LADDERS[l].every((st) => p[l].done.includes(st.id)))).length
   const speeds = save.parts.reduce((n, part) => n + PART_SPEEDS.filter((sp) => part.done.includes(sp)).length, 0)
   return {
     daysPractised: daysPractised(save),

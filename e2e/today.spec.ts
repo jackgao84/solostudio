@@ -24,6 +24,8 @@ test('the middle phase: headset reminders, her own order, and the voice rule', a
   for (const b of day.blocks.filter((b) => ['warmup', 'water', 'cooldown'].includes(b.type))) await expect(page.locator(`.block[data-block-id="${b.id}"] .move`)).toHaveCount(0)
   await checkScreen(page, 'kid', 'today (middle phase)')
 
+  // The arrows come with Change the order.
+  await tap(page.getByRole('button', { name: 'Change the order' }))
   const candidates = day.blocks.flatMap((b) => ([-1, 1] as const).map((dir) => ({ b, dir, r: moveBlock(day.blocks, b.id, dir) })))
   const refused = candidates.find((c) => !c.r.ok && (c.r.reason === 'voice' || c.r.reason === 'water'))
   expect(refused, 'a move today that the voice or water rule refuses').toBeTruthy()

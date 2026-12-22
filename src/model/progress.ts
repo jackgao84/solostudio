@@ -69,13 +69,13 @@ export interface DueItem {
 }
 
 /** Checks due today: shaky sections first, then the longest waiting, then song order. */
-export function dueItems(all: Record<string, SectionProgress>, order: readonly string[], today: string): DueItem[] {
+export function dueItems(all: Record<string, SectionProgress>, order: readonly string[], today: string, ladders: readonly LadderId[] = LADDER_IDS): DueItem[] {
   const items: (DueItem & { pos: number })[] = []
   order.forEach((sectionId, pos) => {
     const p = all[sectionId]
     if (!p) return
     let any = false
-    for (const ladder of LADDER_IDS) {
+    for (const ladder of ladders) {
       const r = p[ladder].review
       if (r && isDue(r, today)) {
         items.push({ sectionId, ladder, shaky: p.shaky || r.shaky, due: r.due, pos })
@@ -83,7 +83,7 @@ export function dueItems(all: Record<string, SectionProgress>, order: readonly s
       }
     }
     if (!any && p.shaky && p.shakyDue && p.shakyDue <= today) {
-      const ladder = LADDER_IDS.find((l) => nextStep(p, l)) ?? 'together'
+      const ladder = ladders.find((l) => nextStep(p, l)) ?? ladders[ladders.length - 1]
       items.push({ sectionId, ladder, shaky: true, due: p.shakyDue, pos })
     }
   })

@@ -252,6 +252,8 @@ export async function installStandIns(context: BrowserContext): Promise<void> {
   await context.addInitScript(INIT_STANDINS)
   await context.addInitScript(RECORDER_STANDIN, TEST_CLIP_MP4_BASE64)
   await context.route('https://www.youtube.com/iframe_api', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: YT_API_STUB }))
+  // Find videos (1.8): YouTube's search answers with nothing unless a check routes its own answer.
+  await context.route('https://www.googleapis.com/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"items":[]}' }))
   await context.route('https://www.youtube-nocookie.com/**', (route) =>
     route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><body style="margin:0;background:#202030"></body></html>' }),
   )
@@ -276,6 +278,7 @@ function watch(context: BrowserContext, host: string): Watch {
     if (u.host === host) return
     if (u.host === 'www.youtube.com' && u.pathname === '/iframe_api') return
     if (u.host === 'www.youtube-nocookie.com' && u.pathname.startsWith('/embed/')) return
+    if (u.host === 'www.googleapis.com' && u.pathname === '/youtube/v3/search') return
     w.problems.push(`off-site request: ${req.url()}`)
   })
   return w
@@ -669,6 +672,29 @@ export async function loadTrack(page: Page, seconds: number): Promise<void> {
   await tap(page.getByRole('button', { name: 'Done' }))
   await expectRoute(page, '/grownups')
 }
+
+/** From now on her track's file is slow to open: it waits until releaseTrack. */
+export const holdTrack = (page: Page) =>
+  page.evaluate(() => {
+    const src = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src')!
+    const waiting: (() => void)[] = []
+    Object.defineProperty(HTMLAudioElement.prototype, 'src', {
+      configurable: true,
+      get() {
+        return src.get!.call(this) as string
+      },
+      set(v: string) {
+        waiting.push(() => src.set!.call(this, v))
+      },
+    })
+    ;(window as unknown as { __releaseTrack: () => number }).__releaseTrack = () => {
+      delete (HTMLAudioElement.prototype as { src?: string }).src
+      for (const go of waiting) go()
+      return waiting.length
+    }
+  })
+/** Let the held track open; how many were waiting. */
+export const releaseTrack = (page: Page) => page.evaluate(() => (window as unknown as { __releaseTrack: () => number }).__releaseTrack())
 
 /** A short video recorded in the page itself (canvas → MediaRecorder), returned as file bytes. */
 export async function makeVideo(page: Page, ms = 1500): Promise<{ buffer: Buffer; mimeType: string }> {

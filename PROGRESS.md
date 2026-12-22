@@ -7,12 +7,24 @@
 
 ## Status
 
-- **Change freeze until 19 December 2026** (the owner, 2026-12-05): no more changes before then
-  unless something breaks. Every push to `main` redeploys the live site, so this note is committed
-  locally and pushed after the freeze. For after the showcase: fix the plan's rounding quirk (Version
-  1.5, part 2: 11 minutes of blocks for a 15-minute-a-day plan's 10-minute days, and 92 for 90 at
-  175–184 minutes).
-
+- **Version 1.9.0 is live (2026-12-22), build 0c8b135**, merged as pull request 4 with the owner's OK:
+  a recording fix, setup that starts from a song's name, a tidier home for her, and Moves (see
+  "Version 1.9" below). The deploy (run 51098174324) passed. Checked in WebKit against the live site at
+  iPad portrait and landscape (a scratch script, not kept): the version line; a 1.8 save carries over
+  unchanged; her home fits one screen; sixteen moves, a move's video plays, its tick is kept; New song
+  opens; the service worker holds one cache of 235 files; no console errors.
+- **Merged too early:** pull request 4 went in while GitHub's iPad checks (run 51097914709) were still
+  running, about a minute after they started. Read that run's result before building on 1.9. The last
+  1.8 run failed one check, `guide.spec.ts` "recording and Showtime start at Off", landscape.
+- 1.9.0 final checks: typecheck clean; unit 516/516 in 53 files; voice check (226 clips); privacy scan
+  clean apart from the three known noreply matches in GitHub's merge commits; Playwright WebKit 268/270
+  (135 tests × iPad portrait and landscape, three shards side by side). The two others, `guide.spec.ts`
+  (switching the voice, a sound level read too low) and `youtube.spec.ts` (marking a local video), both
+  portrait, passed 12 of 12 on their own; the code they cover is unchanged since 1.8.
+- **To offer, now the showcase is over:** the plan's rounding quirk (Version 1.5, part 2: 11 minutes of
+  blocks for a 15-minute-a-day plan's 10-minute days, and 92 for 90 at 175–184 minutes). The owner
+  (2026-12-05) left it for after the showcase. Started 2026-12-22 in its own session, on the local
+  branch `plan-minutes`; not pushed.
 - **Version 1.5.0 done and live (2026-12-05), build aafe651** (see "Version 1.5" below): Show day,
   the day before and the day after (save version 6). The deploy workflow (run 47485269207) passed:
   unit "Test Files 46 passed (46)", "Tests 442 passed (442)"; "Voice check: all 226 lines have clips".
@@ -127,6 +139,86 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
+## Version 1.9 (live 2026-12-22)
+
+The owner (2026-12-22): setting up is confusing; make it sequential and automatic (type a song, it
+becomes a project, its videos fill in); her pages cleaner; and a section for general skills. Checks
+first for each part, a commit after each.
+
+- **Recording fix** (99ed131, 52a30c8): CI's short-recording check failed because the voice control and
+  Record could be ready before her track was. They now come with her track.
+- **Setup from a song** (14cd681): `/grownups/new-song` (`src/screens/grownups/new-song.ts`) asks for the
+  song, searches with the grown-ups' key, picks one video a kind (`autoPicks` in
+  `src/model/find-videos.ts` prefers a title that names its kind and never uses a video twice) and adds
+  the song with them. Nothing is added if YouTube refuses. `src/model/song-setup.ts` says how far a song
+  has got (song, videos, track, lines, starts, date). The wizard shows one step at a time; the optional
+  steps are under All the steps. The date step sets the next show once one has passed.
+  Fault found on the way, older than this: two section taps under a second apart (`MIN_SECTION`) were
+  called done though she couldn't practise the section. It now says which, and stays open.
+- **Her home** (436af2a): slim numbered rows (the whole row is the button), arrows behind Change the
+  order, the next four lessons and See the whole path, one row of pages with drawn icons
+  (`src/ui/icons.ts`). An ordinary day fits on one screen in both orientations. Four lessons, not
+  fewer, because `e2e/home.spec.ts` opens the fourth.
+- **Moves** (6f57a2e): sixteen moves in `src/content/moves.ts`, screens in `src/screens/kid/moves.ts`,
+  `/moves` and `/move/:id`. Text and video only: no narration clips yet. Ticks and video swaps are in
+  `lessons.moves`, an optional field that is absent until used, so the save stays at version 7 and an
+  older save loads byte for byte the same (`tests/unit/moves.test.ts`). It sits inside `lessons` because
+  `migration-v6.test.ts` pins the save's top-level fields.
+  The videos were chosen on 2026-12-22 from each one's captions and a strip of frames across its whole
+  length; YouTube allows each to be embedded and marks it family-safe. Nobody has watched them right
+  through yet.
+- **Two late-loading faults** found by the full run: Showtime's Start moved when her track loaded, so a
+  tap just then was lost (in 1.8 too: `fun.spec.ts`'s confetti check failed on it on this Mac, though
+  not on CI). Start now waits for her track. And a setup step opened while her track was still saving
+  closed when the save finished (new in 1.9). New checks: `guide.spec.ts` (Start waits), `song-setup`
+  (stays open); both failed before the fixes.
+- **Existing checks changed, with the owner's OK (2026-12-22):** `find-videos.spec.ts` (both rewritten
+  for the new screen, nothing dropped), and one extra tap in `songs`, `song-pack` (both tests), `wizard`
+  (optional steps) and `today` (reordering). `parts-path` was in the OK too but needed no change.
+- **New checks:** `song-setup`, `home-tidy`, `moves` (e2e); `song-setup`, `moves` (unit).
+
+## Version 1.8 (merged and live 2026-12-19, build 81f5493)
+
+- Find videos: `src/model/find-videos.ts` (YouTube Data API v3 search.list, videoEmbeddable=true,
+  safeSearch=strict, 3 per kind, 8 kinds, stops at the first refusal), a Find a song's videos card
+  on Grown-ups → Songs, the key in `solostudio:youtube-key` (localStorage, not in saves or backups;
+  `src/storage/youtube-key.ts`). Picks become a song pack (1.7) imported as a new song.
+- The app's only network call beyond its own clips: tests/unit/lyrics.test.ts allows exactly one
+  fetch, to that one address, in find-videos.ts. e2e stand-ins answer googleapis with nothing.
+- Checks: tests/unit/find-videos.test.ts, e2e/find-videos.spec.ts. Key steps: SETUP.md.
+
+## Version 1.7 (merged and live 2026-12-19)
+
+- Song packs: `src/model/song-pack.ts` (parse, format, import as a new song), an Import a song pack
+  card on Grown-ups → Songs. Names map to the app's video roles (own names and short forms); other
+  names become added videos; problems are reported by line and nothing is imported until fixed.
+  No YouTube search inside the app (no key, no requests): packs are made outside and pasted in.
+- Checks: tests/unit/song-pack.test.ts, e2e/song-pack.spec.ts.
+
+## Version 1.6 (merged and live 2026-12-19)
+
+Branch `profiles-and-songs`, from 1.5.0 (4c5d5c6). Save version 7. Not to be merged to main or
+deployed until the owner says so (not before the showcase on 19 Dec).
+
+- **Profiles.** `solostudio:profiles` holds the children (id, name, colour, created) and who is
+  practising. The first child (`p1`) keeps `solostudio:save` and `solostudio:save:backup`, so the
+  1.5 save never moves; the first time 1.6 opens it is copied, raw, to
+  `solostudio:save:before-profiles` (once, never overwritten). Other children use
+  `solostudio:profile:<id>:save` and `:backup`. With two or more children the router sends every
+  route to `/who` until a tile is tapped; the choice is kept in memory only (sessionStorage is not
+  allowed), so a fresh start asks again. Removing a child deletes nothing. Clips carry an `owner`
+  (older clips are `p1`'s) and the newest-three rule counts per child.
+- **Song library.** The current song stays in the save's own fields, so the rest of the app is
+  unchanged; other songs wait in `songs` with their track, refs, sections, tempo, guide, progress,
+  parts, wizard and teacher notes. `pickSong` swaps them. `songId` names the current song.
+- **Routine type.** `routine` is `rapDance` (default, every older save) or `dance`. Dance: ladders
+  `dance` only; plan weights dance, run-through and family, no rap, together or drills; the voice
+  rule has nothing to count; no voice-warm-up, rap-basics or breathing lessons (marking comes with
+  dance); no missing-words or build-the-line quiz. No new narrated lines (a dance routine's phase
+  lines are on screen only), so the voice check still passes without a key.
+- **Checks added.** Unit: `profiles.test.ts`, `songs.test.ts`, `routine-type.test.ts`. WebKit:
+  `e2e/profiles.spec.ts`, `e2e/songs.spec.ts`. Migration checks now expect save version 7.
+
 ## Version 1.5 (done)
 
 The owner's 1.5 brief: show day and the day after. Three parts, each checks first, then code, a commit
@@ -165,8 +257,7 @@ changed without the owner's approval.
    - Found by the review, pre-existing, not changed (outside the brief, for the owner): at 15 minutes
      a day (the form's minimum), weekly light days and show day plan 11 minutes of blocks for a
      10-minute day with no practice in it; at 175–184 minutes a learn-phase light day plans 92 for 90.
-     The day before no longer has the first fault. The owner (2026-12-05): leave it for now, a fix
-     for after the showcase.
+     The day before no longer has the first fault.
    - Unit 418 (the 16 approved 5 → 6 assertions wait for part 3); WebKit day-before and session 16/16.
 3. [x] The day after. The owner approved changing 5 to 6 in the existing migration checks and nothing
    else in them (ce2c17d). Checks first (ac32b2a): `tests/fixtures/v5-save.ts` (a save exactly as 1.4

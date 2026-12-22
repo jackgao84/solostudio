@@ -6,6 +6,11 @@
  * timing (spread evenly as a first guess; tap-along to refine), the beat (worked out from her track
  * and checked against a click: no tapping by hand), and the dates, minutes and her walk-on time.
  * The detailed screens in the grown-ups' area stay for changes later.
+ *
+ * Version 1.9: one step on screen at a time, each leading to the next: her track, her lines, where
+ * each section starts, then the show date. The follow-along, line timing and the beat can wait; they
+ * are under "All the steps", which shows every step at once as before. Once a show has been, the date
+ * step sets the next one, so her new plan starts from today.
  */
 import { go, save, sectionsInOrder, today, update } from '../../app/ctx'
 import type { Screen } from '../../app/router'
@@ -18,17 +23,20 @@ import { isDayKey } from '../../model/dates'
 import { applySongText, clickTimes, parseSongText, setupUsable, songText, spreadLines, stepsDone } from '../../model/setup'
 import { formatTime, spanOf } from '../../model/timing'
 import { media, newMediaId } from '../../storage/media'
-import { DEFAULT_HOLIDAY_MINUTES, DEFAULT_SCHOOL_MINUTES, REQUIRED_WIZARD_STEPS, WIZARD_STEPS, type WizardStep } from '../../storage/schema'
+import { showAhead } from '../../model/song-setup'
+import { DEFAULT_HOLIDAY_MINUTES, DEFAULT_SCHOOL_MINUTES, REQUIRED_WIZARD_STEPS, WIZARD_STEPS, type SaveData, type WizardStep } from '../../storage/schema'
 import { store } from '../../storage/store'
 import { button, filePick } from '../../ui/components'
 import { h } from '../../ui/dom'
 import { referencePlayer } from '../../ui/video'
-import { field, grownScreen, savedNote } from './common'
-import { tapper } from './tapper'
+import { field, grownScreen, quietDone, savedNote } from './common'
+import { newShowForm } from './new-show'
 import { askPersistenceOnce } from './plan'
+import { setupDots } from './project'
+import { tapper } from './tapper'
 
 const STEPS: Record<WizardStep, { title: string; about: string }> = {
-  track: { title: 'Her track', about: 'The showcase music with the vocals removed, from Files on this iPad. About a minute.' },
+  track: { title: 'Her track', about: 'The music with the vocals removed, from Files on this iPad. About a minute.' },
   lines: { title: 'Her lines', about: 'Paste all her lines into one box. About 3 minutes.' },
   starts: { title: 'Where each section starts', about: 'Play her track once and tap as each section starts. About 3 minutes.' },
   follow: { title: 'The mirrored follow-along', about: 'The same again on the mirrored follow-along video, so her dance steps start at each section. Optional.' },
@@ -37,12 +45,48 @@ const STEPS: Record<WizardStep, { title: string; about: string }> = {
   dates: { title: 'Dates, minutes and her walk-on time', about: 'For a plan counted back from the show, and the countdown before filming. Optional.' },
 }
 
+/** The steps in the order they come up, one after the other; the rest are for later. */
+const IN_ORDER: readonly WizardStep[] = [...REQUIRED_WIZARD_STEPS, 'dates']
+const NEXT_LABEL: Record<WizardStep, string> = {
+  track: 'the music',
+  lines: 'her lines',
+  starts: 'where each section starts',
+  dates: 'the show date',
+  follow: 'the follow-along',
+  timing: 'line timing',
+  beat: 'the beat',
+}
+
+/**
+ * The steps done as things stand: the section starts only when every section is long enough to
+ * practise, the date only while there is a show to come (or a grown-up saved it without one).
+ */
+function stepsNow(d: SaveData): WizardStep[] {
+  const done = stepsDone(d)
+  const dated = d.show ? showAhead(d, today()) : done.includes('dates')
+  const marked = done.includes('starts') && d.sections.every((s) => !!spanOf(s.track))
+  return WIZARD_STEPS.filter((s) => (s === 'dates' ? dated : s === 'starts' ? marked : done.includes(s)))
+}
+
+const allSet = (d: SaveData) => IN_ORDER.every((s) => stepsNow(d).includes(s))
+
+/** What comes after a step: the next one still to do, in order. */
+function stepAfter(step: WizardStep): WizardStep | null {
+  const done = stepsNow(save())
+  const left = (from: readonly WizardStep[]) => from.find((s) => s !== step && !done.includes(s)) ?? null
+  if (IN_ORDER.includes(step)) return left(IN_ORDER)
+  return left(IN_ORDER) ?? left(WIZARD_STEPS.slice(WIZARD_STEPS.indexOf(step)))
+}
+
 const sectionChips = STANDARD_SECTIONS
 
 export const setupWizard: Screen = (root, { query }) => {
   const asked = query.get('step') as WizardStep | null
-  const firstOpen = () => WIZARD_STEPS.find((s) => !stepsDone(save()).includes(s)) ?? null
-  let open: WizardStep | null = asked && WIZARD_STEPS.includes(asked) ? asked : (save().wizard.at && !stepsDone(save()).includes(save().wizard.at!) ? save().wizard.at : firstOpen())
+  const firstOpen = () => WIZARD_STEPS.find((s) => !stepsNow(save()).includes(s)) ?? null
+  const wanted = asked && WIZARD_STEPS.includes(asked) ? asked : null
+  let open: WizardStep | null = wanted ?? (save().wizard.at && !stepsNow(save()).includes(save().wizard.at!) ? save().wizard.at : firstOpen())
+  /** Every step at once: to check or change a song that is all set, or when a grown-up asks for it. */
+  let every = !wanted && allSet(save())
   /** Media this screen started, stopped when it changes step or closes. */
   let cleanup: (() => void)[] = []
   const stopAll = () => {
@@ -50,15 +94,11 @@ export const setupWizard: Screen = (root, { query }) => {
   }
 
   const list = h('div', { class: 'wizard stack' })
-  const el = grownScreen(
-    root,
-    'grownups-setup',
-    'Set up',
-    '/grownups',
-    h('p', { class: 'note' }, 'About 10 minutes. The first three steps are all she needs; the rest can wait. Leave at any time: it picks up where you stopped.'),
-    list,
-  )
-  el.append(h('div', { class: 'row' }, button('Back to practice', () => go(save().setup.complete ? '/today' : '/welcome'), { variant: 'primary' })))
+  const dots = h('div', { class: 'setup-progress' })
+  const onward = h('div', { class: 'setup-onward stack' })
+  const foot = h('div', { class: 'row setup-foot' })
+  const el = grownScreen(root, 'grownups-setup', save().profile.songName ? `Set up: ${save().profile.songName}` : 'Set up', '/grownups', dots, list, onward, foot)
+  quietDone(el)
 
   function markDone(step: WizardStep, next = true): void {
     update((d) => {
@@ -67,7 +107,9 @@ export const setupWizard: Screen = (root, { query }) => {
     })
     store().flush()
     if (save().setup.complete) void askPersistenceOnce()
-    if (next) openStep(WIZARD_STEPS.find((s) => !stepsDone(save()).includes(s)) ?? null)
+    // With every step showing, a finished one just closes; one at a time, the next comes up.
+    // A step that finishes late (her track, saving) leaves the one open now alone.
+    if (next && open === step) openStep(every ? null : (stepAfter(step) ?? step))
     else draw()
   }
 
@@ -80,17 +122,36 @@ export const setupWizard: Screen = (root, { query }) => {
 
   function draw(): void {
     stopAll()
-    const done = stepsDone(save())
+    if (!open) every = true
+    const done = stepsNow(save())
     list.replaceChildren(
       ...WIZARD_STEPS.map((s, i) => {
         const isOpen = s === open
         const required = REQUIRED_WIZARD_STEPS.includes(s)
         const status = done.includes(s) ? 'Done' : required ? 'Needed' : 'Optional'
-        const head = button([h('span', { class: 'wizard-step__n' }, String(i + 1)), h('span', { class: 'wizard-step__title' }, STEPS[s].title), h('span', { class: 'wizard-step__status' }, status)], () => openStep(isOpen ? null : s), { class: 'wizard-step__head' })
-        const card = h('section', { class: `wizard-step card${done.includes(s) ? ' is-done' : ''}${isOpen ? ' is-open' : ''}`, 'data-step': s, 'data-required': required ? 'true' : 'false' }, head)
+        const words = [every ? h('span', { class: 'wizard-step__n' }, String(i + 1)) : null, h('span', { class: 'wizard-step__title' }, STEPS[s].title), h('span', { class: 'wizard-step__status' }, status)]
+        const head = every ? button(words, () => openStep(isOpen ? null : s), { class: 'wizard-step__head' }) : h('h2', { class: 'wizard-step__head' }, ...words)
+        const card = h('section', { class: `wizard-step card${done.includes(s) ? ' is-done' : ''}${isOpen ? ' is-open' : ''}`, 'data-step': s, 'data-required': required ? 'true' : 'false', hidden: !every && !isOpen }, head)
         if (isOpen) card.append(h('p', { class: 'note' }, STEPS[s].about), BODIES[s]())
         return card
       }),
+    )
+    dots.replaceChildren(setupDots())
+    const ready = allSet(save())
+    const next = open && !every ? stepAfter(open) : null
+    const later = !!open && !IN_ORDER.includes(open)
+    onward.replaceChildren(
+      ...(!every && ready && !later ? [h('div', { class: 'setup-ready saved-note', role: 'status' }, h('p', null, 'All set: she can practise this song now.'), h('p', { class: 'note' }, 'Any time later, under All the steps: her follow-along, exact line timing and the beat.'))] : []),
+      ...(open && next && done.includes(open) ? [h('div', { class: 'row' }, button(`Next: ${NEXT_LABEL[next]}`, () => openStep(next), { variant: 'primary', class: 'btn--big' }))] : []),
+      ...(open && next && !done.includes(open) && !REQUIRED_WIZARD_STEPS.includes(open) ? [h('div', { class: 'row' }, button(`Skip to ${NEXT_LABEL[next]}`, () => openStep(next), { variant: 'quiet' }))] : []),
+    )
+    foot.replaceChildren(
+      button('Back to practice', () => go(save().setup.complete ? '/today' : '/welcome'), { variant: ready || every ? 'primary' : 'quiet' }),
+      button(every ? 'One step at a time' : 'All the steps', () => {
+        every = !every
+        if (!every && !open) open = firstOpen() ?? IN_ORDER[0]
+        draw()
+      }, { variant: 'quiet' }),
     )
   }
 
@@ -127,6 +188,7 @@ export const setupWizard: Screen = (root, { query }) => {
         status.replaceChildren(h('p', { class: 'import-error' }, 'That file could not be stored. Try an .m4a or .mp3 file.'))
       }
     })
+    if (!t.mediaId) pick.classList.add('btn--primary')
     return h('div', { class: 'stack' }, h('p', { class: 'track-file' }, t.mediaId ? `${t.fileName}${t.duration ? ` (${formatTime(t.duration)})` : ''}` : 'No track loaded yet.'), h('div', { class: 'row' }, pick), status)
   }
 
@@ -186,7 +248,10 @@ export const setupWizard: Screen = (root, { query }) => {
     const player = trackPlayer(d.track.mediaId)
     cleanup.push(() => player.destroy())
     const ids = sections.map((s) => s.id)
-    return tapper({
+    // Two taps under a second apart leave a section too short to practise (a double tap, usually).
+    const tooShort = () => sectionsInOrder().filter((x) => x.track.start != null && !spanOf(x.track)).map((x) => x.name)
+    const short = tooShort()
+    const taps = tapper({
       player,
       box,
       playLabel: 'Play her track',
@@ -205,9 +270,12 @@ export const setupWizard: Screen = (root, { query }) => {
             if (span && untimed) spreadLines(sec.lines.length, span).forEach((t, k) => (sec.lines[k].time = t))
           })
         })
-        if (marks.every((m) => m.start != null)) markDone('starts', false)
+        if (!marks.every((m) => m.start != null)) return
+        if (tooShort().length) draw()
+        else markDone('starts', false)
       },
     })
+    return h('div', { class: 'stack' }, short.length ? h('p', { class: 'import-error', role: 'status' }, `${short.join(', ')}: under a second long, so it can’t be practised. Tap them again.`) : null, taps)
   }
 
   function followBody(): HTMLElement {
@@ -238,7 +306,6 @@ export const setupWizard: Screen = (root, { query }) => {
         },
       }),
       karaokeTaps(),
-      h('div', { class: 'row' }, button('Skip this for now', () => openStep('timing'), { variant: 'quiet' })),
     )
   }
 
@@ -361,6 +428,10 @@ export const setupWizard: Screen = (root, { query }) => {
   // ---- 7. Dates, minutes and her walk-on time --------------------------------------------------------
   function datesBody(): HTMLElement {
     const d = save()
+    // Once a show has been, a new date is a new show: the old one is kept as past, her plan starts again today.
+    if (d.show && !showAhead(d, today())) {
+      return h('div', { class: 'stack' }, h('p', null, `${d.show.name} was on ${d.show.date}. Set the next show, and her plan starts again from today.`), newShowForm(() => markDone('dates', false)))
+    }
     const input = (name: string, value: string, type = 'text', extra: Record<string, string | number> = {}) => h('input', { name, type, value, autocomplete: 'off', ...extra }) as HTMLInputElement
     const performerName = input('performerName', d.profile.name)
     const showName = input('showName', d.show?.name ?? '')
@@ -427,9 +498,6 @@ export const setupWizard: Screen = (root, { query }) => {
 /** The grown-ups' home button for the wizard. */
 export function setupButtonLabel(): string {
   const d = save()
-  const done = stepsDone(d)
-  if (!done.length) return 'Set up (about 10 minutes)'
-  if (done.length < WIZARD_STEPS.length) return 'Carry on setting up'
-  return 'Set up: check or change'
+  if (!stepsDone(d).length) return 'Set up (about 10 minutes)'
+  return allSet(d) ? 'Set up: check or change' : 'Carry on setting up'
 }
-

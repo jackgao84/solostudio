@@ -1,0 +1,68 @@
+# Runs the iPad checks (WebKit with touch, portrait and landscape) on every pull request.
+# It only tests: it never deploys, and main is published only by deploy.yml.
+#
+# Every spec runs, split across two machines, because neither WebKit build suits all of them:
+# - Linux WebKit has no MediaRecorder, so the specs that record run on macOS.
+# - The macOS machine's audio clock is unreliable (Showtime never reaches its end, the beat
+#   check times out), so everything else runs on Linux.
+name: iPad checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RECORDING_SPECS: >-
+    e2e/countin-everywhere.spec.ts e2e/filming.spec.ts e2e/guide.spec.ts
+    e2e/recording.spec.ts e2e/short-recording.spec.ts e2e/youtube.spec.ts
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+      - name: iPad checks (all but the recording specs)
+        run: |
+          skip="$(echo "$RECORDING_SPECS" | tr ' ' '\n' | grep . | sed 's#.*/##; s#\.#\\.#g' | paste -sd'|' -)"
+          specs="$(ls e2e/*.spec.ts | grep -vE "/($skip)$")"
+          npx playwright test $specs
+      - name: Keep the report when a check fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-linux
+          path: test-results/
+          retention-days: 7
+
+  e2e-recording:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install WebKit
+        run: npx playwright install webkit
+      - name: iPad checks (the recording specs)
+        run: npx playwright test $RECORDING_SPECS
+      - name: Keep the report when a check fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-macos
+          path: test-results/
+          retention-days: 7

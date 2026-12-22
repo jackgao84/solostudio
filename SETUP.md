@@ -18,13 +18,21 @@ removed) as a file, and the lines of her rap.
    this first open saves the whole app on the iPad (the coach's voice included) so it works without
    the internet.
 
-## 2. Open the grown-ups' area and tap Set up
+## 2. Open the grown-ups' area and add her song
 
 Press and hold **Grown-ups: press and hold** for two seconds, until the bar fills (a quick tap won't
-open it; it locks again as soon as you leave). Tap **Set up (about 10 minutes)**.
+open it; it locks again as soon as you leave).
 
-The wizard has seven steps. You can leave at any point (**Back to practice** or **Done**): next time
-the button says **Carry on setting up** and opens where you stopped. Tap any step's title to open it.
+- **A new song** (version 1.9): tap **New song** and type the song and its singer. The app finds its
+  videos on YouTube and fills them in, one of each kind. Look down the list, tap **Change** beside any
+  you'd rather swap, then **Next: add the music**. The first time, it asks for your free YouTube key
+  (see "Your own YouTube key" below); **Start it without videos** skips that.
+- **The song that's already there**: tap **Set up (about 10 minutes)**.
+
+Setup then shows one step at a time, and a **Next** button after each. The bars at the top show how
+far the song has got. You can leave at any point (**Back to practice** or **Done**): next time the
+button says **Carry on setting up** and opens where you stopped. **All the steps** lists them all,
+the optional ones included; tap any title to open it.
 
 ### Step 1: Her track (1 minute)
 
@@ -68,7 +76,11 @@ seconds) and **Hear it** to check. **Tap them again** starts over.
 
 Her lines are spread evenly through each section as a first guess, so they light up straight away.
 
-**That's all she needs.** Tap **Back to practice**: her home page is ready.
+If two taps come under a second apart, that section is too short to practise: it says which one, and
+asks you to tap them again.
+
+**That's all she needs.** Add a show date next if there is one (step 7), or tap **Back to practice**:
+her home page is ready. Steps 4 to 6 are under **All the steps**, any time later.
 
 ### Step 4 (optional): The mirrored follow-along (3 minutes)
 
@@ -95,7 +107,7 @@ shows no 8-count, because the tutorial calls its own.
 Her name (she sees "Hi, …!"), the show's name and date, the holidays, the minutes on a school day
 (45) and a holiday (120 at most), and **her walk-on time**: the seconds from the iPad to her spot
 (5 unless you change it). It is the countdown before anything is filmed and Showtime's walk-on.
-Tap **Save dates**.
+Tap **Save dates**. Once a show has been, this step asks for the next one instead.
 
 With a date, the plan counts back from the show: rap lines and the first dance sections from day
 one, every section learned slowly by about ten days out, rap and dance together after that, then
@@ -154,13 +166,31 @@ never undoes anything she ticked.
 
 ## Her home page
 
-The top shows only **Start today's practice**, the D-day and today's lessons. Below is her whole
-lesson path: eight skill lessons (counting, learning a dance, a voice warm-up, rap basics, breathing
+An ordinary day fits on one screen (version 1.9). At the top are **Start today's practice** and the
+**Practice room**, then the D-day and today's lessons, one row each: a tap anywhere on a row opens it.
+**Change the order** brings out the arrows that move them. Below are the next four lessons on her
+path, and **See the whole path** opens the rest: eight skill lessons (counting, learning a dance, a voice warm-up, rap basics, breathing
 while she raps and dances, marking and full out, expressions, performing), each just before the
 first lesson that needs it, and a Rap, a Dance and a Together lesson for each section, with its
 stage lights.
 Finished lessons fold away. **Start today's practice** runs today's lessons one after another, and
-the coach says what's next.
+the coach says what's next. The bottom row opens Showtime, Sections, Lessons, Moves, My clips and
+Sounds (and My songs, once there is a second song).
+
+## Moves: skills for any song (version 1.9)
+
+**Moves**, on her home page, has sixteen skills that belong to no song, so she can work on them any
+time, with nothing set up:
+
+- **Isolations**: head, shoulders, chest, hips
+- **Robot and popping**: dime stops, the robot, ticking, popping your arms
+- **Waves and shapes**: arm wave, body wave, chest pop, tutting
+- **Grooves and steps**: bounce and rock, running man, heel toe, moonwalk
+
+Each has a few short steps beside a lesson video, with her own speed buttons and loop, and **I did
+it** to tick it. The steps are on screen only (the coach doesn't read them aloud). Watch a video
+before she uses it, and swap any you don't like: **Grown-ups → Lessons and narration → Moves: change a
+video**. The moonwalk needs a clear, smooth floor.
 
 ## Show day, the day before and the day after (version 1.5)
 
@@ -182,11 +212,40 @@ the coach says what's next.
   today, counting back from the new date. Her sections, lines, parts, lessons and stage lights stay.
   The save is backed up first. **Back to practice** goes to her new plan.
 
+## Your own YouTube key (10 minutes, once)
+
+**New song** searches YouTube for a song's videos. YouTube asks every app for a
+key, so this uses your own free one, made once. It stays on the iPad (never in a backup or in the
+app's code), and the free allowance covers about 12 songs a day. No card or billing is needed.
+
+1. On a computer, open console.cloud.google.com and sign in with your Google account.
+2. In the project picker at the top, choose **New project**, name it **Solo Studio** and create it.
+3. Open **APIs & Services → Library**, search for **YouTube Data API v3**, and tap **Enable**.
+4. Open **APIs & Services → Credentials → Create credentials → API key**, and copy the key (it
+   starts with AIza).
+5. Still on the key, tap **Edit API key**. Under **Application restrictions** choose **Websites** and
+   add `https://jackgao84.github.io/*`. Under **API restrictions** choose **Restrict key** and tick
+   only **YouTube Data API v3**. Save. These limits mean the key only works for this app.
+6. On the iPad: **Grown-ups → New song**, type the song and its singer, paste the key when it asks,
+   and tap **Save key and find the videos**. It only asks once.
+
+The app looks for each kind of video (lyrics, official, live, mirrored dance practice, tutorials, slow
+and karaoke), only ones that can play inside the app, with YouTube's strict safe search on. It fills
+in one of each, and says so when a title doesn't match its kind ("Check this one"). Watch any you're
+unsure of, and tap **Change** to pick another or leave one out. If YouTube refuses the search, nothing
+is added. **Do the rest later** keeps the new song in **Songs** and takes her back to the one she was
+on. **Change the key** and **Forget the key** are on the same screen.
+
+**Songs** lists every song with how far its setup has got: **Carry on**, **Work on this song** or
+**Check or change**. Typing a song by hand and importing a song pack are under **Other ways to add a
+song**.
+
 ## Lessons, narration and videos
 
 - **Grown-ups → Lessons and narration**: **Read lessons aloud** turns the coach's reading of the
   lessons on or off (the cues stay; she can turn those down or off in **Today → Sounds**). Each skill
-  lesson's video can be swapped here: paste a YouTube link and a start time (m:ss).
+  lesson's video can be swapped here: paste a YouTube link and a start time (m:ss). So can each
+  move's, under **Moves: change a video**.
 - **Videos** (as before): seven reference videos. No video needs marking: tutorials and the
   listen-and-read video play from the start, with her own speed buttons and **Loop start** /
   **Loop end** (with nudges) to repeat any bit. If you mark where a section starts on a video (in **Sections**,

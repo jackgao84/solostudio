@@ -24,7 +24,7 @@ test('a save from version 1.3 carries over when the app updates', async ({ page 
   await checkScreen(page, 'kid', 'home after the 1.4 update')
 
   const save = (await readSave(page)) as unknown as Record<string, unknown>
-  expect(save.schemaVersion).toBe(6)
+  expect(save.schemaVersion).toBe(7)
   for (const k of Object.keys(v4).filter((k) => k !== 'schemaVersion' && k !== 'refs')) expect(save[k], k).toEqual(v4[k])
   const added = DEFAULT_REFS.filter((r) => r.id === 'ref-voiceGuide' || r.id === 'ref-karaoke')
   expect(save.refs).toEqual([...(v4.refs as Reference[]), ...added])
@@ -45,5 +45,5 @@ test('a save from version 1.3 carries over when the app updates', async ({ page 
 
   await page.reload()
   expect(await page.evaluate((k) => localStorage.getItem(k), KEYS.backup)).toBe(text)
-  expect(((await readSave(page)) as unknown as Record<string, unknown>).schemaVersion).toBe(6)
+  expect(((await readSave(page)) as unknown as Record<string, unknown>).schemaVersion).toBe(7)
 })

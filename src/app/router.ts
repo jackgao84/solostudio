@@ -2,11 +2,13 @@
  * Hash router. Each screen draws into the root and may return a cleanup. Guards: practice needs no
  * setup (version 1.3), so all of her screens are open from the start; a fresh iPad opens on the
  * welcome until a grown-up has set things up or she has saved a part of her own. The grown-ups' area
- * needs the press-and-hold; leaving it locks it again. Practice screens keep the screen awake.
+ * needs the press-and-hold; leaving it locks it again. With two or more children (version 1.6), every
+ * route waits for "Who's practising?" first. Practice screens keep the screen awake.
  */
 import { busyRoute } from './sw-register'
 import { grownupsUnlocked, lockGrownups, save } from './ctx'
 import { keepAwake } from './wake'
+import { hasPicker, mustPick } from './profiles'
 
 export interface RouteCtx {
   params: Record<string, string>
@@ -51,7 +53,11 @@ export class Router {
   private redirect(path: string): string | null {
     const d = save()
     const grown = path === '/grownups' || path.startsWith('/grownups/')
-    if (grown) return grownupsUnlocked() ? null : d.setup.complete ? '/today' : '/welcome'
+    if (grown) return grownupsUnlocked() ? null : mustPick() ? '/who' : d.setup.complete ? '/today' : '/welcome'
+    // Version 1.6: with two or more children, the app opens on "Who's practising?".
+    if (mustPick()) return path === '/who' ? null : '/who'
+    if (path === '/who' && !hasPicker()) return d.setup.complete || d.parts.length ? '/today' : '/welcome'
+    if (path === '/who') return null
     const front = path === '/' || path === ''
     if (!d.setup.complete && !d.parts.length) return front ? '/welcome' : null
     if (front || (path === '/welcome' && d.setup.complete)) return '/today'

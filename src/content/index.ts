@@ -2,11 +2,12 @@
  * All kid-facing text, gathered for REVIEW.md and the copy checks: KID_COPY, phases and blocks,
  * ladders and rungs, routines, reflection choices, the sources' names and the lessons.
  */
-import { BLOCK_COPY, DRILL_COPY, PHASE_COPY } from './blocks'
+import { BLOCK_COPY, DANCE_PHASE_ABOUT, DRILL_COPY, PHASE_COPY } from './blocks'
 import { KID_COPY } from './kid'
 import { LADDER_COPY, RAP_GUIDE_STEP_COPY, RAP_VIDEO_STEP_COPY, STEP_COPY } from './ladders'
 import { SECTION_LESSON_COPY } from './learn'
 import { LESSONS } from './lessons'
+import { MOVES, MOVE_GROUPS } from './moves'
 import { WENT_WELL, WORK_ON } from './reflect'
 import { ROUTINES } from './routines'
 
@@ -21,10 +22,12 @@ export interface KidString {
 }
 
 export const KID_GROUPS: readonly { id: string; title: string; about: string }[] = [
+  { id: 'who', title: 'Who’s practising?', about: 'Version 1.6: with two or more children on the iPad, the app opens here. A big tile for each child, with the name and colour a grown-up typed on the iPad, and a Switch button on Today.' },
+  { id: 'songs', title: 'My songs', about: 'Version 1.6: each child’s song library. They pick the song they are working on; each song keeps its own track, lines, videos, lessons and parts.' },
   { id: 'welcome', title: 'Welcome and the grown-ups’ button', about: 'The first screen on a new iPad (the practice room needs no setup), and the press-and-hold button.' },
   { id: 'nav', title: 'Buttons that appear everywhere', about: 'The buttons for getting around, and the "new version" button on Today.' },
   { id: 'today', title: 'Today', about: 'Her day: the countdown, the phase, the blocks, moving blocks, checks that are due.' },
-  { id: 'home', title: 'Home: today’s lessons and her lesson path', about: 'The top of the home page (Start, the D-day, today’s lessons) and her whole lesson path below it.' },
+  { id: 'home', title: 'Home: today’s lessons and her lesson path', about: 'The top of the home page (Start, the D-day, today’s lessons), then the next few lessons on her path; the whole path opens with a tap.' },
   { id: 'learn', title: 'A section lesson', about: 'One of her sections on one ladder: its intro, its video, its steps, and what it says when setup hasn’t covered something yet.' },
   { id: 'plan', title: 'Phases and blocks', about: 'The names of the plan’s phases and the day’s blocks.' },
   { id: 'block', title: 'Inside a block', about: 'The screen for one block: the gentle timer and what to practise.' },
@@ -51,6 +54,7 @@ export const KID_GROUPS: readonly { id: string; title: string; about: string }[]
   { id: 'showDay', title: 'Show day', about: 'Version 1.5: on the show date, home is this calm page instead of the plan. Five steps in order: the warm-up, one marking run with her track, the walk-on and bow with no music, the breathing circle, and “I’m excited”. A grown-up can open it early to try it.' },
   { id: 'afterShow', title: 'After the show', about: 'Version 1.5: from the day after the show date, home celebrates what she did to get there (days practised, parts learned, stage lights; only counts above zero, never a score), asks once for one thing that went well and one to work on, and a grown-up can press and hold to set the next show.' },
   { id: 'lessons', title: 'Lessons', about: 'The eight skill lessons, in full, each read aloud by the coach word for word, with its “try it” and the line that puts her teachers first.' },
+  { id: 'moves', title: 'Moves', about: 'Version 1.9: sixteen skills for any song, in four groups. Each has a few short steps beside a video, something to try, and the line that puts her teachers first (not repeated here). She ticks the ones she has done.' },
 ]
 
 const human = (key: string) => key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())
@@ -63,6 +67,10 @@ export function kidStrings(): KidString[] {
   for (const [phase, c] of Object.entries(PHASE_COPY)) {
     out.push({ group: 'plan', sub: 'Phases', where: `phase.${phase}.name`, text: c.name })
     out.push({ group: 'plan', sub: 'Phases', where: `phase.${phase}.about`, text: c.about })
+  }
+  // Version 1.6: a dance routine's own phase lines (where they differ).
+  for (const [phase, about] of Object.entries(DANCE_PHASE_ABOUT)) {
+    if (about !== PHASE_COPY[phase as keyof typeof PHASE_COPY].about) out.push({ group: 'plan', sub: 'Phases, dance routine', where: `phase.${phase}.danceAbout`, text: about })
   }
   for (const [type, c] of Object.entries(BLOCK_COPY)) {
     out.push({ group: 'plan', sub: 'Blocks', where: `block.${type}.title`, text: c.title })
@@ -102,6 +110,16 @@ export function kidStrings(): KidString[] {
     l.paragraphs.forEach((p, i) => out.push({ group: 'lessons', sub: l.title, where: `lesson.${l.id}.${i + 1}`, text: p }))
     out.push({ group: 'lessons', sub: l.title, where: `lesson.${l.id}.tryIt`, text: l.tryIt })
     out.push({ group: 'lessons', sub: l.title, where: `lesson.${l.id}.teachersFirst`, text: l.teachersFirst })
+  }
+  for (const g of MOVE_GROUPS) {
+    out.push({ group: 'moves', sub: g.title, where: `moveGroup.${g.id}.title`, text: g.title })
+    out.push({ group: 'moves', sub: g.title, where: `moveGroup.${g.id}.about`, text: g.about })
+    for (const m of MOVES.filter((x) => x.group === g.id)) {
+      out.push({ group: 'moves', sub: m.title, where: `move.${m.id}.title`, text: m.title })
+      out.push({ group: 'moves', sub: m.title, where: `move.${m.id}.what`, text: m.what })
+      m.steps.forEach((t, i) => out.push({ group: 'moves', sub: m.title, where: `move.${m.id}.${i + 1}`, text: t }))
+      out.push({ group: 'moves', sub: m.title, where: `move.${m.id}.tryIt`, text: m.tryIt })
+    }
   }
   // Keep each group together, in KID_GROUPS order.
   const order = new Map(KID_GROUPS.map((g, i) => [g.id, i]))

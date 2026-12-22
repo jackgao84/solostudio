@@ -28,7 +28,7 @@ test('a save from version 1.2 carries over when the app updates', async ({ page 
   await checkScreen(page, 'kid', 'home after the 1.3 update')
 
   const save = (await readSave(page)) as unknown as Record<string, unknown>
-  expect(save.schemaVersion).toBe(6)
+  expect(save.schemaVersion).toBe(7)
   for (const k of Object.keys(v3).filter((k) => k !== 'schemaVersion')) expect(save[k], k).toEqual(k === 'refs' ? [...(v3.refs as unknown[]), ...KARAOKE_REFS] : v3[k])
   expect(save.parts).toEqual([])
   expect(await page.evaluate((k) => localStorage.getItem(k), KEYS.backup)).toBe(text)

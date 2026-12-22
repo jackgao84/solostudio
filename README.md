@@ -67,6 +67,26 @@ headset mic while dancing, at a showcase and again at a talent show.
   parts she learned, her stage lights; counts only, nothing scored), asks for one thing that went
   well and one to work on, and a grown-up's press and hold sets the next show date, which restarts
   the plan and keeps her parts and her lights.
+- **More than one child** (1.6): a grown-up adds each child (a name and a colour typed on the iPad,
+  no passwords) under Children. With two or more, the app opens on **Who's practising?**, a big tile
+  per child, and Today has a Switch button. Each child has their own save (show date, plan, lessons,
+  stage, parts, notes, clips and songs). The save that was on the iPad becomes the first child's
+  without moving, and a copy of it is kept first. Backups are per child: export one for each.
+- **A song library** (1.6): each child can keep several songs and pick the one they are working on
+  (My songs, or Songs in the grown-ups' area). Each song has its own track, lines, sections, tempo,
+  guide, videos, lessons and parts; switching never loses any of them, and media stays on the iPad.
+- **Song packs** (1.7): on Songs, paste a song pack (the song's name, then one YouTube video per
+  line, by the name the Videos screen uses or a short form like Mirrored or Karaoke) to start a new
+  song with its videos in place. A line that needs fixing is named and nothing is added until it's
+  fixed. The app never searches YouTube: a pack is written outside it and checked before importing.
+  Its track and lines are still added in Set up.
+- **Find videos** (1.8): on Songs, type a song and its singer; the app searches YouTube for each
+  kind of video (only ones that can play inside the app, strict safe search) using the grown-ups'
+  own free YouTube key, kept on the iPad only. Pick from up to three of each, or None, and add the
+  song. The only search address the app ever calls, and only when a grown-up taps Find videos.
+- **A routine type per child** (1.6): Rap and dance (as before), or Dance only, which leaves out the
+  rap and rap-and-dance ladders, the drills, the voice lessons and the word quizzes, and plans dance,
+  run-throughs and a family show instead.
 - **Honest video messages** (1.3): "Videos need the internet" only when the iPad is offline; online,
   a player that didn't load says so, with Try again and Open in YouTube. **Test YouTube** in the
   grown-ups' area says whether the iPad is offline, YouTube is blocked, or it works.
@@ -78,7 +98,7 @@ headset mic while dancing, at a showcase and again at a talent show.
   Showtime routine, backup).
 
 No lyrics, song audio, photos or logos are in this repo: a grown-up types the lines and loads the
-audio on the iPad, and they stay there (the checks make their own tones and clicks). YouTube videos play only through YouTube's own player (youtube-nocookie.com). Her track,
+audio on the iPad, and they stay there (the checks make their own tones and clicks). YouTube videos play only through YouTube's own player (youtube-nocookie.com); Find videos (1.8) calls YouTube's search with the grown-ups' own key, only when they tap it. Her track,
 videos and clips stay on the iPad; nothing is uploaded and there are no accounts or analytics.
 
 ## Put it on an iPad

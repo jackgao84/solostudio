@@ -49,6 +49,8 @@ export const recordScreen: Screen = (root, { params }) => {
   let tracks: MediaStreamTrack[] = []
   let recorder: MediaRecorder | null = null
   let src: TrackSource | null = null
+  /** Her track (or the video standing in) has been looked for: only then can it be missing. */
+  let loaded = false
   let range: RangePlayer | null = null
   let refPlayer: Player | null = null
   let refRange: RangePlayer | null = null
@@ -93,10 +95,10 @@ export const recordScreen: Screen = (root, { params }) => {
       vc.attach(src.player)
       vc.el.addEventListener('click', () => (recVoice = vc.level()))
     }
-    view.replaceChildren(preview, trackArea, ...(vc ? [vc.el] : []), h('div', { class: 'row' }, button(R.record, () => void record(), { variant: 'primary', class: 'btn--big' })))
+    view.replaceChildren(preview, trackArea, ...(vc ? [vc.el] : []), h('div', { class: 'row' }, button(R.record, () => void record(), { variant: 'primary', class: 'btn--big', disabled: !loaded })))
     if (note) view.append(h('p', { class: 'note recording-empty', role: 'status' }, note))
     if (src?.standIn) view.append(h('p', { class: 'note' }, KID_COPY.practice.standIn))
-    if (!src) view.append(h('p', { class: 'note' }, R.needsTrack))
+    if (loaded && !src) view.append(h('p', { class: 'note' }, R.needsTrack))
   }
 
   async function record(): Promise<void> {
@@ -233,7 +235,10 @@ export const recordScreen: Screen = (root, { params }) => {
   startView()
   void (async () => {
     src = await trackSource(trackArea, save(), undefined, recVoice)
-    if (gone) src?.player.destroy()
+    if (gone) return src?.player.destroy()
+    loaded = true
+    // The camera was quicker than her track: draw it again, now with the voice control and Record.
+    if (view.querySelector('video.camera-preview')) cameraView()
   })()
 
   return () => {

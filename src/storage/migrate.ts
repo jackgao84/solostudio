@@ -5,7 +5,7 @@
  */
 import { DEFAULT_REFS } from '../content/references'
 import { versionOf } from './normalize'
-import { CURRENT_SCHEMA_VERSION, WIZARD_STEPS, type WizardStep } from './schema'
+import { CURRENT_SCHEMA_VERSION, FIRST_SONG, WIZARD_STEPS, type WizardStep } from './schema'
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -47,6 +47,12 @@ const STEPS: Record<number, (doc: Obj) => Obj> = {
    * changes.
    */
   5: (doc) => ({ ...doc, schemaVersion: 6, practisedDays: [] }),
+  /**
+   * 6 → 7 (version 1.6): the song she has is the first song in her library and still the one she is
+   * working on, with nothing else in the library yet, and her routine stays rap and dance. Nothing
+   * already there changes.
+   */
+  6: (doc) => ({ ...doc, schemaVersion: 7, routine: 'rapDance', songId: FIRST_SONG, songs: [] }),
 }
 
 const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v)

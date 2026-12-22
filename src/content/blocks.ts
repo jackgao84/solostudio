@@ -8,6 +8,14 @@ export const PHASE_COPY: Record<Phase, { name: string; about: string }> = {
   showDay: { name: 'Show day!', about: 'Warm up gently, sip water, and enjoy it.' },
 }
 
+/** Version 1.6: the phases' lines for a dance routine (no rap). Not read aloud. */
+export const DANCE_PHASE_ABOUT: Record<Phase, string> = {
+  learn: 'Dance moves, one section at a time, slowly.',
+  together: 'Dancing the sections in a row, and the whole routine from the top.',
+  showReady: PHASE_COPY.showReady.about,
+  showDay: PHASE_COPY.showDay.about,
+}
+
 export const BLOCK_COPY: Record<BlockType, { title: string; how: string }> = {
   warmup: { title: 'Warm-up', how: 'Wake up your body and your voice.' },
   rap: { title: 'Rap', how: 'Work on your rap lines.' },
