@@ -2030,12 +2030,23 @@ html[data-theme='mint'] {
 
 .move-steps {
   margin: 0;
-  padding-left: 1.5em;
+  /* The numbers are placed by hand: a list's own marker touches the box around the line being read. */
+  padding-left: calc(1.5em + 8px);
+  list-style: none;
+  counter-reset: step;
   display: grid;
   gap: 10px;
 }
 
-.move-steps li::marker {
+.move-steps li {
+  position: relative;
+  counter-increment: step;
+}
+
+.move-steps li::before {
+  content: counter(step) '.';
+  position: absolute;
+  left: calc(-1.5em + 2px);
   color: var(--cyan);
   font-weight: 700;
 }

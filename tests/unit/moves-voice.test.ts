@@ -3,7 +3,8 @@
  *  - a move's script is exactly the words on its page, in order: title, what it is, the steps, one
  *    thing to try, her own teachers first;
  *  - every line has a clip recorded from exactly those words, so nothing falls back to the iPad's voice;
- *  - each line is recorded with the lines around it, so a one-word title still sounds like the coach;
+ *  - a title is recorded on its own, as the lessons' titles are; each line after it with the lines
+ *    around it, so it sounds like one person talking;
  *  - a move takes under a minute and a quarter to hear;
  *  - adding them left every clip recorded before them as it was.
  */
@@ -31,10 +32,10 @@ describe('the moves, read aloud', () => {
     expect(missing).toEqual([])
   })
 
-  it('are recorded with the lines around them', () => {
+  it('are recorded with the lines around them, and the titles on their own', () => {
     const lines = new Map(narrationLines().map((l) => [l.text, l]))
     for (const m of MOVES) {
-      expect(lines.get(m.title), m.id).toEqual({ text: m.title, next: m.what })
+      expect(lines.get(m.title), m.id).toEqual({ text: m.title })
       expect(lines.get(m.steps[0]), m.id).toEqual({ text: m.steps[0], prev: m.what, next: m.steps[1] })
     }
   })
@@ -48,12 +49,18 @@ describe('the moves, read aloud', () => {
   })
 
   it('no clip is far too long or far too short for its words', () => {
-    // A recording that repeats itself, trails off or is cut short stands out by its pace.
+    // A recording that repeats itself, trails off or is cut short stands out by its pace. Beats she moves
+    // to ("pop, relax, pop, relax") are said slowly, so each comma allows half a second more.
     const odd = MOVES.flatMap(moveScript)
       .map((t) => ({ t, ms: byText.get(t)?.ms ?? 0 }))
-      .filter(({ t, ms }) => ms < 250 + t.length * 30 || ms > 1500 + t.length * 110)
+      .filter(({ t, ms }) => ms < 250 + t.length * 30 || ms > 1500 + t.length * 110 + (t.split(',').length - 1) * 500)
       .map(({ t, ms }) => `${ms} ms: ${t}`)
     expect(odd).toEqual([])
+  })
+
+  it('no title is cut short: even one word lasts six tenths of a second or more', () => {
+    // Recorded with the next line as context, "Head" came out at 0.3 s and "Ticking" at 0.5 s, cut off.
+    expect(MOVES.filter((m) => (byText.get(m.title)?.ms ?? 0) < 600).map((m) => m.title)).toEqual([])
   })
 
   it('never answer for a different line: no two lines the coach says are looked up as the same words', () => {

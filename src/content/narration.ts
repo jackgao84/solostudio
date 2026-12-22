@@ -1,6 +1,6 @@
 /**
  * Everything the coach says out loud (version 1.2), recorded once by `npm run voice` and kept in the
- * repo as small MP3s: every lesson script word for word, every fixed cue phrase, every standard
+ * repo as small MP3s: every lesson and move word for word, every fixed cue phrase, every standard
  * section name and every cue a standard section name can be part of. Only a custom section name is
  * left to the iPad's own voice (see src/audio/speech-plan.ts).
  */
@@ -9,6 +9,7 @@ import { KID_COPY } from './kid'
 import { SECTION_LESSON_COPY } from './learn'
 import { LADDER_COPY } from './ladders'
 import { LESSONS, type Lesson } from './lessons'
+import { MOVES, type Move } from './moves'
 import { COUNT_IN_WORDS } from '../model/countin'
 import { LADDERS, LADDER_IDS } from '../model/ladders'
 import { showtimeRoutine } from '../model/routine'
@@ -46,6 +47,11 @@ export interface NarrationLine {
 /** A lesson as it is read aloud: exactly the words on screen, in order. */
 export function lessonScript(l: Lesson): string[] {
   return [l.title, ...l.paragraphs, l.tryIt, l.teachersFirst]
+}
+
+/** A move as it is read aloud (version 1.10): exactly the words on screen, in order. */
+export function moveScript(m: Move): string[] {
+  return [m.title, m.what, ...m.steps, m.tryIt, m.teachersFirst]
 }
 
 /** "Next" in "Next: {section}": what the coach says before a custom name. */
@@ -129,5 +135,11 @@ export function narrationLines(): NarrationLine[] {
   for (const t of roomHint()) add({ text: t })
   for (const t of roomStepHint()) add({ text: t })
   for (const t of showDayLines()) add({ text: t })
+  // The moves: the title on its own (with the next line as context, a one-word title is cut short), then
+  // each line with the ones around it.
+  for (const m of MOVES) {
+    add({ text: m.title })
+    moveScript(m).forEach((t, i, all) => i && add({ text: t, prev: all[i - 1], ...(i < all.length - 1 ? { next: all[i + 1] } : {}) }))
+  }
   return [...out.values()]
 }

@@ -7,6 +7,8 @@
 
 ## Status
 
+- **Version 1.10.0 built, NOT pushed or live (2026-12-23)**, on the local branch `moves-voice`: the coach
+  reads the moves aloud (see "Version 1.10" below). It waits for the owner to listen and OK it.
 - **Version 1.9.0 is live (2026-12-22), build 0c8b135**, merged as pull request 4 with the owner's OK:
   a recording fix, setup that starts from a song's name, a tidier home for her, and Moves (see
   "Version 1.9" below). The deploy (run 51098174324) passed. Checked in WebKit against the live site at
@@ -143,6 +145,27 @@
     (Playwright's WebKit drops overrides on the navigator objects ~2 s after load); the offline and
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
+
+## Version 1.10 (built, not pushed): the coach reads the moves
+
+The owner (2026-12-23): record the coach's voice for the moves. Checks first:
+`tests/unit/moves-voice.test.ts`, `e2e/moves-voice.spec.ts`. No existing check changed.
+
+- A move opens with the coach reading it, word for word as on screen (`moveScript` in
+  `src/content/narration.ts`; `src/ui/narrator.ts`, unchanged, in `src/screens/kid/moves.ts`): the line
+  lit, Pause, Replay, Skip. It stops for the video and when she leaves. **Read lessons aloud** turns it
+  off with the lessons.
+- 116 new clips, 7 min 21 s of speech; the 226 older clips are untouched. 342 clips, about 6 MB
+  on disk. ElevenLabs characters: 5,287 for the first take of every line, about 1,000 more for retakes.
+- How they were checked, since nobody here can listen: each clip transcribed on the Mac, offline
+  (macOS `SpeechTranscriber`, a scratch script), and compared with its words; and the ends looked at for
+  cut-offs. The words match, bar spellings ("4", "1st", "He'll too" for "Heel toe"). It found:
+  - titles recorded with the next line as context were cut short ("Head" 0.3 s, "Ticking" 0.5 s): titles
+    are now recorded on their own, as the lessons' are; a check keeps each at 0.6 s or more;
+  - "one, two, one-two-three" had a gap before "three" in both lines that count it: retaken.
+  A line recorded again (`npm run voice` after its words change) needs the same look: takes differ.
+- Checks: typecheck and build clean; voice check 342 clips; WebKit 276/276 in one run (138 checks × iPad
+  portrait and landscape), then the moves, lessons and layout checks again after a last spacing change.
 
 ## The plan's minutes (version 1.9.1)
 
