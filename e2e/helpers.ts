@@ -673,6 +673,29 @@ export async function loadTrack(page: Page, seconds: number): Promise<void> {
   await expectRoute(page, '/grownups')
 }
 
+/** From now on her track's file is slow to open: it waits until releaseTrack. */
+export const holdTrack = (page: Page) =>
+  page.evaluate(() => {
+    const src = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src')!
+    const waiting: (() => void)[] = []
+    Object.defineProperty(HTMLAudioElement.prototype, 'src', {
+      configurable: true,
+      get() {
+        return src.get!.call(this) as string
+      },
+      set(v: string) {
+        waiting.push(() => src.set!.call(this, v))
+      },
+    })
+    ;(window as unknown as { __releaseTrack: () => number }).__releaseTrack = () => {
+      delete (HTMLAudioElement.prototype as { src?: string }).src
+      for (const go of waiting) go()
+      return waiting.length
+    }
+  })
+/** Let the held track open; how many were waiting. */
+export const releaseTrack = (page: Page) => page.evaluate(() => (window as unknown as { __releaseTrack: () => number }).__releaseTrack())
+
 /** A short video recorded in the page itself (canvas → MediaRecorder), returned as file bytes. */
 export async function makeVideo(page: Page, ms = 1500): Promise<{ buffer: Buffer; mimeType: string }> {
   const r = await page.evaluate(async (ms) => {

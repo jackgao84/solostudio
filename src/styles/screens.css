@@ -865,10 +865,149 @@
   gap: 12px;
 }
 
+/* ---- Setup one step at a time (version 1.9) ---------------------------------------------------- */
+
+.setup-dots {
+  display: flex;
+  gap: 6px;
+  max-width: 420px;
+}
+
+.setup-dots span {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.setup-dots span.is-on {
+  background: var(--lime);
+}
+
+.setup-progress {
+  margin: 4px 0 14px;
+}
+
+h2.wizard-step__head {
+  margin: 0;
+  padding: 8px 18px;
+}
+
+.setup-onward {
+  margin-top: 14px;
+}
+
+.setup-ready p {
+  margin: 0;
+}
+
+.setup-foot {
+  margin-top: 22px;
+}
+
+/* A fold for what is rarely needed. */
+.more > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.more > summary::before {
+  content: '›';
+  font-size: 1.4em;
+  line-height: 1;
+}
+
+.more[open] > summary::before {
+  content: '⌄';
+}
+
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.more .field {
+  margin-bottom: 12px;
+}
+
+.key-steps {
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+.key-steps li {
+  margin: 6px 0;
+}
+
+/* The videos filled in for a new song: one line each, the others found behind Change. */
+.find-results {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.find-kind {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.find-kind__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.find-kind__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.find-kind__text h3,
+.find-kind__text p {
+  margin: 0;
+}
+
+.find-kind__check {
+  color: var(--gold);
+}
+
+.find-kind .find-choices {
+  flex-direction: column;
+  align-items: stretch;
+  margin: 12px 0;
+}
+
+.find-kind .find-choice {
+  text-align: left;
+  border-radius: 14px;
+}
+
+.yt-test__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.yt-test__head p {
+  margin: 0;
+}
+
 /* ---- Grown-ups ---------------------------------------------------------------------------- */
 
 .screen--grownup .card {
   margin: 12px 0;
+}
+
+/* One group of the menu: this song, her practice, this iPad (version 1.9). */
+.gu-group {
+  margin: 22px 0;
+}
+
+.gu-group h2 {
+  margin: 0 0 10px;
 }
 
 .gu-menu {
@@ -880,16 +1019,6 @@
 .gu-menu .btn {
   justify-content: flex-start;
   border-radius: 14px;
-}
-
-.checklist {
-  list-style: none;
-  padding: 0;
-  margin: 8px 0;
-}
-
-.checklist li {
-  margin: 4px 0;
 }
 
 .version-line {
@@ -1872,6 +2001,221 @@ html[data-theme='mint'] {
   opacity: 0.75;
 }
 
+/* ---- Moves (version 1.9) -------------------------------------------------------------------- */
+
+.move-group > p {
+  margin: 0 0 8px;
+}
+
+.move-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 999px) {
+  .move-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.move-card {
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 72px;
+  padding: 10px 18px;
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+.move-steps {
+  margin: 0;
+  padding-left: 1.5em;
+  display: grid;
+  gap: 10px;
+}
+
+.move-steps li::marker {
+  color: var(--cyan);
+  font-weight: 700;
+}
+
+/* ---- A tidier home (version 1.9) ------------------------------------------------------------ */
+
+.home-hello {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: 10px;
+}
+
+.home-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.home-head .btn {
+  padding: 8px 18px;
+  font-size: 22px;
+}
+
+/* On a practice day the D-day, the countdown and the phase share one line. */
+.home-top .dday-row:not(:has(.today__hello)) .dday-row__text {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 18px;
+}
+
+.dday-row:not(:has(.today__hello)) .countdown {
+  font-size: 26px;
+}
+
+/* Today: one slim row a step, and the whole row is its button. */
+.today-lessons .blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.today-lessons.is-moving .blocks {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.today-lessons .block,
+.today-lessons .today-skill {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 0;
+}
+
+.block__go {
+  flex: 1;
+  min-width: 0;
+  min-height: 68px;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 8px 18px 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 400;
+  text-align: left;
+}
+
+.block__n {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--panel-strong);
+  font-weight: 700;
+}
+
+.block.is-done .block__n {
+  background: var(--lime);
+  color: #1b1b1b;
+}
+
+.block__go .block__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+}
+
+.block__go .block__title {
+  font-size: 26px;
+}
+
+.block__side {
+  flex: none;
+}
+
+.today-lessons .block__actions {
+  flex-wrap: nowrap;
+  align-items: center;
+  padding-right: 10px;
+}
+
+/* Her next few lessons, side by side. */
+.lesson-path.is-folded .path-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Start is the one main button; the practice room sits beside it, smaller. */
+.home-top .today__start .btn--primary {
+  flex-grow: 1.7;
+}
+
+.home-top .today__start .btn--huge {
+  padding-inline: 20px;
+}
+
+/* On its side, the iPad is wide and short: more across, less down. */
+@media (min-width: 1000px) {
+  .home-hello .today__hello {
+    font-size: 36px;
+    margin: 0;
+  }
+
+  .today-lessons:not(.is-moving) .blocks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .lesson-path.is-folded .path-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .lesson-path.is-folded .path-item,
+  .lesson-path.is-folded .path-item__btn {
+    height: 100%;
+  }
+}
+
+/* The other pages: one row, a picture over each name. */
+.home-nav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+/* Seven pages (her songs too): two rows on an upright iPad, so no name is squeezed. */
+@media (max-width: 999px) {
+  .home-nav:has(> :nth-child(7)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.home-nav__btn {
+  flex-direction: column;
+  gap: 4px;
+  min-height: 84px;
+  padding: 10px 4px;
+  border-radius: var(--radius);
+  font-size: 22px;
+}
+
+.icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
 /* ---- A section lesson ----------------------------------------------------------------------- */
 
 .rungs {
@@ -2628,6 +2972,22 @@ html[data-theme='mint'] {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
+}
+.song-row__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.song-row__head h2 {
+  margin: 0;
+}
+.song-row__now {
+  color: var(--lime);
+}
+.screen--grownup .song-row {
+  flex-direction: column;
+  align-items: stretch;
 }
 .song-row__name {
   flex: 1 1 260px;

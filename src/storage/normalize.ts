@@ -17,6 +17,7 @@ import {
   defaultSound,
   defaultStage,
   SKILL_LESSON_IDS,
+  MOVE_IDS,
   WIZARD_STEPS,
   PART_NAME_MAX,
   PART_SPEEDS,
@@ -37,7 +38,7 @@ import {
   type PartSpeed,
   type DayActivity,
   type LessonState,
-  type SkillLessonId,
+  type LessonVideo,
   type WizardState,
   type WizardStep,
   type DayState,
@@ -215,9 +216,17 @@ const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
 
 function lessons(v: unknown): LessonState {
   const o = isObj(v) ? v : {}
-  const known = (x: unknown): x is SkillLessonId => typeof x === 'string' && (SKILL_LESSON_IDS as readonly string[]).includes(x)
+  const out: LessonState = ticksAndVideos(o, SKILL_LESSON_IDS)
+  // Her moves (version 1.9) are only there once there is something to keep.
+  if (isObj(o.moves)) out.moves = ticksAndVideos(o.moves, MOVE_IDS)
+  return out
+}
+
+/** What she has ticked and the videos a grown-up swapped, for the ids that exist. */
+function ticksAndVideos<T extends string>(o: Record<string, unknown>, ids: readonly T[]): { done: T[]; videos: Partial<Record<T, LessonVideo>> } {
+  const known = (x: unknown): x is T => typeof x === 'string' && (ids as readonly string[]).includes(x)
   const done = [...new Set(arr(o.done).filter(known))]
-  const videos: LessonState['videos'] = {}
+  const videos: Partial<Record<T, LessonVideo>> = {}
   if (isObj(o.videos)) {
     for (const [k, x] of Object.entries(o.videos)) {
       if (!known(k) || !isObj(x) || typeof x.youtubeId !== 'string' || !YOUTUBE_ID.test(x.youtubeId)) continue

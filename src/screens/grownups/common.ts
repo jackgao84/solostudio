@@ -12,6 +12,11 @@ export function grownScreen(root: HTMLElement, name: string, title: string, done
   return el
 }
 
+/** On a screen that leads to a next step, Done steps back so that one button stands out. */
+export function quietDone(screen: HTMLElement): void {
+  screen.querySelector('.topbar .btn--primary')?.classList.replace('btn--primary', 'btn--quiet')
+}
+
 export function savedNote(text: string): HTMLElement {
   return h('p', { class: 'saved-note', role: 'status' }, text)
 }

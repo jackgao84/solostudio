@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 578 lines in 32 groups
+- 711 lines in 33 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -43,7 +43,7 @@ The first screen on a new iPad (the practice room needs no setup), and the press
 - Grown-ups: press and hold <sub>`kid.welcome.gate`</sub>
 - Keep holding… <sub>`kid.welcome.gateHolding`</sub>
 
-## 4. Buttons that appear everywhere (7)
+## 4. Buttons that appear everywhere (8)
 
 The buttons for getting around, and the "new version" button on Today.
 
@@ -51,11 +51,12 @@ The buttons for getting around, and the "new version" button on Today.
 - Showtime <sub>`kid.nav.showtime`</sub>
 - Sections <sub>`kid.nav.sections`</sub>
 - Lessons <sub>`kid.nav.lessons`</sub>
+- Moves <sub>`kid.nav.moves`</sub>
 - My clips <sub>`kid.nav.clips`</sub>
 - New version: tap to update <sub>`kid.nav.newVersion`</sub>
 - Sounds <sub>`kid.nav.sounds`</sub>
 
-## 5. Today (33)
+## 5. Today (34)
 
 Her day: the countdown, the phase, the blocks, moving blocks, checks that are due.
 
@@ -68,9 +69,11 @@ Her day: the countdown, the phase, the blocks, moving blocks, checks that are du
 - Light day: go easy today <sub>`kid.today.lightDay`</sub>
 - Tomorrow is the show! Today: one full run and the walk-on, then rest. <sub>`kid.today.dayBefore`</sub>
 - Today’s practice <sub>`kid.today.practiceTitle`</sub>
-- About {minutes} min <sub>`kid.today.about`</sub>
+- {minutes} min <sub>`kid.today.about`</sub>
 - Start <sub>`kid.today.start`</sub>
 - Start {title} <sub>`kid.today.startLabel`</sub>
+- Change the order <sub>`kid.today.changeOrder`</sub>
+- Done moving <sub>`kid.today.orderDone`</sub>
 - Move up <sub>`kid.today.moveUp`</sub>
 - Move down <sub>`kid.today.moveDown`</sub>
 - Your voice needs a rest between those. Keep a dance or a water break in between. <sub>`kid.today.moveVoice`</sub>
@@ -82,7 +85,6 @@ Her day: the countdown, the phase, the blocks, moving blocks, checks that are du
 - Back for a quick check today <sub>`kid.today.checksTitle`</sub>
 - {section}: {ladder} <sub>`kid.today.checkLine`</sub>
 - shaky <sub>`kid.today.shakyTag`</sub>
-- Today: {sections} <sub>`kid.today.sectionsFocus`</sub>
 - A note from a grown-up <sub>`kid.today.noteTitle`</sub>
 - Got it <sub>`kid.today.noteGotIt`</sub>
 - Start today’s practice <sub>`kid.today.startPractice`</sub>
@@ -93,12 +95,14 @@ Her day: the countdown, the phase, the blocks, moving blocks, checks that are du
 - Take the tour <sub>`kid.today.tourGo`</sub>
 - Not now <sub>`kid.today.tourLater`</sub>
 
-## 6. Home: today’s lessons and her lesson path (9)
+## 6. Home: today’s lessons and her lesson path (11)
 
-The top of the home page (Start, the D-day, today’s lessons) and her whole lesson path below it.
+The top of the home page (Start, the D-day, today’s lessons), then the next few lessons on her path; the whole path opens with a tap.
 
 - Today’s lessons <sub>`kid.home.todayTitle`</sub>
 - Your lesson path <sub>`kid.home.pathTitle`</sub>
+- See the whole path <sub>`kid.home.pathAll`</sub>
+- Show fewer <sub>`kid.home.pathLess`</sub>
 - Finished ({n}) <sub>`kid.home.finished`</sub>
 - Up next <sub>`kid.home.upNext`</sub>
 - Lesson <sub>`kid.home.lessonTag`</sub>
@@ -815,3 +819,197 @@ The eight skill lessons, in full, each read aloud by the coach word for word, wi
 - In the video, watch how the performer uses her eyes and her face, and how she keeps going all the way through. <sub>`lesson.performing.6`</sub>
 - Try it: do one part for someone at home, with your eyes up and a big expression. <sub>`lesson.performing.tryIt`</sub>
 - Your own teachers come first. If they say something different, do it their way. <sub>`lesson.performing.teachersFirst`</sub>
+
+## 33. Moves (129)
+
+Version 1.9: sixteen skills for any song, in four groups. Each has a few short steps beside a video, something to try, and the line that puts her teachers first (not repeated here). She ticks the ones she has done.
+
+- Moves <sub>`kid.moves.title`</sub>
+- Skills you can use in any song. Warm up first, and stop if anything hurts. <sub>`kid.moves.intro`</sub>
+- I did it <sub>`kid.moves.didIt`</sub>
+- Done <sub>`kid.moves.done`</sub>
+- Take the tick off <sub>`kid.moves.untick`</sub>
+
+### Isolations
+
+- Isolations <sub>`moveGroup.isolations.title`</sub>
+- Move one part of you while the rest stays still. <sub>`moveGroup.isolations.about`</sub>
+
+### Head
+
+- Head <sub>`move.head.title`</sub>
+- Your head moves. Your shoulders stay still. <sub>`move.head.what`</sub>
+- Stand tall, with your knees over your toes. <sub>`move.head.1`</sub>
+- Look to one side, then the other. Go slowly and gently. <sub>`move.head.2`</sub>
+- Look down, then up. <sub>`move.head.3`</sub>
+- Now do it to a rhythm: one, two, one-two-three. <sub>`move.head.4`</sub>
+- Try it: put your hands on your shoulders. Can you feel them staying still? <sub>`move.head.tryIt`</sub>
+
+### Shoulders
+
+- Shoulders <sub>`move.shoulders.title`</sub>
+- Your shoulders move. Your ribs stay still. <sub>`move.shoulders.what`</sub>
+- Lift one shoulder up to your ear. Hold it there. <sub>`move.shoulders.1`</sub>
+- Let it go, and lift the other one. <sub>`move.shoulders.2`</sub>
+- Swap from side to side: one, two, one-two-three. <sub>`move.shoulders.3`</sub>
+- Look in a mirror. Only your shoulders should be moving. <sub>`move.shoulders.4`</sub>
+- Try it: do it for one whole 8-count, with a smile. <sub>`move.shoulders.tryIt`</sub>
+
+### Chest
+
+- Chest <sub>`move.chest.title`</sub>
+- Your ribs move. Your hips stay still. <sub>`move.chest.what`</sub>
+- Stand tall, with your tummy pulled in. <sub>`move.chest.1`</sub>
+- Put your hands on your hips, so you can feel them staying still. <sub>`move.chest.2`</sub>
+- Slide your ribs to one side, back to the middle, then to the other side. <sub>`move.chest.3`</sub>
+- Start small. It feels strange at first, and that’s normal. <sub>`move.chest.4`</sub>
+- Try it: one slide on each count, for an 8-count. <sub>`move.chest.tryIt`</sub>
+
+### Hips
+
+- Hips <sub>`move.hips.title`</sub>
+- Your hips move. Your chest stays tall and still. <sub>`move.hips.what`</sub>
+- Bend your knees, and keep them over your toes. <sub>`move.hips.1`</sub>
+- Move your hips to the front, the side, the back, then the other side. That’s a box. <sub>`move.hips.2`</sub>
+- Keep your knees bent the whole time. It’s much easier that way. <sub>`move.hips.3`</sub>
+- Smooth out the corners, and your box turns into a circle. <sub>`move.hips.4`</sub>
+- Try it: make four boxes one way, then four the other way. <sub>`move.hips.tryIt`</sub>
+
+### Robot and popping
+
+- Robot and popping <sub>`moveGroup.robot.title`</sub>
+- Freezes, tiny stops and quick squeezes. <sub>`moveGroup.robot.about`</sub>
+
+### Dime stops
+
+- Dime stops <sub>`move.dime-stops.title`</sub>
+- Move, then freeze all at once. That freeze is called a dime stop. <sub>`move.dime-stops.what`</sub>
+- Lift one arm. Freeze. <sub>`move.dime-stops.1`</sub>
+- Lift the other arm to match it. Freeze. <sub>`move.dime-stops.2`</sub>
+- Move your arms to a new corner, and freeze again. <sub>`move.dime-stops.3`</sub>
+- Take your time. Hold every freeze before you move on. <sub>`move.dime-stops.4`</sub>
+- Try it: brush your teeth like a robot. Freeze after every move. <sub>`move.dime-stops.tryIt`</sub>
+
+### The robot
+
+- The robot <sub>`move.robot.title`</sub>
+- Put your freezes together, and you’re a robot. <sub>`move.robot.what`</sub>
+- Stand with your feet under your shoulders. Lock your arms and legs. <sub>`move.robot.1`</sub>
+- Twist one wrist, as if you’re holding a teacup. Freeze. <sub>`move.robot.2`</sub>
+- Bring that arm up. Freeze. <sub>`move.robot.3`</sub>
+- Do the same with your other arm: wrist, arm, wrist, arm. <sub>`move.robot.4`</sub>
+- Only one thing moves at a time. Everything else stays still. <sub>`move.robot.5`</sub>
+- Try it: do one move on each count, for an 8-count. <sub>`move.robot.tryIt`</sub>
+
+### Ticking
+
+- Ticking <sub>`move.ticking.title`</sub>
+- Lots of tiny stops in a row, like the hand of a clock. <sub>`move.ticking.what`</sub>
+- Raise your hand, as if you’re in class. That’s the smooth way. <sub>`move.ticking.1`</sub>
+- Now do it like a clock: tick, tock, tick, tock. Stop on every one. <sub>`move.ticking.2`</sub>
+- Keep every tick the same size. <sub>`move.ticking.3`</sub>
+- Add your other hand near the end. <sub>`move.ticking.4`</sub>
+- Try it: make your hand go all the way up in eight ticks. <sub>`move.ticking.tryIt`</sub>
+
+### Popping your arms
+
+- Popping your arms <sub>`move.popping.title`</sub>
+- A quick squeeze of your muscles, right on the beat. <sub>`move.popping.what`</sub>
+- Hold your arms out in front of you. <sub>`move.popping.1`</sub>
+- Squeeze your arm muscles for eight counts. Then let go. <sub>`move.popping.2`</sub>
+- Squeeze for four counts, then for two. Let go each time. <sub>`move.popping.3`</sub>
+- Now one quick squeeze on each beat. That’s a pop. <sub>`move.popping.4`</sub>
+- Letting go matters as much as the squeeze. <sub>`move.popping.5`</sub>
+- Try it: say it as you do it: pop, relax, pop, relax. <sub>`move.popping.tryIt`</sub>
+
+### Waves and shapes
+
+- Waves and shapes <sub>`moveGroup.waves.title`</sub>
+- Smooth ripples and sharp corners. <sub>`moveGroup.waves.about`</sub>
+
+### Arm wave
+
+- Arm wave <sub>`move.arm-wave.title`</sub>
+- A ripple that rolls from one hand to the other. <sub>`move.arm-wave.what`</sub>
+- Stretch your arms out to the sides. <sub>`move.arm-wave.1`</sub>
+- Go one joint at a time: fingers, elbow, shoulder, then your chest. <sub>`move.arm-wave.2`</sub>
+- Carry on down the other side: shoulder, elbow, fingers. <sub>`move.arm-wave.3`</sub>
+- Then send it back the other way. <sub>`move.arm-wave.4`</sub>
+- When you know the parts, let them roll into each other. <sub>`move.arm-wave.5`</sub>
+- Try it: make it last a whole 8-count, as slowly as you can. <sub>`move.arm-wave.tryIt`</sub>
+
+### Body wave
+
+- Body wave <sub>`move.body-wave.title`</sub>
+- A ripple that rolls down your whole body, and back up. <sub>`move.body-wave.what`</sub>
+- Stand side on to a mirror, with your feet apart and flat on the floor. <sub>`move.body-wave.1`</sub>
+- Lift your chin. Then lift your chest. <sub>`move.body-wave.2`</sub>
+- Push your tummy forward. Then sit your hips back. <sub>`move.body-wave.3`</sub>
+- Come back up the same way: hips, tummy, chest, head. <sub>`move.body-wave.4`</sub>
+- Try it: two counts for each part. Then one count each. <sub>`move.body-wave.tryIt`</sub>
+
+### Chest pop
+
+- Chest pop <sub>`move.chest-pop.title`</sub>
+- Your chest jumps up and forward, then drops back. <sub>`move.chest-pop.what`</sub>
+- Bend your knees a little. Keep your shoulders down and still. <sub>`move.chest-pop.1`</sub>
+- Pull down the muscles in your back. Your chest lifts by itself. <sub>`move.chest-pop.2`</sub>
+- Let it drop back. <sub>`move.chest-pop.3`</sub>
+- Do it slowly. Then turn side on to a mirror and watch it. <sub>`move.chest-pop.4`</sub>
+- Try it: one pop on every second count. Then one on every count. <sub>`move.chest-pop.tryIt`</sub>
+
+### Tutting
+
+- Tutting <sub>`move.tutting.title`</sub>
+- Straight lines and square corners, made with your arms and hands. <sub>`move.tutting.what`</sub>
+- Stretch your wrists first. <sub>`move.tutting.1`</sub>
+- Make a box with your arms. Every corner is square. <sub>`move.tutting.2`</sub>
+- Flip your box over, and to the side. <sub>`move.tutting.3`</sub>
+- Bend your wrists so your hands are flat, and make a new shape. <sub>`move.tutting.4`</sub>
+- Try it: make four shapes, one on each count. Then do them again. <sub>`move.tutting.tryIt`</sub>
+
+### Grooves and steps
+
+- Grooves and steps <sub>`moveGroup.steps.title`</sub>
+- Find the beat, then move your feet to it. <sub>`moveGroup.steps.about`</sub>
+
+### Bounce and rock
+
+- Bounce and rock <sub>`move.bounce-and-rock.title`</sub>
+- The groove under nearly every hip hop dance. <sub>`move.bounce-and-rock.what`</sub>
+- Bounce: bend your knees, and go down on every beat. <sub>`move.bounce-and-rock.1`</sub>
+- Now bounce up on every beat instead. <sub>`move.bounce-and-rock.2`</sub>
+- Rock: lean your chest back, then forward, on the beat. <sub>`move.bounce-and-rock.3`</sub>
+- Stay loose, and don’t think about it too much. <sub>`move.bounce-and-rock.4`</sub>
+- Try it: put on any song and bounce for one whole minute. <sub>`move.bounce-and-rock.tryIt`</sub>
+
+### Running man
+
+- Running man <sub>`move.running-man.title`</sub>
+- It looks like running, but you stay on one spot. <sub>`move.running-man.what`</sub>
+- Hop on one foot, and lift your other knee. <sub>`move.running-man.1`</sub>
+- Drop that foot down in front. Slide your back foot away at the same time. <sub>`move.running-man.2`</sub>
+- Hop your feet back together, and lift the other knee. <sub>`move.running-man.3`</sub>
+- Keep swapping. When your feet know it, add your arms, like walking. <sub>`move.running-man.4`</sub>
+- Try it: say it out loud: up, drop, up, drop. <sub>`move.running-man.tryIt`</sub>
+
+### Heel toe
+
+- Heel toe <sub>`move.heel-toe.title`</sub>
+- One foot on its heel, one on its toes, and swap. <sub>`move.heel-toe.what`</sub>
+- Put your front foot on its heel, and your back foot on its toes. <sub>`move.heel-toe.1`</sub>
+- Turn your body to the other side. <sub>`move.heel-toe.2`</sub>
+- Jump, and swap your feet: the heel goes to the toes, the toes go to the heel. <sub>`move.heel-toe.3`</sub>
+- Turn, jump, turn, jump. Bend your knees to make it easier. <sub>`move.heel-toe.4`</sub>
+- Try it: four slow ones. Then four a bit faster. <sub>`move.heel-toe.tryIt`</sub>
+
+### Moonwalk
+
+- Moonwalk <sub>`move.moonwalk.title`</sub>
+- You look like you’re walking forward, but you slide back. <sub>`move.moonwalk.what`</sub>
+- Find a clear, smooth floor. Stand side on to a mirror. <sub>`move.moonwalk.1`</sub>
+- Go up on the toes of one foot. Keep the other foot flat. <sub>`move.moonwalk.2`</sub>
+- Push down on your toes, and slide the flat foot straight back. <sub>`move.moonwalk.3`</sub>
+- Swap: heel down on one side, heel up on the other. Do both at once. <sub>`move.moonwalk.4`</sub>
+- Slide the flat foot again, and keep going. <sub>`move.moonwalk.5`</sub>
+- Try it: slide, stop, swap, stop. Take out the stops when you’re ready. <sub>`move.moonwalk.tryIt`</sub>
