@@ -7,18 +7,26 @@
 
 ## Status
 
-- **Version 1.9.0 built, NOT pushed or live (2026-12-22)**, on the local branch `simpler-setup` (from
-  81f5493): a recording fix, setup that starts from a song's name, a tidier home for her, and Moves
-  (see "Version 1.9" below). Every push to `main` redeploys the live site, so it waits for the owner.
-  Live is still 1.8.0, build 81f5493 (2026-12-19).
+- **Version 1.9.0 is live (2026-12-22), build 0c8b135**, merged as pull request 4 with the owner's OK:
+  a recording fix, setup that starts from a song's name, a tidier home for her, and Moves (see
+  "Version 1.9" below). The deploy (run 51098174324) passed. Checked in WebKit against the live site at
+  iPad portrait and landscape (a scratch script, not kept): the version line; a 1.8 save carries over
+  unchanged; her home fits one screen; sixteen moves, a move's video plays, its tick is kept; New song
+  opens; the service worker holds one cache of 235 files; no console errors.
+- GitHub's iPad checks on 1.9.0 (run 51097914709): 270/270 (recording specs 38, the rest 232). Pull
+  request 4 was merged about a minute after they started, before any result: wait for them next time.
+  The first try at the 232 was cancelled at the job's 45-minute limit, because installing WebKit's
+  packages took 34 minutes; the rerun passed in full. `guide.spec.ts` "recording and Showtime start at
+  Off", which failed in the last 1.8 run, passes.
 - 1.9.0 final checks: typecheck clean; unit 516/516 in 53 files; voice check (226 clips); privacy scan
   clean apart from the three known noreply matches in GitHub's merge commits; Playwright WebKit 268/270
   (135 tests × iPad portrait and landscape, three shards side by side). The two others, `guide.spec.ts`
   (switching the voice, a sound level read too low) and `youtube.spec.ts` (marking a local video), both
   portrait, passed 12 of 12 on their own; the code they cover is unchanged since 1.8.
-- **The plan's minutes fixed, NOT pushed or live (2026-12-22)**, on the local branch `plan-minutes` (from
-  `simpler-setup`, 645b5e5): the rounding quirk the owner left until after the showcase (see "The plan's
-  minutes" below). The version number is still 1.9.0. It waits for the owner's OK, like 1.9.
+- **Version 1.9.1 (2026-12-22): the plan's minutes**, the rounding quirk the owner left until after the
+  showcase, and the 31 and 32-minute days (see "The plan's minutes" below). The owner OK'd the release
+  once every check had passed; it goes live when its pull request (branch `plan-minutes-release`) is
+  merged. The grown-ups' page shows the version and build that are live.
 - **Version 1.5.0 done and live (2026-12-05), build aafe651** (see "Version 1.5" below): Show day,
   the day before and the day after (save version 6). The deploy workflow (run 47485269207) passed:
   unit "Test Files 46 passed (46)", "Tests 442 passed (442)"; "Voice check: all 226 lines have clips".
@@ -133,7 +141,7 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## The plan's minutes (built, not pushed)
+## The plan's minutes (version 1.9.1)
 
 Two faults from 1.5's review (Version 1.5, part 2), left until after the showcase, and a third the new
 checks found (the owner, 2026-12-22: fix it too). Checks first:
@@ -171,7 +179,7 @@ old code. No existing check changed.
   light day has one, and the 2-minute warm-up and cool-down match the 10-minute day before the show
   (D46), which is unchanged.
 
-## Version 1.9 (built, not pushed)
+## Version 1.9 (live 2026-12-22)
 
 The owner (2026-12-22): setting up is confusing; make it sequential and automatic (type a song, it
 becomes a project, its videos fill in); her pages cleaner; and a section for general skills. Checks
