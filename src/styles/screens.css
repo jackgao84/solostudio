@@ -942,6 +942,25 @@ h2.wizard-step__head {
   margin: 6px 0;
 }
 
+/* Searching for one video: each result with its own Watch and Use. */
+.found-video {
+  padding: 12px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.found-video h3,
+.found-video p {
+  margin: 0;
+}
+
+.found-video .row {
+  margin-top: 10px;
+}
+
+.found-video .player-area {
+  margin-top: 12px;
+}
+
 /* The videos filled in for a new song: one line each, the others found behind Change. */
 .find-results {
   border-top: 1px solid rgba(255, 255, 255, 0.12);

@@ -62,7 +62,7 @@ test('find a tutorial for the song she is on: the key once, watch it here, then 
 
   const before = (await readSave(page)).refs.length
   await tap(found(3).getByRole('button', { name: 'Add to her videos: Found 3' }))
-  await expect(card.getByRole('status').filter({ hasText: 'Added' })).toBeVisible()
+  await expect(card.locator('.saved-note')).toHaveText('Added: Found 3. It is in the practice room now.')
   await expect.poll(async () => (await ytPlayers(page)).length).toBe(0)
   const now = await readSave(page)
   expect(now.refs).toHaveLength(before + 1)
@@ -73,7 +73,8 @@ test('find a tutorial for the song she is on: the key once, watch it here, then 
 test('swap one of her videos for another found the same way', async ({ page }) => {
   const asked = await answers(page)
   await openGrown(page, '/grownups/refs', true)
-  const row = page.locator('.ref-row[data-ref-id="ref-tutorialFull"], .ref-row').filter({ has: page.locator('h2', { hasText: 'Tutorial (full)' }) }).first()
+  const refId = (await readSave(page)).refs.find((r) => r.role === 'tutorialFull')!.id
+  const row = page.locator(`.ref-row[data-ref-id="${refId}"]`)
   await tap(row.getByRole('button', { name: /^Find another/ }))
   // It searches by itself, for this kind of video.
   await expect(row.locator('.found-video')).toHaveCount(FOUND)

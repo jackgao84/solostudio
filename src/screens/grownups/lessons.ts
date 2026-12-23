@@ -9,9 +9,11 @@ import { MOVES } from '../../content/moves'
 import { parseYouTubeId } from '../../media/youtube-util'
 import { movesOf } from '../../model/moves'
 import type { LessonVideo, SaveData } from '../../storage/schema'
+import { lessonWords, moveWords } from '../../model/find-videos'
 import { button, toggle } from '../../ui/components'
 import { h } from '../../ui/dom'
 import { field, grownScreen, savedNote } from './common'
+import { findAnother } from './video-search'
 
 /** "1:05", "65" or "65.5" → seconds; null if it isn't a time. */
 export function parseStart(v: string): number | null {
@@ -25,7 +27,7 @@ export function parseStart(v: string): number | null {
 const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`
 
 /** One video she is taught from: swap it for another YouTube link, or go back to the app's own. */
-function videoRow(title: string, own: LessonVideo, data: Record<string, string>, swap: () => LessonVideo | undefined, set: (d: SaveData, v: LessonVideo | null) => void): HTMLElement {
+function videoRow(title: string, words: string, own: LessonVideo, data: Record<string, string>, searches: (() => void)[], swap: () => LessonVideo | undefined, set: (d: SaveData, v: LessonVideo | null) => void): HTMLElement {
   const current = swap() ?? own
   const link = h('input', { name: 'lessonVideo', type: 'text', value: current.youtubeId, autocomplete: 'off', 'aria-label': `${title}: video` })
   const start = h('input', { name: 'lessonStart', type: 'text', inputmode: 'numeric', value: mmss(current.start), autocomplete: 'off', 'aria-label': `${title}: start at` })
@@ -38,6 +40,15 @@ function videoRow(title: string, own: LessonVideo, data: Record<string, string>,
     status.replaceChildren(savedNote('Back to the default video.'))
   }, { variant: 'quiet' })
   reset.hidden = !swap()
+  // Search YouTube for another (1.11): it plays from its start until a time is set.
+  const find = findAnother(title, () => words, (c) => {
+    update((d) => set(d, c.youtubeId === own.youtubeId ? null : { youtubeId: c.youtubeId, start: 0 }))
+    link.value = c.youtubeId
+    start.value = mmss((swap() ?? own).start)
+    reset.hidden = !swap()
+    status.replaceChildren(savedNote('Saved.'))
+  })
+  searches.push(find.destroy)
   return h(
     'section',
     { class: 'card stack lesson-admin', ...data },
@@ -56,21 +67,24 @@ function videoRow(title: string, own: LessonVideo, data: Record<string, string>,
         reset.hidden = !swap()
         status.replaceChildren(savedNote('Saved.'))
       }),
+      find.button,
       reset,
     ),
+    find.el,
   )
 }
 
 export const lessonsAdmin: Screen = (root) => {
+  const searches: (() => void)[] = []
   const lessonRows = LESSONS.map((l) =>
-    videoRow(l.title, l.video, { 'data-lesson': l.id }, () => save().lessons.videos[l.id], (d, v) => {
+    videoRow(l.title, lessonWords(l), l.video, { 'data-lesson': l.id }, searches, () => save().lessons.videos[l.id], (d, v) => {
       if (v) d.lessons.videos[l.id] = v
       else delete d.lessons.videos[l.id]
     }),
   )
   // Her moves (version 1.9): the same card for each, folded away.
   const moveRows = MOVES.map((m) =>
-    videoRow(m.title, m.video, { 'data-move': m.id }, () => save().lessons.moves?.videos[m.id], (d, v) => {
+    videoRow(m.title, moveWords(m), m.video, { 'data-move': m.id }, searches, () => save().lessons.moves?.videos[m.id], (d, v) => {
       if (v) movesOf(d).videos[m.id] = v
       else delete movesOf(d).videos[m.id]
     }),
@@ -91,8 +105,11 @@ export const lessonsAdmin: Screen = (root) => {
         }),
       ),
     ),
-    h('p', { class: 'note' }, 'Each lesson’s video. Paste a different YouTube link to swap it.'),
+    h('p', { class: 'note' }, 'Each lesson’s video. Tap Find another to search YouTube, or paste a link, to swap it.'),
     ...lessonRows,
     h('details', { class: 'more' }, h('summary', null, 'Moves: change a video'), h('div', { class: 'stack' }, ...moveRows)),
   )
+  return () => {
+    for (const stop of searches) stop()
+  }
 }
