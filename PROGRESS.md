@@ -185,21 +185,33 @@ is the second, and needs a trial on the iPad first.
   index, takes out the AAC sound and decodes that. The picture is never read, so a long video is fine.
 - **Where it is in the song** (`src/model/sound-match.ts`): how much louder each of 20 bands gets, 50 times
   a second, slid along her track, with the beat every bar shares flattened so that what differs decides.
-  Also at 75% and 50%. Measured on made-up music with echo, noise and a voice on top: of 40 clips of 6 to
-  80 seconds none was wrong while sure (13 were not sure, most of them 6 or 10 seconds long); 12 of 12
-  seven-second clips right with the section known; 8 of 8 slowed ones right. Two clips of another made-up
-  song with the same tempo, chords and drums fooled it. Not yet tried on a real song in a real room.
+  Also at 75% and 50%. Measured again after the review (2026-12-24) on nine made-up songs with echo, noise
+  and a voice on top: of 567 clips of 6 seconds to 45 none was wrong while sure. It is sure from about 12
+  seconds of music (20 seconds or more: 143 of 144 clips; 10 seconds: about a third; shorter: never,
+  unless the section is known, then 21 of 27 seven-second clips). Another song at another speed never
+  fooled it (0 of 162); one made by the same recipe with the very same tempo did (29 of 54), which real
+  songs should not be like. Not yet tried on a real song in a real room.
 - **In time** (`src/model/in-time.ts`, `src/media/pair-player.ts`): each video has a line (the song's time at
-  its own 0, and its speed); two lines make a pair. The demo leads and hers follows: it hurries or eases by
-  up to 20%, jumps when more than 0.45 s off, and waits through an advert or a slow connection.
+  its own 0, and its speed); two lines make a pair. The demo leads and hers follows with rare small jumps:
+  measured in WebKit, each change of speed costs a playing video about 0.15 s and a small jump almost
+  nothing, so it is never hurried or eased. It waits through an advert or a slow connection.
 - **My clips** adds a video from Photos and says which part it is; it asks only when it can't tell. **Watch
   in time** (`/compare/:clip`) puts the two side by side with the usual speed and loop buttons.
-- **Videos:** adding a demo marks her sections on it when her track can be heard in it. Marks a grown-up made
-  are never changed.
+- **Videos:** adding a demo marks her sections on it when her track can be heard in it, or as soon as the
+  sections have their times, and those marks follow the sections (`src/model/demo-marks.ts`, run by every
+  `update`). A demo added before her track is listened to when Videos is next opened. Marks a grown-up made
+  are never changed, and once a grown-up marks a video, all its marks are theirs.
 - **A clip filmed in the app** knows its place from the clock while music and recording run together
-  (`startLine`), and Play both uses it.
-- **Kept:** a video's line is an optional field on it in the save (still version 7), or beside the clip in
-  IndexedDB. Swapping a YouTube video or changing her track lets go of it.
+  (`songClock`), and Play both uses it.
+- **Kept:** a video's line (`lined`) and which marks the app made (`heard`) are optional fields on it in the
+  save (still version 7); a clip's line, matches and song are beside it in IndexedDB. Swapping a YouTube video or changing her track lets go of it.
+- **An independent review (2026-12-24)** by four readers, each finding then checked by another, led to these
+  fixes, all with checks: a clip that starts long before the music was placed wrongly and called sure; a
+  demo's last section made it look slow; hers is silent while both play, as an iPad plays one video with
+  sound at a time; replay near the end of her clip started it over; a video that won't load says so after
+  20 seconds, with Try again; a dance YouTube can't play leaves her own video to watch; the screen starts
+  with the demo that has her part in it, and says when one doesn't; a video she picked is kept when she
+  leaves the page meanwhile; one from Photos is no longer shown like a mirror in My clips.
 - **New checks:** `in-time` and `pair-player` (unit), `in-time` (e2e), and two small iPhone-style videos of
   made-up music in `tests/fixtures` (`make-video.swift` made them). No existing check changed.
 
