@@ -25,13 +25,15 @@ open it; it locks again as soon as you leave).
 
 - **A new song** (version 1.9): tap **New song** and type the song and its singer. The app finds its
   videos on YouTube and fills them in, one of each kind, and finds the words with their times on
-  lrclib.net, a free lyrics site, already split into sections. Look down the list, tap **Change** beside
-  any you'd rather swap, and tap **Read them through** for the words. Then **Next: line up the words**:
-  play the music and tap once, right as the first words would start. The first time, it asks for your
+  lrclib.net, a free lyrics site, already split into sections. What is left is on that same page: play the
+  music and tap once, right as the first words would start, then set the show date. Tap **Hear the
+  Chorus** to check. The videos are folded away under **See or change them**. The first time, it asks for your
   free YouTube key (see "Your own YouTube key" below); **Start it without videos** skips that.
   - **The music** is the karaoke video it found. It needs the internet and may show an advert first. For
     the show, or to practise offline, load a file under **Her track**; one more tap lines it up.
-  - **Check the words.** Anyone can add to the lyrics site, so mistakes happen. Korean lines are
+    The app picks a karaoke video as long as the song. If none is, it says so before you tap: change
+    it, or listen right through, because the words may drift.
+  - **Check the words** with **Read them through**. Anyone can add to the lyrics site, so mistakes happen. Korean lines are
     written the way they sound: check them with someone who speaks it. The section names are worked out
     from which lines repeat, so rename any that are wrong under **Sections and lines**.
   - **If no words are found**, setup asks for the music and the words as before.

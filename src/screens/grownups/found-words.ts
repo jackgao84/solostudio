@@ -34,7 +34,7 @@ function readThrough(): HTMLElement {
 }
 
 /** One row: what was found, with the other versions behind Change. */
-export function foundWordsRow({ versions, error }: FoundWords, onChange: () => void): HTMLElement {
+export function foundWordsRow({ versions, error }: FoundWords, onChange: (used: WordsVersion | null) => void): HTMLElement {
   const row = h('section', { class: 'found-words' })
   let used: WordsVersion | null = versions[0] ?? null
   let changing = false
@@ -65,7 +65,7 @@ export function foundWordsRow({ versions, error }: FoundWords, onChange: () => v
         chip.addEventListener('click', () => {
           used = v
           useWords(v)
-          onChange()
+          onChange(v)
           draw()
         })
         return chip

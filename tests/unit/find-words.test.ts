@@ -4,7 +4,7 @@
  * words up with that music. Placeholders only: no real words are ever in the repo.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { WAIT_MS, bestWords, findWords, parseWords, sectionsFromWords, wordsUrl } from '../../src/model/find-words'
+import { WAIT_MS, bestWords, findWords, parseWords, sectionsFromWords, songNameFrom, wordsUrl } from '../../src/model/find-words'
 import { currentProject, setSongVideos, startSong } from '../../src/model/song-setup'
 import { fillWords, hasMusic, lineUp, needsLineUp, setupUsable, stepsDone, useKaraoke } from '../../src/model/setup'
 import { normalize as normalizeSave } from '../../src/storage/normalize'
@@ -182,5 +182,29 @@ describe('the song set up by itself', () => {
     const plain = normalizeSave(JSON.parse(JSON.stringify(defaultSave())))
     expect(plain.track).not.toHaveProperty('playAlong')
     expect(plain.wizard).not.toHaveProperty('lineUp')
+  })
+})
+
+describe('what the song is called (1.12)', () => {
+  const v = (title: string, singer = 'Test Singer') => ({ title, singer })
+  it('the lyrics site’s name for it, when that is what was typed without the singer', () => {
+    expect(songNameFrom('test song test singer', [v('Test Song')])).toBe('Test Song')
+    expect(songNameFrom('Test Song', [v('Test Song')])).toBe('Test Song')
+    expect(songNameFrom('test song test singer', [v('Test-Song')])).toBe('Test-Song')
+  })
+
+  it('without the singer, when the site puts them in the title too', () => {
+    for (const title of ['Test Singer - Test Song', 'Test Singer-Test Song', 'test singer – Test Song', 'Test Song - Test Singer', 'Test Song | Test Singer']) {
+      expect(songNameFrom('test song test singer', [v(title)]), title).toBe('Test Song')
+    }
+    // The best words can have an untidy title: the same singer's next one will do.
+    expect(songNameFrom('test song test singer', [v('test song test singer'), v('Test Song')])).toBe('Test Song')
+  })
+
+  it('what was typed, when the site’s name says anything else', () => {
+    for (const other of ['Another Song', 'Test Song (Live)', 'Test Singer', 'Someone Else - Test Song', '']) expect(songNameFrom('Test Song Test Singer', [v(other)]), other).toBe('Test Song Test Singer')
+    // Another singer's song could be named with only some of the words.
+    expect(songNameFrom('Test Song Test Singer', [v('Another Song'), v('Test', 'Someone Else')])).toBe('Test Song Test Singer')
+    expect(songNameFrom('Test Song', [])).toBe('Test Song')
   })
 })

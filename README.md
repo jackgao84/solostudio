@@ -87,7 +87,8 @@ headset mic while dancing, at a showcase and again at a talent show.
 - **A song that sets itself up** (1.11): type the song and its singer, and its words come too, with
   their times, from lrclib.net (a free lyrics site), split into named sections; the karaoke video found
   is her music until a file is loaded. One tap as the first words start lines everything up. Korean
-  lines are written the way they sound. **Find a video** and **Find another** search YouTube for one
+  lines are written the way they sound. The karaoke video picked is the one as long as the song, and
+  everything left to do is on one page: the tap, then the show date (1.12). **Find a video** and **Find another** search YouTube for one
   video at a time: for a song she has, a lesson or a move.
 - **A routine type per child** (1.6): Rap and dance (as before), or Dance only, which leaves out the
   rap and rap-and-dance ladders, the drills, the voice lessons and the word quizzes, and plans dance,

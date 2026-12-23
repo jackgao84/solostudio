@@ -8,7 +8,7 @@
  * Version 1.11: a song can come with its music (the karaoke video), its words and their times; what is
  * left is then one tap to line them up (`lineUp`), which never holds up her practice either.
  */
-import type { SaveData, Song } from '../storage/schema'
+import { DEFAULT_HOLIDAY_MINUTES, DEFAULT_SCHOOL_MINUTES, type PlanSettings, type SaveData, type Song } from '../storage/schema'
 import { packFromPicks, SEARCHES, type Picks } from './find-videos'
 import { packRefs } from './song-pack'
 import { followKaraoke, hasMusic, needsLineUp } from './setup'
@@ -32,6 +32,20 @@ export interface Project {
 /** A show still to come (today counts). A show that has been is not the date to plan for. */
 export function showAhead(d: Pick<SaveData, 'show'>, today: string): boolean {
   return !!d.show && d.show.date >= today
+}
+
+/** The show to plan for. What isn't given stays as it was, or starts at the usual minutes a day. */
+export function setShow(d: Pick<SaveData, 'show' | 'plan'>, show: { name: string; date: string }, today: string, plan: Partial<PlanSettings> = {}): void {
+  d.show = { name: show.name.trim() || 'the show', date: show.date }
+  d.plan = {
+    holidayStart: d.plan?.holidayStart ?? null,
+    holidayEnd: d.plan?.holidayEnd ?? null,
+    schoolMinutes: d.plan?.schoolMinutes ?? DEFAULT_SCHOOL_MINUTES,
+    holidayMinutes: d.plan?.holidayMinutes ?? DEFAULT_HOLIDAY_MINUTES,
+    lightWeekday: d.plan?.lightWeekday ?? 6,
+    ...plan,
+    startDate: d.plan?.startDate && d.plan.startDate <= today ? d.plan.startDate : today,
+  }
 }
 
 function stepsOf(s: Pick<Song, 'track' | 'refs' | 'sections' | 'wizard'>, dated: boolean): ProjectStep[] {

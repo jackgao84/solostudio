@@ -7,8 +7,15 @@
 
 ## Status
 
-- **Version 1.11.0 is built on branch `easy-setup`, not live:** a new song sets itself up, and searching
-  for one video (see "Version 1.11" below). It waits for the owner's OK.
+- **Version 1.12.0 is built on branch `one-page-setup`, not live:** song setup on one page, with a
+  karaoke video that fits (see "Version 1.12" below). It waits for the owner's OK.
+- **Version 1.11.0 is live (2026-12-23), build 19cea08**, pull request 7 with the owner's OK: a new song
+  sets itself up, and searching for one video (see "Version 1.11" below). Merged after GitHub's iPad
+  checks (run 51360057482) passed 304/304; the WebKit download stalled once and the job was rerun. The
+  live site was checked in WebKit at iPad size, both ways up: the version line; an older save unchanged;
+  one cache of 370 files (361 clips); a new song with real words from lrclib.net (YouTube's search
+  answered by a stand-in, as no key may be typed here), its karaoke video's player ready. The only
+  console message is YouTube's own "Unable to post message", while its player loads.
 - **Version 1.10.0 is live (2026-12-23), build c877886**, pull request 6 with the owner's OK: the coach
   reads the moves aloud, and stops the moment a video is started (see "Version 1.10" below). Merged
   after GitHub's iPad checks (run 51136222298) passed 278/278 and the same 278 had passed on this Mac.
@@ -153,7 +160,39 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.11 (on branch `easy-setup`, not live)
+## Version 1.12 (on branch `one-page-setup`, not live)
+
+The owner (2026-12-23): make everything simpler and more automated. Song setup first; her side next.
+
+- **A karaoke video that fits:** 1.11 picked by title only, so the words could start right and drift.
+  `bestKaraoke` in `src/model/find-videos.ts` looks at ten karaoke videos instead of three (the same one
+  search), asks YouTube how long each is (`addLengths`, one more request, a hundredth of a search) and
+  puts first the one as long as the song the words came from. Measured on YouTube for five well-known
+  songs: the same recording is within about 8 seconds, the big karaoke channels add 20 to 27 seconds of
+  title cards (still the same cut), and piano, live and other-language versions say so in their titles.
+  If none fits, the page says by how much, before the tap.
+- **One page:** when words were found, New song holds what is left: the tap (`line-up.ts`, shared with
+  setup), a section or two to hear, the show date (`setShow`), the words, and the videos folded away
+  unless one needs a look. With no words found it leads on to setup as before.
+- **The song's name** is the lyrics site's own when that is just what was typed without the singer. The
+  site often titles a song "Singer - Song", so the singer comes off first. Ten well-known songs looked
+  up for real (2026-12-23) all got the right name.
+- **Existing checks changed, with the owner's OK (2026-12-23):** `e2e/helpers.ts` (the off-site watcher
+  also allows YouTube's `/videos`); `auto-setup.spec.ts`, two checks (the tap is on the New song page, and
+  the folded list is opened first; nothing dropped); `youtube.spec.ts` marking a local video (waits for
+  the video's own clock, not two seconds of real time).
+- **Every iPad check on this Mac (2026-12-23): 310 of 312.** The two that failed are older checks whose
+  timing is tight, and nothing here touches what they test. `karaoke.spec.ts` "an unmarked karaoke
+  video…" compares the whole practice log twice, and the log adds 5 seconds every 5 seconds: it fails on
+  the live code too (4 of 10, against 2 of 10 here). `filming.spec.ts` "before recording a section…"
+  looks for the countdown's 5, which is up for a second: 0 of 10 on both when repeated. Neither is
+  changed; both need the owner's OK.
+- **New checks:** `one-page-setup` (e2e), `karaoke-fit` (unit), and more in `find-words` and `song-setup`.
+
+- D56. The one tap stays: YouTube's player gives an app no sound, so it can't hear where the words start. A
+  loaded file could be listened to; not tried.
+
+## Version 1.11 (live 2026-12-23)
 
 The owner (2026-12-23): can setup be automatic, with the karaoke video, the words and the sections found
 for each song; and yes to searching for videos. Checks first for each part. Save version stays 7.

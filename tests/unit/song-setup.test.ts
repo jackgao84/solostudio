@@ -5,10 +5,10 @@
  */
 import { describe, expect, it } from 'vitest'
 import { autoPicks, SEARCHES, titleSays, type Candidate } from '../../src/model/find-videos'
-import { PROJECT_STEPS, projects, setSongVideos, startSong } from '../../src/model/song-setup'
+import { PROJECT_STEPS, projects, setShow, setSongVideos, startSong } from '../../src/model/song-setup'
 import { applySongText, parseSongText } from '../../src/model/setup'
 import { addSong, pickSong } from '../../src/model/songs'
-import { defaultSave, emptyTrack, type SaveData } from '../../src/storage/schema'
+import { DEFAULT_HOLIDAY_MINUTES, DEFAULT_SCHOOL_MINUTES, defaultSave, emptyTrack, type SaveData } from '../../src/storage/schema'
 import { lyricLine } from '../fixtures/placeholders'
 
 const TODAY = '2031-03-03'
@@ -127,5 +127,18 @@ describe('how far each song has got', () => {
     const [first, second] = projects(d, TODAY)
     expect(first).toMatchObject({ id: 'song-1', name: 'First song', current: false, ready: true })
     expect(second).toMatchObject({ id: 'song-2', current: true, ready: false, next: 'track' })
+  })
+})
+
+describe('the show date, set from any page (1.12)', () => {
+  it('starts a plan at the usual minutes, and changes only what it is given', () => {
+    const d = defaultSave()
+    setShow(d, { name: '  ', date: '2030-02-01' }, '2030-01-10')
+    expect(d.show).toEqual({ name: 'the show', date: '2030-02-01' })
+    expect(d.plan).toEqual({ startDate: '2030-01-10', holidayStart: null, holidayEnd: null, schoolMinutes: DEFAULT_SCHOOL_MINUTES, holidayMinutes: DEFAULT_HOLIDAY_MINUTES, lightWeekday: 6 })
+    setShow(d, { name: 'Talent show', date: '2030-02-08' }, '2030-01-15', { schoolMinutes: 30 })
+    expect(d.show).toEqual({ name: 'Talent show', date: '2030-02-08' })
+    // The plan has begun: it keeps its first day.
+    expect(d.plan).toMatchObject({ startDate: '2030-01-10', schoolMinutes: 30, holidayMinutes: DEFAULT_HOLIDAY_MINUTES })
   })
 })
