@@ -942,6 +942,68 @@ h2.wizard-step__head {
   margin: 6px 0;
 }
 
+/* The words found for a song, and the one tap that lines them up. */
+.found-words {
+  padding: 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.found-words > h3,
+.found-words > p,
+.found-words h4,
+.found-words__section p {
+  margin: 0;
+}
+
+.found-words .find-choices {
+  flex-direction: column;
+  align-items: stretch;
+  margin: 12px 0;
+}
+
+.found-words .find-choice {
+  text-align: left;
+  border-radius: 14px;
+}
+
+.found-words__section {
+  margin: 12px 0;
+}
+
+.found-words__section h4 {
+  color: var(--gold);
+}
+
+/* Small enough that the video and the button to tap are on screen together. */
+.line-up .player-area {
+  max-width: 520px;
+}
+
+.line-up__first {
+  font-size: 1.35em;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+/* Searching for one video: each result with its own Watch and Use. */
+.found-video {
+  padding: 12px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.found-video h3,
+.found-video p {
+  margin: 0;
+}
+
+.found-video .row {
+  margin-top: 10px;
+}
+
+.found-video .player-area {
+  margin-top: 12px;
+}
+
 /* The videos filled in for a new song: one line each, the others found behind Change. */
 .find-results {
   border-top: 1px solid rgba(255, 255, 255, 0.12);

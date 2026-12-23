@@ -7,12 +7,16 @@
  * practice room shows every video by its name), and removes one they added or either karaoke video.
  * "Tap section starts" taps where each section starts on any video in one pass, as the wizard does
  * for the mirrored follow-along; a karaoke rung then plays its video from the section.
+ *
+ * Version 1.11: find a video by searching YouTube here, to add it or to swap one she has.
  */
 import { go, save, sectionsInOrder, update } from '../../app/ctx'
 import type { Screen } from '../../app/router'
 import { parseYouTubeId, watchUrl } from '../../media/youtube-util'
+import { videoWords } from '../../model/find-videos'
 import { addYouTubeVideo, canRemove, removeVideo, renameVideo, swapVideo } from '../../model/refs'
 import { videoName } from '../../model/room'
+import { followKaraoke } from '../../model/setup'
 import { media, newMediaId } from '../../storage/media'
 import { VIDEO_NAME_MAX, type Marks, type Reference } from '../../storage/schema'
 import { button, confirmButton, filePick, toggle } from '../../ui/components'
@@ -20,13 +24,18 @@ import { h } from '../../ui/dom'
 import { referencePlayer } from '../../ui/video'
 import { field, grownScreen, savedNote } from './common'
 import { tapper } from './tapper'
+import { findAnother, videoSearch } from './video-search'
 
 const nameOf = (r: Reference) => videoName({ role: r.role, ref: r })
+const newRefId = () => `ref-added-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+const SWAPPED = 'Saved. Its marks were cleared: tap the section starts on it again.'
 
 export const refsScreen: Screen = (root) => {
   const list = h('div', { class: 'stack' })
   const localLabel = h('input', { name: 'localLabel', type: 'text', placeholder: 'For example: Teacher demo', autocomplete: 'off', maxlength: VIDEO_NAME_MAX })
   const addStatus = h('div', { class: 'form-status' })
+  /** The searches open on this screen, closed when it redraws or she leaves. */
+  let searches: (() => void)[] = []
 
   const row = (r: Reference): HTMLElement => {
     const status = h('div', { class: 'form-status' })
@@ -52,12 +61,25 @@ export const refsScreen: Screen = (root) => {
     const remove = canRemove(r)
       ? confirmButton('Remove', 'Yes, remove it', async () => {
           if (r.kind === 'local' && r.mediaId) await (await media()).delete(r.mediaId)
-          update((d) => removeVideo(d, r.id))
+          update((d) => {
+            removeVideo(d, r.id)
+            followKaraoke(d)
+          })
           draw()
         })
       : null
     if (r.kind === 'youtube') {
       const id = h('input', { name: 'youtubeId', type: 'text', value: r.youtubeId, 'aria-label': `YouTube video for ${nameOf(r)}`, autocomplete: 'off' })
+      const find = findAnother(nameOf(r), () => videoWords(save().profile.songName, r.role), (c) => {
+        let changed = false
+        update((d) => {
+          changed = swapVideo(d, r.id, c.youtubeId)
+          followKaraoke(d)
+        })
+        id.value = c.youtubeId
+        status.replaceChildren(savedNote(changed ? SWAPPED : 'Saved.'))
+      })
+      searches.push(find.destroy)
       const notes = [r.alreadyMirrored ? 'This video is already mirrored, so it is shown as it is.' : '', r.synced ? '' : 'A tutorial: lyrics and counts don’t follow it.'].filter(Boolean)
       el.append(
         ...notes.map((n) => h('p', { class: 'note' }, n)),
@@ -72,14 +94,16 @@ export const refsScreen: Screen = (root) => {
             let changed = false
             update((d) => {
               changed = swapVideo(d, r.id, parsed)
+              followKaraoke(d)
             })
             id.value = parsed
-            status.replaceChildren(savedNote(changed ? 'Saved. Its marks were cleared: tap the section starts on it again.' : 'Saved.'))
+            status.replaceChildren(savedNote(changed ? SWAPPED : 'Saved.'))
           }),
           r.youtubeId ? h('a', { class: 'btn btn--quiet', href: watchUrl(r.youtubeId), target: '_blank', rel: 'noopener noreferrer' }, 'Open in YouTube') : null,
         ),
-        ...(taps || remove ? [h('div', { class: 'row' }, taps, remove)] : []),
+        h('div', { class: 'row' }, find.button, taps, remove),
         status,
+        find.el,
       )
     } else {
       el.append(
@@ -103,8 +127,22 @@ export const refsScreen: Screen = (root) => {
     return el
   }
 
-  const draw = () => list.replaceChildren(...save().refs.map(row))
+  const draw = () => {
+    for (const stop of searches.splice(0)) stop()
+    list.replaceChildren(...save().refs.map(row))
+  }
   draw()
+
+  // Any video YouTube finds, added under its own title (1.11).
+  const finder = videoSearch({
+    words: videoWords(save().profile.songName, 'added'),
+    use: 'Add to her videos',
+    onUse: (c) => {
+      update((d) => addYouTubeVideo(d, c.title, c.youtubeId, newRefId()))
+      draw()
+      return `Added: ${nameOf(save().refs.at(-1)!)}. It is in the practice room now.`
+    },
+  })
 
   // Any YouTube video, under a name a grown-up chooses (1.4).
   const ytName = h('input', { name: 'videoName', type: 'text', placeholder: 'For example: Slow karaoke', autocomplete: 'off', maxlength: VIDEO_NAME_MAX })
@@ -123,7 +161,7 @@ export const refsScreen: Screen = (root) => {
       button('Add the video', () => {
         const id = parseYouTubeId(ytLink.value)
         if (!id) return ytStatus.replaceChildren(h('p', { class: 'import-error' }, 'That doesn’t look like a YouTube link or video id.'))
-        const refId = `ref-added-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+        const refId = newRefId()
         update((d) => {
           addYouTubeVideo(d, ytName.value, id, refId)
         })
@@ -161,10 +199,15 @@ export const refsScreen: Screen = (root) => {
     'Videos',
     '/grownups',
     h('p', null, 'Reference videos play through YouTube’s own player, from youtube-nocookie.com. Paste a link or an 11-character video id. If a video won’t play inside the app, swap it here. The practice room shows every video by its name.'),
+    h('section', { class: 'card stack find-video-card' }, h('h2', null, 'Find a video'), h('p', { class: 'note' }, 'Search YouTube for a tutorial, a slower version or anything else. Start with the song’s name.'), finder.el),
     list,
     addYouTube,
     h('section', { class: 'card stack' }, h('h2', null, 'Add a local video'), h('p', { class: 'note' }, 'For example a teacher’s demo filmed on this iPad. It stays on the iPad.'), field('Name', localLabel), h('div', { class: 'row' }, pick), addStatus),
   )
+  return () => {
+    finder.destroy()
+    for (const stop of searches) stop()
+  }
 }
 
 /**

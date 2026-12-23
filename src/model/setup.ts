@@ -6,10 +6,15 @@
  *  - Lines spread evenly through their section as a first guess.
  *  - The click a grown-up checks the beat against.
  * The app is usable once her track, her lines and the section starts are in; nothing else is required.
+ *
+ * Version 1.11: all three can fill in by themselves. The song's karaoke video is her music (a file can
+ * still take its place), the words come with their times (find-words.ts), and one tap lines them up
+ * with that music.
  */
 import { setupAlreadyDone } from '../storage/migrate'
-import { REQUIRED_WIZARD_STEPS, WIZARD_STEPS, type Line, type Marks, type SaveData, type Section, type WizardStep } from '../storage/schema'
+import { REQUIRED_WIZARD_STEPS, WIZARD_STEPS, type Line, type Marks, type SaveData, type Section, type Track, type WizardStep } from '../storage/schema'
 import { standardSection } from '../content/narration'
+import type { FoundSection } from './find-words'
 import { MIN_SECTION, round2, spanOf, type Span } from './timing'
 
 export interface ParsedLine {
@@ -121,7 +126,94 @@ export function spreadLines(n: number, span: Span): number[] {
 
 /** Her track, her lines and where each section starts: enough to practise. */
 export function setupUsable(save: Pick<SaveData, 'track' | 'sections'>): boolean {
-  return !!save.track.mediaId && save.sections.some((s) => s.lines.length > 0) && save.sections.every((s) => !!spanOf(s.track))
+  return hasMusic(save.track) && save.sections.some((s) => s.lines.length > 0) && save.sections.every((s) => !!spanOf(s.track))
+}
+
+// ---- A song that sets itself up (version 1.11) ----------------------------------------------------
+
+/** Her music is there: her own file, or this song's karaoke video chosen as it (any other stand-in is only that). */
+export function hasMusic(t: Pick<Track, 'mediaId' | 'playAlong' | 'standInYoutubeId'>): boolean {
+  return !!t.mediaId || (!!t.playAlong && !!t.standInYoutubeId)
+}
+
+const timed = (d: Pick<SaveData, 'sections'>) => d.sections.some((s) => s.track.start != null)
+
+/** This song's karaoke video, if it has one that can be her music. */
+export function karaokeOf(d: Pick<SaveData, 'refs'>): string | null {
+  return d.refs.find((r) => r.role === 'karaoke' && r.kind === 'youtube' && r.youtubeId)?.youtubeId ?? null
+}
+
+/** Play the song's karaoke video as her music. Her own file, once loaded, is always used instead. */
+export function useKaraoke(d: Pick<SaveData, 'refs' | 'track' | 'sections' | 'wizard'>): boolean {
+  const id = karaokeOf(d)
+  if (!id) return false
+  if (d.track.standInYoutubeId !== id || !d.track.playAlong) musicChanged(d)
+  d.track.standInYoutubeId = id
+  d.track.playAlong = true
+  return true
+}
+
+/** After the song's videos change: her music follows its karaoke video, and stops if there is none. */
+export function followKaraoke(d: Pick<SaveData, 'refs' | 'track' | 'sections' | 'wizard'>): void {
+  if (!d.track.playAlong || useKaraoke(d)) return
+  delete d.track.playAlong
+  d.track.standInYoutubeId = ''
+}
+
+/** Other music starts at another moment, so sections that already have their times need lining up with it. */
+export function musicChanged(d: Pick<SaveData, 'sections' | 'wizard'>): void {
+  if (timed(d)) d.wizard.lineUp = true
+}
+
+export function needsLineUp(d: Pick<SaveData, 'wizard' | 'sections'>): boolean {
+  return !!d.wizard.lineUp && timed(d)
+}
+
+/** Put the words found into a song that has none: its sections, their lines and, when they came with them, their times. */
+export function fillWords(d: Pick<SaveData, 'sections' | 'wizard'>, found: readonly FoundSection[], now: Date): void {
+  const all = applySongText({ sections: [] }, found.map((s) => ({ name: s.name, lines: s.lines.map((l) => ({ lyric: l.text, meaning: '' })) })), now)
+  d.sections = all.map((s, i) => ({
+    ...s,
+    track: { start: found[i].start, end: found[i].end },
+    lines: s.lines.map((l, k) => ({ ...l, lang: found[i].lines[k].ko ? 'ko' : 'en', time: found[i].lines[k].at })),
+  }))
+  d.wizard.done = d.wizard.done.filter((s) => s !== 'timing')
+  delete d.wizard.lineUp
+  if (!timed(d)) return
+  d.wizard.done.push('timing')
+  d.wizard.lineUp = true
+}
+
+/** The first line sung, which is what the one tap waits for (or the first section, if its lines have no times). */
+export function firstLine(d: Pick<SaveData, 'sections'>): { text: string; at: number } | null {
+  const l = d.sections.flatMap((s) => s.lines).filter((x) => x.time != null).sort((a, b) => a.time! - b.time!)[0]
+  if (l) return { text: l.lyric, at: l.time! }
+  const s = d.sections.filter((x) => x.track.start != null).sort((a, b) => a.track.start! - b.track.start!)[0]
+  return s ? { text: s.name, at: s.track.start! } : null
+}
+
+/** One tap as the first words start: every section and line moves with it; the last ends with the music. */
+export function lineUp(d: Pick<SaveData, 'sections' | 'wizard'>, at: number, duration: number | null): void {
+  const first = firstLine(d)
+  if (!first) return
+  const by = at - first.at
+  const move = (t: number | null) => (t == null ? null : round2(Math.max(0, t + by)))
+  const last = d.sections.reduce((a, s) => ((s.track.start ?? -1) > (a?.track.start ?? -1) ? s : a), d.sections[0])
+  for (const s of d.sections) {
+    s.track = { start: move(s.track.start), end: s === last && duration ? round2(duration) : move(s.track.end) }
+    for (const l of s.lines) l.time = move(l.time)
+  }
+  delete d.wizard.lineUp
+}
+
+/**
+ * Line times after a section's start or end moved: the exact ones are kept (held inside the section)
+ * when it was only nudged; otherwise, or with none, they are spread evenly as a first guess.
+ */
+export function fitLines(times: readonly (number | null)[], span: Span): number[] {
+  const slack = 0.75
+  const exact = times.length > 0 && times.every((t) => t != null && t >= span.start - slack && t <= span.end + slack)
+  return exact ? times.map((t) => round2(Math.min(span.end, Math.max(span.start, t!)))) : spreadLines(times.length, span)
 }
 
 /** The wizard steps that are done: the required ones from what's there, the optional ones when a grown-up did them. */

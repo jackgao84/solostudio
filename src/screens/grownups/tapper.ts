@@ -12,6 +12,18 @@ import { h } from '../../ui/dom'
 
 const NUDGE_LABEL = (d: number) => `${d < 0 ? 'Earlier' : 'Later'} by ${Math.abs(d)} seconds`
 
+/** Play is off until the player can take it: YouTube drops a press that comes while it is still loading (1.11). */
+export function playWhenReady(btn: HTMLButtonElement, player: Player): void {
+  btn.disabled = true
+  const wait = () =>
+    void player.ready.then(
+      () => (btn.disabled = false),
+      // It didn't load; Try again in its box loads it afresh.
+      () => window.setTimeout(() => btn.isConnected && wait(), 500),
+    )
+  wait()
+}
+
 export function tapper(opts: { player: Player; box: HTMLElement; playLabel: string; sections: Section[]; duration: () => number | null; save: (marks: Marks[]) => void; marks: () => Marks[] }): HTMLElement {
   const { player, sections } = opts
   const taps: number[] = []
@@ -25,6 +37,7 @@ export function tapper(opts: { player: Player; box: HTMLElement; playLabel: stri
       playBtn.textContent = 'Pause'
     }
   }, { variant: 'primary' })
+  playWhenReady(playBtn, player)
   const tapBox = h('div', { class: 'row tap-starts' })
   const rows = h('div', { class: 'stack start-rows' })
   const drawTap = () => {

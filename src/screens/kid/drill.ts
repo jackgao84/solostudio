@@ -188,7 +188,7 @@ export const drillScreen: Screen = (root, { params, query }) => {
       if (gone) return src?.player.destroy()
       if (!src) return note(P.needsTrack)
       player = src.player
-      if (src.standIn) note(P.standIn)
+      if (src.sayStandIn) note(P.standIn)
     }
     const tempo = save().tempo
     if (!counts && tempo.bpm && tempo.offset != null) {

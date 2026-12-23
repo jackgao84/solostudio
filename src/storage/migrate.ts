@@ -66,7 +66,7 @@ export function setupAlreadyDone(doc: Obj): WizardStep[] {
   const refs = (Array.isArray(doc.refs) ? doc.refs : []).filter(isObj)
   const mirrored = refs.filter((r) => r.role === 'mirrored' || (r.kind === 'local' && r.mirror === true)).map((r) => r.id)
   const has: Record<WizardStep, boolean> = {
-    track: typeof track.mediaId === 'string' && track.mediaId !== '',
+    track: (typeof track.mediaId === 'string' && track.mediaId !== '') || (track.playAlong === true && typeof track.standInYoutubeId === 'string' && track.standInYoutubeId !== ''),
     lines: lines.length > 0,
     starts: sections.length > 0 && sections.every((s) => isObj(s.track) && num(s.track.start)),
     follow: sections.some((s) => isObj(s.refs) && mirrored.some((id) => isObj((s.refs as Obj)[id as string]) && num(((s.refs as Obj)[id as string] as Obj).start))),

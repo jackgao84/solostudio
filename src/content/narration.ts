@@ -20,6 +20,9 @@ import { fill } from '../ui/dom'
 /** The section names a grown-up picks from in setup (or types a custom one). */
 export const STANDARD_SECTIONS = ['Intro', 'Verse 1', 'Verse 2', 'Pre-chorus', 'Chorus', 'Post-chorus', 'Rap', 'Bridge', 'Dance break', 'Outro'] as const
 
+/** The numbered names a song's sections get by themselves (version 1.11), so the coach says them too. */
+export const NUMBERED_SECTIONS = ['Verse 3', 'Verse 4', 'Verse 5', 'Verse 6', 'Pre-chorus 2', 'Pre-chorus 3', 'Pre-chorus 4', 'Chorus 2', 'Chorus 3', 'Chorus 4', 'Chorus 5', 'Chorus 6', 'Post-chorus 2', 'Post-chorus 3', 'Post-chorus 4', 'Bridge 2', 'Dance break 2', 'Dance break 3', 'Outro 2'] as const
+
 /** How a line is looked up: curly quotes, spacing and capitals don't matter. */
 export function clipKey(text: string): string {
   return text
@@ -130,6 +133,7 @@ export function narrationLines(): NarrationLine[] {
   )
   for (const t of fixedCues()) add({ text: t })
   for (const name of STANDARD_SECTIONS) for (const t of sectionCues(name)) add({ text: t })
+  for (const name of NUMBERED_SECTIONS) add({ text: name })
   for (const l of LESSONS) for (const t of lessonScript(l)) add({ text: t })
   for (const c of Object.values(SECTION_LESSON_COPY)) for (const t of c.intro) add({ text: t })
   for (const t of roomHint()) add({ text: t })

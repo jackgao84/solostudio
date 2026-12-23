@@ -6,12 +6,20 @@
  *
  * Version 1.9: the app picks one of each kind itself (autoPicks), so typing a song is enough; the
  * grown-up can then swap any of them for another of the three found, or none.
+ *
+ * Version 1.11: one search at a time too (searchVideos), for a song she already has, a lesson or a
+ * move, starting from words that suit it.
  */
+import type { Lesson } from '../content/lessons'
+import type { Move } from '../content/moves'
 import { DEFAULT_REFS } from '../content/references'
+import type { RefRole } from '../storage/schema'
 import type { PackRole, SongPack } from './song-pack'
 
 export const API = 'https://www.googleapis.com/youtube/v3/search'
 export const PER_KIND = 3
+/** How many videos one search offers. */
+export const FOUND = 6
 
 /**
  * What each kind of video is searched as: the song's name then these words. `says` is what a title of
@@ -54,14 +62,14 @@ export function looksLikeKey(key: string): boolean {
   return /^AIza[0-9A-Za-z_-]{35}$/.test(cleanKey(key))
 }
 
-export function searchUrl(key: string, song: string, words: string): string {
+export function searchUrl(key: string, song: string, words: string, max: number = PER_KIND): string {
   const q = new URLSearchParams({
     part: 'snippet',
     type: 'video',
     videoEmbeddable: 'true',
     safeSearch: 'strict',
-    maxResults: String(PER_KIND),
-    q: `${song.trim()} ${words}`,
+    maxResults: String(max),
+    q: `${song.trim()} ${words}`.trim(),
     key: cleanKey(key),
   })
   return `${API}?${q.toString()}`
@@ -102,28 +110,67 @@ export function errorOf(status: number, json: unknown): FindError {
 }
 
 type Fetch = (url: string) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
+const web: Fetch = (u) => fetch(u)
+
+/** One search's answer: the videos, or why there are none. */
+async function askYouTube(url: string, fetchFn: Fetch): Promise<{ videos: Candidate[]; error: FindError | null }> {
+  let res: Awaited<ReturnType<Fetch>>
+  try {
+    res = await fetchFn(url)
+  } catch {
+    return { videos: [], error: 'offline' }
+  }
+  let json: unknown = null
+  try {
+    json = await res.json()
+  } catch {
+    json = null
+  }
+  return res.ok ? { videos: parseSearch(json), error: null } : { videos: [], error: errorOf(res.status, json) }
+}
+
+/** One search in a grown-up's own words (version 1.11). */
+export async function searchVideos(key: string, words: string, fetchFn: Fetch = web): Promise<{ videos: Candidate[]; error: FindError | null }> {
+  if (!cleanKey(key)) return { videos: [], error: 'no-key' }
+  return askYouTube(searchUrl(key, words.replace(/\s+/g, ' '), '', FOUND), fetchFn)
+}
+
+/** What to look for, for one of a song's videos. */
+export function videoWords(song: string, role: RefRole): string {
+  const words = role === 'voiceGuide' ? 'karaoke with guide vocals' : (SEARCHES.find((s) => s.role === role)?.words ?? 'dance tutorial')
+  return `${song.trim()} ${words}`.trim()
+}
+
+const LESSON_WORDS: Record<string, string> = {
+  counting: 'how to count music for dancers tutorial',
+  'learning-a-dance': 'how to learn choreography faster tutorial',
+  'voice-warm-up': 'vocal warm up for kids tutorial',
+  'rap-basics': 'how to rap for beginners tutorial',
+  breathing: 'how to breathe while singing and dancing tutorial',
+  marking: 'marking and full out dance tutorial',
+  expressions: 'facial expressions for dancers tutorial',
+  performing: 'stage presence for kids tutorial',
+}
+
+/** What to look for, for a skill lesson. */
+export function lessonWords(l: Pick<Lesson, 'id' | 'title'>): string {
+  return LESSON_WORDS[l.id] ?? `${l.title} tutorial`
+}
+
+/** What to look for, for a move: "Head" on its own would find anything, so its kind is named too. */
+export function moveWords(m: Pick<Move, 'group' | 'title'>): string {
+  return `${m.title.replace(/^the /i, '')} ${m.group === 'isolations' ? 'isolation ' : ''}dance tutorial for beginners`
+}
 
 /** Search for every kind of video. Stops at the first refusal, since the rest would be refused too. */
-export async function findVideos(key: string, song: string, fetchFn: Fetch = (u) => fetch(u)): Promise<FindResult> {
+export async function findVideos(key: string, song: string, fetchFn: Fetch = web): Promise<FindResult> {
   if (!cleanKey(key)) return { found: {}, error: 'no-key' }
   const found: FindResult['found'] = {}
   for (const s of SEARCHES) {
-    let res: Awaited<ReturnType<Fetch>>
-    try {
-      res = await fetchFn(searchUrl(key, song, s.words))
-    } catch {
-      return { found, error: 'offline' }
-    }
-    let json: unknown = null
-    try {
-      json = await res.json()
-    } catch {
-      json = null
-    }
-    if (!res.ok) return { found, error: errorOf(res.status, json) }
+    const { videos: list, error } = await askYouTube(searchUrl(key, song, s.words), fetchFn)
+    if (error) return { found, error }
     const seen = new Set(Object.values(found).flatMap((c) => c?.map((x) => x.youtubeId) ?? []))
     // The same video can turn up for two kinds; it is offered for the first kind first.
-    const list = parseSearch(json)
     found[s.role] = [...list.filter((c) => !seen.has(c.youtubeId)), ...list.filter((c) => seen.has(c.youtubeId))]
   }
   return { found, error: null }

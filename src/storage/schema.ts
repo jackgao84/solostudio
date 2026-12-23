@@ -83,6 +83,8 @@ export interface Track {
   duration: number | null
   /** Any YouTube video standing in until her track is loaded. */
   standInYoutubeId: string
+  /** The stand-in is this song's own karaoke video, chosen as her music: no file is needed (version 1.11). */
+  playAlong?: true
 }
 
 export interface Tempo {
@@ -275,6 +277,8 @@ export interface WizardState {
   /** The step it was paused on (null: not started, or finished). */
   at: WizardStep | null
   done: WizardStep[]
+  /** The times came with the words, and haven't been lined up with this music yet (version 1.11). */
+  lineUp?: true
 }
 
 /** The speeds she ticks a part at: "I did it" at 50, 75 and 100% speed. */

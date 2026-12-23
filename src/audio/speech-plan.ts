@@ -25,6 +25,11 @@ export function clipFor(text: string): ClipInfo | null {
 }
 
 const clipPart = (c: ClipInfo): SpeechPart => ({ kind: 'clip', text: c.text, clip: c })
+/** A section's name: the coach's own clip if she has one ("Chorus 2"), else the iPad's voice. */
+const namePart = (name: string): SpeechPart => {
+  const c = clipFor(name)
+  return c ? clipPart(c) : { kind: 'speech', text: name }
+}
 
 export function speechPlan(text: string): SpeechPart[] {
   const t = text.trim()
@@ -41,10 +46,10 @@ export function speechPlan(text: string): SpeechPart[] {
       const end = `, ${tail}`
       const tailClip = clipFor(tail)
       if (tailClip && rest.toLowerCase().endsWith(end.toLowerCase()) && rest.length > end.length) {
-        return [clipPart(prefix), { kind: 'speech', text: rest.slice(0, rest.length - end.length).trim() }, clipPart(tailClip)]
+        return [clipPart(prefix), namePart(rest.slice(0, rest.length - end.length).trim()), clipPart(tailClip)]
       }
     }
-    if (rest && !rest.includes(', ')) return [clipPart(prefix), { kind: 'speech', text: rest }]
+    if (rest && !rest.includes(', ')) return [clipPart(prefix), namePart(rest)]
   }
 
   // Several sentences (a drill's "Next: Start anywhere. Next: Chorus"): each on its own.

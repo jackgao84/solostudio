@@ -11,33 +11,38 @@
  * each section starts, then the show date. The follow-along, line timing and the beat can wait; they
  * are under "All the steps", which shows every step at once as before. Once a show has been, the date
  * step sets the next one, so her new plan starts from today.
+ *
+ * Version 1.11: the first three can fill in by themselves. The song's karaoke video can be her music, a
+ * button finds her words with their times, and one tap as the first words start lines them all up.
  */
 import { go, save, sectionsInOrder, today, update } from '../../app/ctx'
 import type { Screen } from '../../app/router'
 import { click } from '../../audio/sfx'
 import { STANDARD_SECTIONS } from '../../content/narration'
 import { detectFromBlob } from '../../media/beat-run'
+import type { Player } from '../../media/player'
 import { probeDuration, trackPlayer, unloadTrack } from '../../media/track'
 import { doubleTempo, halfTempo, nudgeOffset } from '../../model/beat'
 import { isDayKey } from '../../model/dates'
-import { applySongText, clickTimes, parseSongText, setupUsable, songText, spreadLines, stepsDone } from '../../model/setup'
-import { formatTime, spanOf } from '../../model/timing'
+import { applySongText, clickTimes, firstLine, fitLines, hasMusic, karaokeOf, lineUp, musicChanged, needsLineUp, parseSongText, setupUsable, songText, stepsDone, useKaraoke } from '../../model/setup'
+import { formatTime, spanOf, tapToMediaTime } from '../../model/timing'
 import { media, newMediaId } from '../../storage/media'
 import { showAhead } from '../../model/song-setup'
 import { DEFAULT_HOLIDAY_MINUTES, DEFAULT_SCHOOL_MINUTES, REQUIRED_WIZARD_STEPS, WIZARD_STEPS, type SaveData, type WizardStep } from '../../storage/schema'
 import { store } from '../../storage/store'
 import { button, filePick } from '../../ui/components'
 import { h } from '../../ui/dom'
-import { referencePlayer } from '../../ui/video'
+import { referencePlayer, youTubeIn } from '../../ui/video'
 import { field, grownScreen, quietDone, savedNote } from './common'
 import { newShowForm } from './new-show'
 import { askPersistenceOnce } from './plan'
 import { setupDots } from './project'
-import { tapper } from './tapper'
+import { playWhenReady, tapper } from './tapper'
+import { wordsFinder } from './found-words'
 
 const STEPS: Record<WizardStep, { title: string; about: string }> = {
-  track: { title: 'Her track', about: 'The music with the vocals removed, from Files on this iPad. About a minute.' },
-  lines: { title: 'Her lines', about: 'Paste all her lines into one box. About 3 minutes.' },
+  track: { title: 'Her track', about: 'The music with the vocals removed: the song’s karaoke video, or a file on this iPad. About a minute.' },
+  lines: { title: 'Her lines', about: 'Found for you, or pasted into one box. About 3 minutes.' },
   starts: { title: 'Where each section starts', about: 'Play her track once and tap as each section starts. About 3 minutes.' },
   follow: { title: 'The mirrored follow-along', about: 'The same again on the mirrored follow-along video, so her dance steps start at each section. Optional.' },
   timing: { title: 'Line timing', about: 'Her lines are spread evenly through each section as a first guess. Tap along to make them exact. Optional.' },
@@ -64,7 +69,7 @@ const NEXT_LABEL: Record<WizardStep, string> = {
 function stepsNow(d: SaveData): WizardStep[] {
   const done = stepsDone(d)
   const dated = d.show ? showAhead(d, today()) : done.includes('dates')
-  const marked = done.includes('starts') && d.sections.every((s) => !!spanOf(s.track))
+  const marked = done.includes('starts') && !needsLineUp(d) && d.sections.every((s) => !!spanOf(s.track))
   return WIZARD_STEPS.filter((s) => (s === 'dates' ? dated : s === 'starts' ? marked : done.includes(s)))
 }
 
@@ -132,7 +137,7 @@ export const setupWizard: Screen = (root, { query }) => {
         const words = [every ? h('span', { class: 'wizard-step__n' }, String(i + 1)) : null, h('span', { class: 'wizard-step__title' }, STEPS[s].title), h('span', { class: 'wizard-step__status' }, status)]
         const head = every ? button(words, () => openStep(isOpen ? null : s), { class: 'wizard-step__head' }) : h('h2', { class: 'wizard-step__head' }, ...words)
         const card = h('section', { class: `wizard-step card${done.includes(s) ? ' is-done' : ''}${isOpen ? ' is-open' : ''}`, 'data-step': s, 'data-required': required ? 'true' : 'false', hidden: !every && !isOpen }, head)
-        if (isOpen) card.append(h('p', { class: 'note' }, STEPS[s].about), BODIES[s]())
+        if (isOpen) card.append(h('p', { class: 'note' }, s === 'starts' && needsLineUp(save()) ? 'Marked already. One tap lines them up with the music.' : STEPS[s].about), BODIES[s]())
         return card
       }),
     )
@@ -168,6 +173,9 @@ export const setupWizard: Screen = (root, { query }) => {
         const duration = await probeDuration(f)
         const old = save().track.mediaId
         update((d) => {
+          // The karaoke video was her music: the words were lined up with that, not with this file (1.11).
+          if (d.track.playAlong) musicChanged(d)
+          delete d.track.playAlong
           d.track.mediaId = id
           d.track.fileName = f.name
           d.track.duration = duration
@@ -188,8 +196,23 @@ export const setupWizard: Screen = (root, { query }) => {
         status.replaceChildren(h('p', { class: 'import-error' }, 'That file could not be stored. Try an .m4a or .mp3 file.'))
       }
     })
-    if (!t.mediaId) pick.classList.add('btn--primary')
-    return h('div', { class: 'stack' }, h('p', { class: 'track-file' }, t.mediaId ? `${t.fileName}${t.duration ? ` (${formatTime(t.duration)})` : ''}` : 'No track loaded yet.'), h('div', { class: 'row' }, pick), status)
+    if (!hasMusic(t)) pick.classList.add('btn--primary')
+    const playing = !t.mediaId && hasMusic(t)
+    // The karaoke video found for the song: her music with no file to find (1.11).
+    const karaoke = !hasMusic(t) && karaokeOf(save())
+      ? button('Use the karaoke video', () => {
+          update((d) => void useKaraoke(d))
+          markDone('track')
+        })
+      : null
+    return h(
+      'div',
+      { class: 'stack' },
+      h('p', { class: 'track-file' }, t.mediaId ? `${t.fileName}${t.duration ? ` (${formatTime(t.duration)})` : ''}` : playing ? 'The song’s karaoke video is her music.' : 'No track loaded yet.'),
+      playing || karaoke ? h('p', { class: 'note' }, 'The karaoke video needs the internet, and YouTube may show an advert first. A file works anywhere: add one any time.') : null,
+      h('div', { class: 'row' }, pick, karaoke),
+      status,
+    )
   }
 
   // ---- 2. Her lines ---------------------------------------------------------------------------
@@ -213,9 +236,20 @@ export const setupWizard: Screen = (root, { query }) => {
     }
     const custom = h('input', { name: 'customSection', type: 'text', placeholder: 'A custom name', autocomplete: 'off' }) as HTMLInputElement
     const status = h('div', { class: 'form-status' })
+    // Only for a song with no words yet: what she has done in a section is never replaced (1.11).
+    const finder = save().sections.length
+      ? null
+      : wordsFinder({
+          song: save().profile.songName,
+          onFound: () => {
+            if (setupUsable(save())) markDone('lines', false)
+            openStep(hasMusic(save().track) ? 'starts' : 'track')
+          },
+        })
     return h(
       'div',
       { class: 'stack' },
+      finder,
       h('p', { class: 'note' }, 'Each section’s name goes in square brackets on its own line, with its lines under it. Under any line, a line starting with = is what it means (that marks a Korean line, written the way it sounds). Tap a name to add it where the cursor is.'),
       h('div', { class: 'section-chips row' }, ...sectionChips.map((n) => button(n, () => insert(n), { variant: 'chip' })), custom, button('Add this name', () => custom.value.trim() && insert(custom.value.trim()), { variant: 'quiet' })),
       box,
@@ -238,15 +272,16 @@ export const setupWizard: Screen = (root, { query }) => {
   // ---- 3 and 4. Tapping where each section starts (her track, or the follow-along): see tapper.ts --
   function startsBody(): HTMLElement {
     const d = save()
-    if (!d.track.mediaId) {
+    if (!hasMusic(d.track)) {
       const marked = d.sections.length > 0 && d.sections.every((s) => !!spanOf(s.track))
       return h('p', { class: 'note' }, marked ? 'Every section has its start. To change them, load her track on this iPad first (step 1).' : 'Load her track first (step 1).')
     }
     const sections = sectionsInOrder()
     if (!sections.length) return h('p', { class: 'note' }, 'Add her lines first (step 2).')
     const box = h('div', { class: 'player-area' })
-    const player = trackPlayer(d.track.mediaId)
+    const player = d.track.mediaId ? trackPlayer(d.track.mediaId) : youTubeIn(box, d.track.standInYoutubeId)
     cleanup.push(() => player.destroy())
+    if (needsLineUp(d)) return lineUpBody(player, box)
     const ids = sections.map((s) => s.id)
     // Two taps under a second apart leave a section too short to practise (a double tap, usually).
     const tooShort = () => sectionsInOrder().filter((x) => x.track.start != null && !spanOf(x.track)).map((x) => x.name)
@@ -254,7 +289,7 @@ export const setupWizard: Screen = (root, { query }) => {
     const taps = tapper({
       player,
       box,
-      playLabel: 'Play her track',
+      playLabel: d.track.mediaId ? 'Play her track' : 'Play the music',
       sections,
       duration: () => save().track.duration ?? player.duration(),
       marks: () => ids.map((id) => save().sections.find((s) => s.id === id)?.track ?? { start: null, end: null }),
@@ -264,10 +299,9 @@ export const setupWizard: Screen = (root, { query }) => {
             const sec = s.sections.find((x) => x.id === id)
             if (!sec) return
             sec.track = marks[i]
-            // Line timing: a first guess, evenly through the section, until it is tapped along.
+            // Line timing: the exact times if they came with the words, else a first guess, evenly spread.
             const span = spanOf(sec.track)
-            const untimed = sec.lines.some((l) => l.time == null) || sec.lines.some((l) => span && (l.time! < span.start - 0.01 || l.time! > span.end + 0.01))
-            if (span && untimed) spreadLines(sec.lines.length, span).forEach((t, k) => (sec.lines[k].time = t))
+            if (span) fitLines(sec.lines.map((l) => l.time), span).forEach((t, k) => (sec.lines[k].time = t))
           })
         })
         if (!marks.every((m) => m.start != null)) return
@@ -275,7 +309,48 @@ export const setupWizard: Screen = (root, { query }) => {
         else markDone('starts', false)
       },
     })
-    return h('div', { class: 'stack' }, short.length ? h('p', { class: 'import-error', role: 'status' }, `${short.join(', ')}: under a second long, so it can’t be practised. Tap them again.`) : null, taps)
+    return h('div', { class: 'stack' }, short.length ? h('p', { class: 'import-error', role: 'status' }, `${short.join(', ')}: under a second long, so it can’t be practised. Tap them again.`) : null, lined ? savedNote(lined) : null, d.track.mediaId ? null : h('p', { class: 'note' }, 'If an advert plays first, wait for the song before you tap.'), taps, firstLine(d) && save().wizard.done.includes('timing') ? h('div', { class: 'row' }, button('Line the words up again', () => {
+      update(musicChanged)
+      draw()
+    }, { variant: 'quiet' })) : null)
+  }
+
+  /** What the last line-up did, said once above the sections. */
+  let lined = ''
+
+  /** Everything is marked already: one tap, as the first words start, moves it all to fit this music (1.11). */
+  function lineUpBody(player: Player, box: HTMLElement): HTMLElement {
+    const first = firstLine(save())!
+    const done = (at: number | null) => {
+      update((d) => {
+        if (at == null) delete d.wizard.lineUp
+        else lineUp(d, at, save().track.duration ?? player.duration())
+      })
+      const by = at == null ? 0 : Math.round((at - first.at) * 10) / 10
+      lined = at == null ? 'Kept as they are. Tap Hear it on one or two to check.' : `Lined up${by ? `: every section moved ${Math.abs(by)} seconds ${by > 0 ? 'later' : 'earlier'}` : ''}. Tap Hear it on one or two to check.`
+      markDone('starts', false)
+      lined = ''
+    }
+    const play = button('Play the music', () => (player.playing() ? player.pause() : player.play()), { variant: 'primary' })
+    playWhenReady(play, player)
+    // Only while the song itself is playing: before that, or during a YouTube advert, a tap would move everything wrongly.
+    const now = button('The words start now', () => player.playing() && done(tapToMediaTime(player.time(), player.rate())), { class: 'tap-big', variant: 'primary', disabled: true })
+    const watch = window.setInterval(() => {
+      const on = player.playing()
+      now.disabled = !on
+      play.textContent = on ? 'Pause' : 'Play the music'
+    }, 100)
+    cleanup.push(() => window.clearInterval(watch))
+    return h(
+      'div',
+      { class: 'stack line-up' },
+      h('p', null, 'Play the music and tap once, right when this would start:'),
+      h('p', { class: 'line-up__first' }, first.text),
+      h('div', { class: 'row tap-starts' }, play, now),
+      save().track.mediaId ? null : h('p', { class: 'note' }, 'If an advert plays first, wait for the song.'),
+      box,
+      h('div', { class: 'row' }, button('Keep them as they are', () => done(null), { variant: 'quiet' })),
+    )
   }
 
   function followBody(): HTMLElement {
@@ -336,7 +411,7 @@ export const setupWizard: Screen = (root, { query }) => {
   // ---- 6. The beat --------------------------------------------------------------------------------
   function beatBody(): HTMLElement {
     const d = save()
-    if (!d.track.mediaId) return h('p', { class: 'note' }, 'Load her track first (step 1); the beat is worked out from it.')
+    if (!d.track.mediaId) return h('p', { class: 'note' }, hasMusic(d.track) ? 'The beat is worked out from a music file. With the karaoke video, tap it by hand in Tempo and counts.' : 'Load her track first (step 1); the beat is worked out from it.')
     const wrap = h('div', { class: 'stack' })
     let t = d.tempo.bpm && d.tempo.offset != null ? { bpm: d.tempo.bpm, offset: d.tempo.offset } : null
     const player = trackPlayer(d.track.mediaId)

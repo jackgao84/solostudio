@@ -24,9 +24,17 @@ Press and hold **Grown-ups: press and hold** for two seconds, until the bar fill
 open it; it locks again as soon as you leave).
 
 - **A new song** (version 1.9): tap **New song** and type the song and its singer. The app finds its
-  videos on YouTube and fills them in, one of each kind. Look down the list, tap **Change** beside any
-  you'd rather swap, then **Next: add the music**. The first time, it asks for your free YouTube key
-  (see "Your own YouTube key" below); **Start it without videos** skips that.
+  videos on YouTube and fills them in, one of each kind, and finds the words with their times on
+  lrclib.net, a free lyrics site, already split into sections. Look down the list, tap **Change** beside
+  any you'd rather swap, and tap **Read them through** for the words. Then **Next: line up the words**:
+  play the music and tap once, right as the first words would start. The first time, it asks for your
+  free YouTube key (see "Your own YouTube key" below); **Start it without videos** skips that.
+  - **The music** is the karaoke video it found. It needs the internet and may show an advert first. For
+    the show, or to practise offline, load a file under **Her track**; one more tap lines it up.
+  - **Check the words.** Anyone can add to the lyrics site, so mistakes happen. Korean lines are
+    written the way they sound: check them with someone who speaks it. The section names are worked out
+    from which lines repeat, so rename any that are wrong under **Sections and lines**.
+  - **If no words are found**, setup asks for the music and the words as before.
 - **The song that's already there**: tap **Set up (about 10 minutes)**.
 
 Setup then shows one step at a time, and a **Next** button after each. The bars at the top show how
@@ -190,8 +198,8 @@ time, with nothing set up:
 Each has a few short steps beside a lesson video, with her own speed buttons and loop, and **I did
 it** to tick it. The coach reads each move aloud as it opens, with **Pause**, **Replay** and **Skip**,
 and stops by herself when the video plays (turn this off with **Read lessons aloud**). Watch a video
-before she uses it (YouTube may show an advert first), and swap any you don't like: **Grown-ups → Lessons and narration → Moves: change a
-video**. The moonwalk needs a clear, smooth floor.
+before she uses it (YouTube may show an advert first), and swap any you don't like: **Grown-ups →
+Lessons and narration → Moves: change a video**. The moonwalk needs a clear, smooth floor.
 
 ## Show day, the day before and the day after (version 1.5)
 
@@ -236,6 +244,10 @@ in one of each, and says so when a title doesn't match its kind ("Check this one
 unsure of, and tap **Change** to pick another or leave one out. If YouTube refuses the search, nothing
 is added. **Do the rest later** keeps the new song in **Songs** and takes her back to the one she was
 on. **Change the key** and **Forget the key** are on the same screen.
+
+**To look for one video** (version 1.11): **Videos → Find a video** adds one to the song she's on, and
+**Find another** beside a video, a lesson or a move looks for a different one. Each search uses a
+little of the same daily allowance.
 
 **Songs** lists every song with how far its setup has got: **Carry on**, **Work on this song** or
 **Check or change**. Typing a song by hand and importing a song pack are under **Other ways to add a

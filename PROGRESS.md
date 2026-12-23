@@ -7,9 +7,14 @@
 
 ## Status
 
-- **Version 1.10.0 (2026-12-23)**: the coach reads the moves aloud (see "Version 1.10" below). The owner
-  OK'd the release; it goes live when its pull request (branch `moves-voice`) is merged, after every
-  GitHub check has passed. The grown-ups' page shows the version and build that are live.
+- **Version 1.11.0 is built on branch `easy-setup`, not live:** a new song sets itself up, and searching
+  for one video (see "Version 1.11" below). It waits for the owner's OK.
+- **Version 1.10.0 is live (2026-12-23), build c877886**, pull request 6 with the owner's OK: the coach
+  reads the moves aloud, and stops the moment a video is started (see "Version 1.10" below). Merged
+  after GitHub's iPad checks (run 51136222298) passed 278/278 and the same 278 had passed on this Mac.
+  The live site was checked in WebKit at iPad size, both ways up, and in a Chromium browser, where the
+  videos really play: a real advert came up before the arm wave and the coach stayed quiet for it.
+  Nobody but the owner can say how the recordings sound: they were checked by transcript only.
 - **Version 1.9.0 is live (2026-12-22), build 0c8b135**, merged as pull request 4 with the owner's OK:
   a recording fix, setup that starts from a song's name, a tidier home for her, and Moves (see
   "Version 1.9" below). The deploy (run 51098174324) passed. Checked in WebKit against the live site at
@@ -148,6 +153,46 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
+## Version 1.11 (on branch `easy-setup`, not live)
+
+The owner (2026-12-23): can setup be automatic, with the karaoke video, the words and the sections found
+for each song; and yes to searching for videos. Checks first for each part. Save version stays 7.
+
+- **Searching for one video:** `searchVideos` in `src/model/find-videos.ts`, the screen part in
+  `src/screens/grownups/video-search.ts`: Find a video on Videos, Find another on each YouTube video,
+  lesson and move. The key form is shared (`youtube-key-form.ts`).
+- **Words, times and sections:** `src/model/find-words.ts` asks lrclib.net (free, no key), picks the best
+  version and splits it where the gaps and repeats are; a block that comes back is the chorus. It gives
+  up after 12 seconds. Nothing found, or no answer: the song is made as before. `src/model/romanize.ts`
+  writes Korean the way it sounds. The names are a good guess, not a fact: the grown-ups can rename them.
+- **The karaoke video as her music:** `track.playAlong` (optional). `hasMusic` in `src/model/setup.ts` is
+  what counts as having music now, not `mediaId`. Her own file always wins. It is only chosen by itself
+  when words were found; otherwise setup offers **Use the karaoke video**.
+- **One tap:** `wizard.lineUp` (optional) says the times haven't been lined up with this music. `lineUp`
+  moves every section and line together. The tap works only while the song itself plays, so not during a
+  YouTube advert. She can practise before it is done, but the words will then be early or late.
+  Tried on YouTube's real player (Chromium, a well-known song's real words): one tap moved all nine
+  sections and their lines by the same 4.01 s. That try found a fault: a press on setup's Play before
+  YouTube's player was ready was lost. Play now waits for it, on the section-tapping screens too.
+- **The coach** says the numbered names (Chorus 2, Verse 3): 19 new clips, 184 characters; 361 in all.
+- **Existing checks changed, with the owner's OK (2026-12-23):** `tests/unit/lyrics.test.ts` (lrclib.net
+  allowed, from `find-words.ts` only) and `e2e/helpers.ts` (its stand-in answer, and the off-site watcher).
+- **New checks:** `video-search`, `auto-setup` (e2e); `video-search`, `find-words`, `romanize` (unit).
+- **Final checks (2026-12-23):** typecheck and build clean; unit 557/557 in 58 files; voice check 361
+  clips; WebKit 301/304 (152 checks, both ways up) with another project's checks running on the same Mac
+  (load 50 to 150). The other three passed when repeated as it calmed: `youtube.spec.ts` marking a local
+  video, both ways up, 8 of 8, and `guide.spec.ts` "recording and Showtime start at Off", portrait, 6 of 6
+  (it had logged a WebKitBlobResource error, seen since 1.2). The first waits two seconds of real time and
+  needs a second of video to have played; at that load it failed 2 of 8 on 1.10.0's code too, and 3 of 8
+  here. Waiting for the video's own clock would steady it: ask the owner first, it is an existing check.
+- **For the iPad:** a new song with the owner's real YouTube key; the one tap on the iPad's own player;
+  how well the found words fit the karaoke video all the way through; the new section names by ear.
+
+- D54. The app may ask lrclib.net for a song's words, only when a grown-up adds or fills in a song. It gets
+  the song and singer typed and nothing about her. No lyrics in this repo, checks included: placeholders.
+- D55. YouTube's audio is never downloaded: the karaoke video plays in YouTube's own player, so it needs the
+  internet and may show adverts. A file is still best for the show.
+
 ## Version 1.10: the coach reads the moves
 
 The owner (2026-12-23): record the coach's voice for the moves. Checks first:
@@ -172,7 +217,7 @@ The owner (2026-12-23): record the coach's voice for the moves. Checks first:
   one in `e2e/moves-voice.spec.ts`, which failed before the fix.
 - The moves' videos, played for real in a Chromium browser on the live 1.9.1 (2026-12-23): the 13
   different videos all open; 11 played from their start time, the robot and the moonwalk showed an
-  advert first. Playwright's WebKit only shows that the player loads, not that the video plays.
+  advert first, and played from theirs on the live 1.10.0. Playwright's WebKit only shows that the player loads, not that the video plays.
 - Checks: typecheck and build clean; voice check 342 clips; WebKit 276/276 in one run before the advert
   fix; the full set again on the final build, on this Mac and on GitHub, before the merge.
 

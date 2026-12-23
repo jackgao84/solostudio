@@ -5,13 +5,18 @@
  * of those found, or left out. If YouTube refuses, it says why and adds nothing; the song can also
  * start without videos. The song she was on waits in her library, and "Do the rest later" puts her
  * back on it.
+ *
+ * Version 1.11: the words come too, with their times (find-words.ts), split into sections, and the
+ * karaoke video found is her music, so what is left is one tap to line them up.
  */
-import { go, save, update } from '../../app/ctx'
+import { go, save, today, update } from '../../app/ctx'
 import type { Screen } from '../../app/router'
 import { watchUrl } from '../../media/youtube-util'
-import { autoPicks, findVideos, looksLikeKey, SEARCHES, SONGS_PER_DAY, titleSays, type Candidate, type FindError, type Picks } from '../../model/find-videos'
+import { autoPicks, findVideos, SEARCHES, titleSays, type Candidate, type Picks } from '../../model/find-videos'
+import { findWords, sectionsFromWords, type FoundWords } from '../../model/find-words'
+import { fillWords, setupUsable, useKaraoke } from '../../model/setup'
 import { roleName, type PackRole } from '../../model/song-pack'
-import { setSongVideos, startSong } from '../../model/song-setup'
+import { currentProject, setSongVideos, startSong } from '../../model/song-setup'
 import { pickSong, renameSong, songList } from '../../model/songs'
 import { SONG_NAME_MAX } from '../../storage/schema'
 import { store } from '../../storage/store'
@@ -20,22 +25,14 @@ import { button, confirmButton } from '../../ui/components'
 import { append, h, type Child } from '../../ui/dom'
 import { songTitle } from '../kid/songs'
 import { field, grownScreen, quietDone, savedNote } from './common'
+import { foundWordsRow } from './found-words'
 import { setupDots } from './project'
-
-const FIND_ERRORS: Record<FindError, string> = {
-  'no-key': 'Save a YouTube key first.',
-  'bad-key': 'YouTube didn’t accept the key. Check it was copied whole, and that it isn’t limited to other websites.',
-  'not-enabled': 'The key works, but YouTube Data API v3 isn’t switched on for it yet. Switch it on in Google Cloud, wait a few minutes, then try again.',
-  quota: `Today’s searches are used up (about ${SONGS_PER_DAY} songs a day). They start again tomorrow.`,
-  offline: 'The iPad seems to be offline. Connect to the internet and try again.',
-  other: 'YouTube didn’t answer the search. Try again in a moment.',
-}
+import { FIND_ERRORS, keyForm, oops } from './youtube-key-form'
 
 /** What to look for when a picked video's title doesn't say it is the kind it was picked for. */
 const KIND_WORD: Partial<Record<PackRole, string>> = { mirrored: 'mirrored', tutorialFull: 'tutorial', tutorialParts: 'tutorial', slow: 'slow', karaoke: 'karaoke' }
 
 const videosWord = (n: number) => `${n} ${n === 1 ? 'video' : 'videos'}`
-const oops = (text: string) => h('p', { class: 'import-error' }, text)
 
 export const newSongScreen: Screen = (root) => {
   const card = h('section', { class: 'card stack new-song' })
@@ -46,6 +43,8 @@ export const newSongScreen: Screen = (root) => {
     append(card, children)
   }
   const before = save().songId
+  /** She had a song she could practise before this one. */
+  const wasReady = save().setup.complete
   let gone = false
   let typed = ''
 
@@ -65,7 +64,7 @@ export const newSongScreen: Screen = (root) => {
       field('Song and singer', song),
       h('div', { class: 'row' }, button('Make this song', make, { variant: 'primary', class: 'btn--big' })),
       status,
-      h('p', { class: 'note' }, 'Solo Studio finds its videos on YouTube and fills them in: lyrics, the official video, a live one, mirrored dance practice, tutorials, slow and karaoke. After that: the music, her words, a tap as each section starts, and the show date.'),
+      h('p', { class: 'note' }, 'Solo Studio finds its videos on YouTube and fills them in: lyrics, the official video, a live one, mirrored dance practice, tutorials, slow and karaoke. It finds the words too, on lrclib.net, a free lyrics site, and marks each section. After that: one tap to line them up, and the show date.'),
       readYouTubeKey() ? keyRow() : null,
     )
   }
@@ -90,49 +89,27 @@ export const newSongScreen: Screen = (root) => {
 
   /** Once per iPad: the grown-ups' own YouTube key. */
   const askKey = () => {
-    const key = h('input', { name: 'youtube-key', type: 'text', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off' })
     status.replaceChildren()
     show(
-      h('h2', null, 'One time only: your YouTube key'),
-      h('p', null, 'YouTube asks every app for a key before it can search. Yours is free, and stays on this iPad.'),
-      field('YouTube key', key),
-      h(
-        'div',
-        { class: 'row' },
-        button(typed ? 'Save key and find the videos' : 'Save key', () => {
-          if (!looksLikeKey(key.value)) return status.replaceChildren(oops('That doesn’t look like a YouTube key: it starts with AIza and is 39 characters long.'))
-          writeYouTubeKey(key.value)
+      ...keyForm({
+        save: typed ? 'Save key and find the videos' : 'Save key',
+        saved: () => {
           if (typed) void find()
           else ask()
-        }, { variant: 'primary' }),
-        typed ? button('Start it without videos', () => begin({}, {}), { variant: 'quiet' }) : null,
-      ),
-      status,
-      h(
-        'details',
-        { class: 'more' },
-        h('summary', null, 'How to get a key (free, about 10 minutes)'),
-        h(
-          'ol',
-          { class: 'key-steps' },
-          h('li', null, 'On a computer, open console.cloud.google.com and sign in with your Google account.'),
-          h('li', null, 'In the project picker at the top, choose New project, name it Solo Studio and create it.'),
-          h('li', null, 'In APIs & Services, Library, search for YouTube Data API v3 and choose Enable.'),
-          h('li', null, 'In APIs & Services, Credentials, choose Create credentials, API key, and copy it.'),
-          h('li', null, 'On the key, choose Edit. Limit it to this app’s website and to YouTube Data API v3 (SETUP.md has the exact words), then save.'),
-          h('li', null, 'Paste it above.'),
-        ),
-      ),
+        },
+        status,
+        also: typed ? button('Start it without videos', () => void withoutVideos(), { variant: 'quiet' }) : null,
+      }),
     )
   }
 
   /** Every kind searched, one of each picked, and the song made. */
   const find = async () => {
-    show(setupDots({ done: ['song'] }), h('h2', null, `Finding videos for ${typed}…`), h('p', { class: 'note', role: 'status' }, 'A few seconds: one search for each kind of video.'))
-    const r = await findVideos(readYouTubeKey(), typed)
+    show(setupDots({ done: ['song'] }), h('h2', null, `Finding videos for ${typed}…`), h('p', { class: 'note', role: 'status' }, 'A few seconds: one search for each kind of video, and one for the words.'))
+    const [r, words] = await Promise.all([findVideos(readYouTubeKey(), typed), findWords(typed)])
     if (gone) return
     const picks = autoPicks(r.found)
-    if (!r.error && Object.values(picks).some(Boolean)) return begin(r.found, picks)
+    if (!r.error && Object.values(picks).some(Boolean)) return begin(r.found, picks, words)
     ask()
     status.replaceChildren(
       oops(r.error ? FIND_ERRORS[r.error] : 'YouTube found nothing for that. Check the spelling, or try the song’s name on its own.'),
@@ -141,28 +118,52 @@ export const newSongScreen: Screen = (root) => {
         'div',
         { class: 'row' },
         r.error === 'bad-key' ? button('Change the key', () => askKey(), { variant: 'quiet' }) : null,
-        button('Start it without videos', () => begin({}, {}), { variant: 'quiet' }),
+        button('Start it without videos', () => void withoutVideos(), { variant: 'quiet' }),
       ),
     )
   }
 
-  const begin = (found: Partial<Record<PackRole, Candidate[]>>, picks: Picks) => {
+  /** No videos: the words are still looked up. */
+  const withoutVideos = async () => {
+    show(setupDots({ done: ['song'] }), h('h2', null, `Finding the words for ${typed}…`))
+    const words = await findWords(typed)
+    if (!gone) begin({}, {}, words)
+  }
+
+  /** The song is made with everything found: its videos, and its words with the karaoke video as her music. */
+  const begin = (found: Partial<Record<PackRole, Candidate[]>>, picks: Picks, words: FoundWords) => {
     update((d) => {
       startSong(d, typed, picks)
+      if (!words.versions.length) return
+      fillWords(d, sectionsFromWords(words.versions[0]), new Date())
+      useKaraoke(d)
     })
     store().flush()
-    review(found, picks)
+    review(found, picks, words)
   }
 
   /** Step 2: what was filled in, each one changeable. */
-  const review = (found: Partial<Record<PackRole, Candidate[]>>, picks: Picks) => {
+  const review = (found: Partial<Record<PackRole, Candidate[]>>, picks: Picks, words: FoundWords) => {
     const id = save().songId
     const searched = Object.keys(found).length > 0
     const title = h('h2')
     const count = () => {
       const n = Object.values(picks).filter(Boolean).length
       title.textContent = searched ? `${videosWord(n)} added` : `${save().profile.songName} is ready for its music`
+      // Ready to practise while it has its music, words and starts; leaving one out takes that back.
+      update((d) => void (d.setup.complete = wasReady || setupUsable(d)))
+      const next = currentProject(save(), today()).next
+      music.hidden = !save().track.playAlong
+      onward.replaceChildren(
+        next === 'lineUp' || (next === 'starts' && words.versions.length)
+          ? button(next === 'lineUp' ? 'Next: line up the words' : 'Next: where each section starts', () => go('/grownups/setup?step=starts'), { variant: 'primary', class: 'btn--big' })
+          : next === 'lines' && words.versions.length
+            ? button('Next: her words', () => go('/grownups/setup?step=lines'), { variant: 'primary', class: 'btn--big' })
+            : button('Next: add the music', () => go('/grownups/setup?step=track'), { variant: 'primary', class: 'btn--big' }),
+      )
     }
+    const onward = h('div', { class: 'row' })
+    const music = h('section', { class: 'found-words', 'data-music': 'karaoke' }, h('h3', null, 'Her music'), h('p', { class: 'note' }, 'The karaoke video, until you add a file of your own. It needs the internet, and YouTube may show an advert first.'))
     count()
     const name = h('input', { name: 'song-name', type: 'text', maxlength: SONG_NAME_MAX, autocomplete: 'off', value: save().profile.songName })
     name.addEventListener('change', () => {
@@ -174,14 +175,19 @@ export const newSongScreen: Screen = (root) => {
       setupDots(),
       title,
       searched ? h('p', { class: 'note' }, 'Filled in for you. Watch any you’re unsure of before she uses it.') : h('p', { class: 'note' }, 'Its videos can be added any time in Videos.'),
+      foundWordsRow(words, count),
+      music,
       searched ? h('div', { class: 'find-results' }, ...SEARCHES.map((s) => kindRow(s.role, found[s.role] ?? [], picks, count))) : null,
       field('Song name', name, 'What she sees it called.'),
-      h('div', { class: 'row' }, button('Next: add the music', () => go('/grownups/setup?step=track'), { variant: 'primary', class: 'btn--big' })),
+      onward,
       h(
         'div',
         { class: 'row' },
         button('Do the rest later', () => {
-          update((d) => pickSong(d, before))
+          update((d) => {
+            pickSong(d, before)
+            d.setup.complete = wasReady
+          })
           go('/grownups/songs')
         }, { variant: 'quiet' }),
         h('span', { class: 'note' }, `She goes back to ${lastName} until you carry on.`),
