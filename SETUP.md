@@ -126,7 +126,7 @@ show. Without one, her day is simply the next lessons on her path.
 
 ## The practice room (version 1.3, no setup needed)
 
-- **Practice room** is on the welcome screen and next to **Start today's practice** on her home page.
+- **Practice room** is on the welcome screen and under **More** on her home page.
   She picks a video (mirrored follow-along, tutorials, performance, original, listen-and-read, slow
   music, any video you added) or **My track** once her track is on the iPad, and plays it at her
   speed.
@@ -176,20 +176,25 @@ never undoes anything she ticked.
 
 ## Her home page
 
-An ordinary day fits on one screen (version 1.9). At the top are **Start today's practice** and the
-**Practice room**, then the D-day and today's lessons, one row each: a tap anywhere on a row opens it.
-**Change the order** brings out the arrows that move them. Below are the next four lessons on her
-path, and **See the whole path** opens the rest: eight skill lessons (counting, learning a dance, a voice warm-up, rap basics, breathing
+She opens the app and taps one thing (version 1.13): **Start today's practice**. The button says what
+comes first and about how long the day is. Part way through the day it says **Carry on** and what is
+next, and opens the section she was on (or the start of that step, if the app was closed in between).
+Under it are the D-day and today's lessons, one row each: a tap anywhere on a row opens it. When today
+is done, that takes the button's place and everything below opens by itself.
+
+**More** opens the rest: the **Practice room**; **Change the order**, which brings out the arrows that
+move today's lessons; the next four lessons on her path, and **See the whole path** for all of it:
+eight skill lessons (counting, learning a dance, a voice warm-up, rap basics, breathing
 while she raps and dances, marking and full out, expressions, performing), each just before the
 first lesson that needs it, and a Rap, a Dance and a Together lesson for each section, with its
 stage lights.
 Finished lessons fold away. **Start today's practice** runs today's lessons one after another, and
-the coach says what's next. The bottom row opens Showtime, Sections, Lessons, Moves, My clips and
+the coach says what's next. The bottom row of **More** opens Showtime, Sections, Lessons, Moves, My clips and
 Sounds (and My songs, once there is a second song).
 
 ## Moves: skills for any song (version 1.9)
 
-**Moves**, on her home page, has sixteen skills that belong to no song, so she can work on them any
+**Moves**, on her home page under **More**, has sixteen skills that belong to no song, so she can work on them any
 time, with nothing set up:
 
 - **Isolations**: head, shoulders, chest, hips
@@ -258,7 +263,7 @@ song**.
 ## Lessons, narration and videos
 
 - **Grown-ups → Lessons and narration**: **Read lessons aloud** turns the coach's reading of the
-  lessons and moves on or off (the cues stay; she can turn those down or off in **Today → Sounds**). Each skill
+  lessons and moves on or off (the cues stay; she can turn those down or off in **Today → More → Sounds**). Each skill
   lesson's video can be swapped here: paste a YouTube link and a start time (m:ss). So can each
   move's, under **Moves: change a video**.
 - **Videos** (as before): seven reference videos. No video needs marking: tutorials and the
@@ -283,7 +288,7 @@ song**.
    opening pose's count) and keeps the clip with her run-throughs.
 2. **Notes**: a **teacher's note** per section, and a **note for her** on her home page until she taps
    **Got it**.
-3. **Today → Sounds** (hers): a volume and an off switch for the spoken cues and for the sound
+3. **Today → More → Sounds** (hers): a volume and an off switch for the spoken cues and for the sound
    effects. Set them with her, with the iPad where it will stand.
 
 ## Back up
@@ -320,7 +325,7 @@ track, local videos and clips.)
 These can't be checked anywhere else:
 
 - **The coach's voice** (1.2): open a lesson and listen; the line being read lights up. If nothing is
-  heard, check the ring/silent switch, the volume and **Today → Sounds**.
+  heard, check the ring/silent switch, the volume and **Today → More → Sounds**.
 - **The count-in lands on the beat** of her track, and the music comes in on the 1. If it feels off,
   check the beat (step 6).
 - **The beat worked out from her real track** (1.2): check it against the click in step 6.
@@ -353,4 +358,4 @@ These can't be checked anywhere else:
 - **After the show** (1.5): the press and hold for the next show needs a grown-up's full hold on the
   real touch screen (a tap does nothing), and the date picker on the next-show screen works.
 - **Sound levels**: the coach, the stage-light sound, the crowd and the applause at a comfortable
-  level from where she dances (Today → Sounds).
+  level from where she dances (Today → More → Sounds).

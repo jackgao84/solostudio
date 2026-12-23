@@ -7,6 +7,8 @@
 
 ## Status
 
+- **Version 1.13.0 is built on branch `one-button-day`, not live:** one button starts her day (see
+  "Version 1.13" below). It waits for the owner's OK.
 - **Version 1.12.0 is live (2026-12-24), build 722ac28**, pull request 8 with the owner's OK: song setup
   on one page, with a karaoke video that fits (see "Version 1.12" below). Merged after GitHub's iPad
   checks (run 51389574082) passed 312/312. The live site was checked in WebKit at iPad size, both ways
@@ -164,6 +166,30 @@
     (Playwright's WebKit drops overrides on the navigator objects ~2 s after load); the offline and
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
+
+## Version 1.13 (on branch `one-button-day`, not live)
+
+The owner (2026-12-23, "Yes, start"): her side the same way as setup: she opens the app and taps one
+button to start the day's practice. Home had about two dozen things to tap; Start was one of them.
+
+- **One button:** Start is as wide as the page and says what comes first and about how long the day is
+  (`aheadToday` in `src/model/session.ts`). Part way through it is Carry on, says what is next, and opens
+  the section she left (`resumeAt`; her place is in memory, so after a reload it is the start of that
+  step). Once today is done, that is said where the button was.
+- **More** holds the practice room, Change the order, her path and the other pages. It stays open while
+  she looks around and folds when she practises; on a finished day it is all simply there. A note for
+  her, the tour and any check that is due stay in view. Show day and after the show are as they were.
+- **Two small faults put right:** in the session, a step whose time was up said "tap All done" beside a
+  button called Next; and a check today's practice already covered was listed a second time.
+- **Existing checks changed, with the owner's OK (2026-12-24), 27 of them:** 23 tap More first
+  (`openMore` in `e2e/helpers.ts`) and check the same things; two in `day-before` tap Carry on; in
+  `home-tidy`, what must fit on one screen is Start, today's steps and More, no longer the pages behind
+  it; in `room`, the practice room is big and one tap away, no longer beside Start (that was 1.3's brief;
+  the owner chose More).
+- **New checks:** `one-button-day` (e2e), and more in `session` (unit).
+
+- D57. Next stays her tap, even when a step's time is up: the timer is gentle and moves nothing on by itself
+  (as in the first brief).
 
 ## Version 1.12 (live 2026-12-24)
 
