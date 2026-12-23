@@ -212,6 +212,15 @@ is the second, and needs a trial on the iPad first.
   20 seconds, with Try again; a dance YouTube can't play leaves her own video to watch; the screen starts
   with the demo that has her part in it, and says when one doesn't; a video she picked is kept when she
   leaves the page meanwhile; one from Photos is no longer shown like a mirror in My clips.
+- **A second reading of what was rewritten (2026-12-24)** found nine more, all fixed: in her loop the two
+  drifted up to a quarter of a second after about seven rounds; on a slow iPad hers could jump for ever;
+  by itself her video kept the pair's speed under "100%"; a run-through of another song still offered Watch
+  in time; a demo heard on an earlier track was never heard again on the new one; a video could be filed
+  under the wrong part while the words waited for the line-up tap; Play both after filming stuck on a demo
+  that can't be opened; one child's waiting video was lost when a sister added one; and "Listening" stayed.
+- **Checks so far (2026-12-24):** 628 unit checks pass. **The iPad checks have not run on this version yet:**
+  this Mac ran out of memory in the night and could not open a page within two minutes, even one at a time.
+  Before the review, 339 of 340 had passed.
 - **New checks:** `in-time` and `pair-player` (unit), `in-time` (e2e), and two small iPhone-style videos of
   made-up music in `tests/fixtures` (`make-video.swift` made them). No existing check changed.
 
