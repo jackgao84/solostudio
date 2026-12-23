@@ -145,6 +145,8 @@ export const TOGETHER_S = 0.04
 const JUMP_S = 0.7
 /** Standing still, it is put exactly where it belongs. */
 const STILL_S = 0.05
+/** How firmly it catches up: this much faster for every second it is behind. */
+const CATCH_UP = 2.5
 /** The most it hurries or eases to catch up. */
 const HURRY = 0.2
 
@@ -180,5 +182,5 @@ export function follow(p: Pair, now: PairNow): PairMove {
   if (!now.moving) return { play: false, rate: base, seek: Math.abs(off) > STILL_S ? hundredths(want) : null }
   if (Math.abs(off) > JUMP_S) return { play: true, rate: base, seek: want + now.late }
   if (Math.abs(off) <= TOGETHER_S) return { play: true, rate: base, seek: null }
-  return { play: true, rate: base * (1 + hundredths(Math.max(-HURRY, Math.min(HURRY, -off * 0.8)))), seek: null }
+  return { play: true, rate: base * (1 + hundredths(Math.max(-HURRY, Math.min(HURRY, -off * CATCH_UP)))), seek: null }
 }

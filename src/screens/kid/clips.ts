@@ -20,7 +20,7 @@ import { me } from '../../app/profiles'
 
 const C = KID_COPY.clips
 
-/** How long a video lasts (seconds), or null when this iPad can't play it. */
+/** How long a video lasts (seconds; 0 when the file doesn't say), or null when this iPad can't play it. */
 function videoLength(f: Blob): Promise<number | null> {
   return new Promise((resolve) => {
     const v = document.createElement('video')
@@ -36,7 +36,7 @@ function videoLength(f: Blob): Promise<number | null> {
     v.preload = 'metadata'
     v.muted = true
     v.playsInline = true
-    v.onloadedmetadata = () => done(v.videoWidth > 0 && Number.isFinite(v.duration) ? v.duration : null)
+    v.onloadedmetadata = () => done(v.videoWidth > 0 ? (Number.isFinite(v.duration) ? v.duration : 0) : null)
     v.onerror = () => done(null)
     v.src = url
   })
@@ -82,7 +82,7 @@ export const clipsScreen: Screen = (root) => {
     const heard = save().track.mediaId ? await hear(f) : null
     const line = heard && (await onTrack(save(), heard))
     if (!still()) return
-    const part = line && partOf(save(), line, length)
+    const part = line && partOf(save(), line, length || heard!.print.length)
     if (part) return keep(f, part, line, true)
     const sections = sectionsInOrder()
     if (!sections.length) return keep(f, 'run', line, false)

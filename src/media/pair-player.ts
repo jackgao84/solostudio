@@ -13,12 +13,14 @@ export interface PairPlayer extends Player {
 
 /** The demo's clock has stood still this long: it is waiting for something. */
 const WAITING_MS = 600
+/** A video started or stopped with its own button is noticed after this long. */
+const OWN_BUTTON_MS = 800
 /** Her video is given this long after a jump before it is judged again. */
 const SETTLE_MS = 500
 /** The most a jump is allowed for. */
 const MOST_LATE = 0.6
 
-export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPart: { from: number; to: number }): PairPlayer {
+export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPart: { from: number; to: number }, opts: { joins?: boolean } = {}): PairPlayer {
   let pair = firstPair
   let part = firstPart
   let on = false
@@ -31,11 +33,13 @@ export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPar
   let moved = false
   let jumpedAt = -Infinity
   let judged = true
+  let stoppedAt = -Infinity
 
   const place = (t: number) => mine.seek(Math.max(0, t * pair.rate + pair.shift))
 
   const stop = () => {
     on = false
+    stoppedAt = performance.now()
     cancelAnimationFrame(raf)
     demo.pause()
     mine.pause()
@@ -56,6 +60,8 @@ export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPar
       changedAt = now
     }
     if (t >= part.to) return finish()
+    // Stopped with YouTube's own button (loading counts as playing).
+    if (moved && !demo.playing() && now - changedAt > OWN_BUTTON_MS) return stop()
     const moving = moved && demo.playing() && now - changedAt < WAITING_MS
     // YouTube tells its time a few times a second: between those, count on.
     const demoNow = moving ? t + ((now - changedAt) / 1000) * speed : t
@@ -77,6 +83,22 @@ export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPar
     raf = requestAnimationFrame(tick)
   }
 
+  const start = () => {
+    on = true
+    last = -1
+    moved = false
+    jumpedAt = -Infinity
+    demo.play()
+    // Started by her own tap, as iPadOS wants; it waits for the demo from the next frame on.
+    mine.play()
+    raf = requestAnimationFrame(tick)
+  }
+  const watch = opts.joins
+    ? window.setInterval(() => {
+        if (!on && demo.playing() && performance.now() - stoppedAt > OWN_BUTTON_MS) start()
+      }, 250)
+    : 0
+
   const player: PairPlayer = {
     kind: demo.kind,
     ready: Promise.all([demo.ready, mine.ready]).then(() => undefined),
@@ -87,14 +109,7 @@ export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPar
         demo.seek(part.from)
         place(part.from)
       }
-      on = true
-      last = -1
-      moved = false
-      jumpedAt = -Infinity
-      demo.play()
-      // Started by her own tap, as iPadOS wants; it waits for the demo from the next frame on.
-      mine.play()
-      raf = requestAnimationFrame(tick)
+      start()
     },
     pause: stop,
     seek: (t) => {
@@ -128,6 +143,7 @@ export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPar
       if (!on) place(Math.max(part.from, Math.min(part.to, demo.time())))
     },
     destroy: () => {
+      if (watch) window.clearInterval(watch)
       stop()
       demo.onEnded = null
     },

@@ -119,7 +119,7 @@ export const compareScreen: Screen = (root, { params }) => {
     clearControls()
     say('')
     let now = p
-    const both = pairPlayer(demo, mine, p, part)
+    const both = pairPlayer(demo, mine, p, part, { joins: true })
     pair = both
     mine.setMuted(true)
     demo.setMuted(false)
