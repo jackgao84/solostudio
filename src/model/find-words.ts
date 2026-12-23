@@ -168,6 +168,16 @@ const OTHER_TAKE = /remix|sped ?up|slowed|nightcore|karaoke|instrumental|\blive\
 /** Written in letters an English reader can sound out (accents included). */
 const readable = (v: WordsVersion) => v.lines.filter((l) => /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(l.text)).length <= v.lines.length * 0.1
 
+/**
+ * What to call the song (1.12): the site's own name for it when that is just what was typed without
+ * the singer, else what was typed.
+ */
+export function songNameFrom(typed: string, v: Pick<WordsVersion, 'title'> | undefined): string {
+  const title = v?.title.trim() ?? ''
+  if (!title || / [-–|] /.test(title)) return typed
+  return norm(title) && ` ${norm(typed)} `.includes(` ${norm(title)} `) ? title : typed
+}
+
 /** The versions worth offering, the best first; the same words are offered once. */
 export function bestWords(list: readonly WordsVersion[], typed: string): WordsVersion[] {
   const want = new Set(norm(typed).split(' '))

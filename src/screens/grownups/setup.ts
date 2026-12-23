@@ -24,10 +24,10 @@ import type { Player } from '../../media/player'
 import { probeDuration, trackPlayer, unloadTrack } from '../../media/track'
 import { doubleTempo, halfTempo, nudgeOffset } from '../../model/beat'
 import { isDayKey } from '../../model/dates'
-import { applySongText, clickTimes, firstLine, fitLines, hasMusic, karaokeOf, lineUp, musicChanged, needsLineUp, parseSongText, setupUsable, songText, stepsDone, useKaraoke } from '../../model/setup'
-import { formatTime, spanOf, tapToMediaTime } from '../../model/timing'
+import { applySongText, clickTimes, firstLine, fitLines, hasMusic, karaokeOf, musicChanged, needsLineUp, parseSongText, setupUsable, songText, stepsDone, useKaraoke } from '../../model/setup'
+import { formatTime, spanOf } from '../../model/timing'
 import { media, newMediaId } from '../../storage/media'
-import { showAhead } from '../../model/song-setup'
+import { setShow, showAhead } from '../../model/song-setup'
 import { DEFAULT_HOLIDAY_MINUTES, DEFAULT_SCHOOL_MINUTES, REQUIRED_WIZARD_STEPS, WIZARD_STEPS, type SaveData, type WizardStep } from '../../storage/schema'
 import { store } from '../../storage/store'
 import { button, filePick } from '../../ui/components'
@@ -37,7 +37,8 @@ import { field, grownScreen, quietDone, savedNote } from './common'
 import { newShowForm } from './new-show'
 import { askPersistenceOnce } from './plan'
 import { setupDots } from './project'
-import { playWhenReady, tapper } from './tapper'
+import { lineUpControls } from './line-up'
+import { tapper } from './tapper'
 import { wordsFinder } from './found-words'
 
 const STEPS: Record<WizardStep, { title: string; about: string }> = {
@@ -320,37 +321,13 @@ export const setupWizard: Screen = (root, { query }) => {
 
   /** Everything is marked already: one tap, as the first words start, moves it all to fit this music (1.11). */
   function lineUpBody(player: Player, box: HTMLElement): HTMLElement {
-    const first = firstLine(save())!
-    const done = (at: number | null) => {
-      update((d) => {
-        if (at == null) delete d.wizard.lineUp
-        else lineUp(d, at, save().track.duration ?? player.duration())
-      })
-      const by = at == null ? 0 : Math.round((at - first.at) * 10) / 10
-      lined = at == null ? 'Kept as they are. Tap Hear it on one or two to check.' : `Lined up${by ? `: every section moved ${Math.abs(by)} seconds ${by > 0 ? 'later' : 'earlier'}` : ''}. Tap Hear it on one or two to check.`
+    const c = lineUpControls(player, (said) => {
+      lined = `${said} Tap Hear it on one or two to check.`
       markDone('starts', false)
       lined = ''
-    }
-    const play = button('Play the music', () => (player.playing() ? player.pause() : player.play()), { variant: 'primary' })
-    playWhenReady(play, player)
-    // Only while the song itself is playing: before that, or during a YouTube advert, a tap would move everything wrongly.
-    const now = button('The words start now', () => player.playing() && done(tapToMediaTime(player.time(), player.rate())), { class: 'tap-big', variant: 'primary', disabled: true })
-    const watch = window.setInterval(() => {
-      const on = player.playing()
-      now.disabled = !on
-      play.textContent = on ? 'Pause' : 'Play the music'
-    }, 100)
-    cleanup.push(() => window.clearInterval(watch))
-    return h(
-      'div',
-      { class: 'stack line-up' },
-      h('p', null, 'Play the music and tap once, right when this would start:'),
-      h('p', { class: 'line-up__first' }, first.text),
-      h('div', { class: 'row tap-starts' }, play, now),
-      save().track.mediaId ? null : h('p', { class: 'note' }, 'If an advert plays first, wait for the song.'),
-      box,
-      h('div', { class: 'row' }, button('Keep them as they are', () => done(null), { variant: 'quiet' })),
-    )
+    })
+    cleanup.push(c.destroy)
+    return h('div', { class: 'stack line-up' }, c.el, box)
   }
 
   function followBody(): HTMLElement {
@@ -544,15 +521,12 @@ export const setupWizard: Screen = (root, { query }) => {
             s.profile.name = performerName.value.trim()
             s.showtime.walkOnSeconds = walk
             if (isDayKey(date)) {
-              s.show = { name: showName.value.trim() || 'the show', date }
-              s.plan = {
-                startDate: s.plan?.startDate && s.plan.startDate <= today() ? s.plan.startDate : today(),
+              setShow(s, { name: showName.value, date }, today(), {
                 holidayStart: isDayKey(holidayStart.value) ? holidayStart.value : null,
                 holidayEnd: isDayKey(holidayEnd.value) ? holidayEnd.value : null,
                 schoolMinutes: minutes(schoolMinutes, DEFAULT_SCHOOL_MINUTES),
                 holidayMinutes: minutes(holidayMinutes, DEFAULT_HOLIDAY_MINUTES),
-                lightWeekday: s.plan?.lightWeekday ?? 6,
-              }
+              })
             }
           })
           status.replaceChildren(savedNote(isDayKey(date) ? 'Saved. Today’s plan counts back from the show.' : 'Saved. Add a show date any time for a plan counted back from it.'))
