@@ -170,12 +170,20 @@ const readable = (v: WordsVersion) => v.lines.filter((l) => /[^\p{Script=Latin}\
 
 /**
  * What to call the song (1.12): the site's own name for it when that is just what was typed without
- * the singer, else what was typed.
+ * the singer, else what was typed. The site often titles a song "Singer - Song", so the singer comes
+ * off; if the best version's title is still untidy, the same singer's next one is tried.
  */
-export function songNameFrom(typed: string, v: Pick<WordsVersion, 'title'> | undefined): string {
-  const title = v?.title.trim() ?? ''
-  if (!title || / [-–|] /.test(title)) return typed
-  return norm(title) && ` ${norm(typed)} `.includes(` ${norm(title)} `) ? title : typed
+export function songNameFrom(typed: string, versions: readonly Pick<WordsVersion, 'title' | 'singer'>[]): string {
+  const singer = norm(versions[0]?.singer ?? '')
+  for (const v of versions) {
+    if (norm(v.singer) !== singer) continue
+    const before = /^(.+?)\s*[-–|]\s*(.+)$/.exec(v.title)
+    const after = /^(.+)\s+[-–|]\s+(.+?)$/.exec(v.title)
+    const title = before && norm(before[1]) === singer ? before[2] : after && norm(after[2]) === singer ? after[1] : v.title
+    const name = norm(title)
+    if (name && ` ${norm(typed)} `.includes(` ${name} `) && !(singer && ` ${name} `.includes(` ${singer} `))) return title.trim()
+  }
+  return typed
 }
 
 /** The versions worth offering, the best first; the same words are offered once. */

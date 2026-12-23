@@ -150,7 +150,7 @@ export const newSongScreen: Screen = (root) => {
   /** The song is made with everything found: its videos, and its words with the karaoke video as her music. */
   const begin = (found: Partial<Record<PackRole, Candidate[]>>, picks: Picks, words: FoundWords) => {
     update((d) => {
-      startSong(d, songNameFrom(typed, words.versions[0]), picks)
+      startSong(d, songNameFrom(typed, words.versions), picks)
       if (!words.versions.length) return
       fillWords(d, sectionsFromWords(words.versions[0]), new Date())
       useKaraoke(d)
