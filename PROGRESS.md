@@ -178,6 +178,15 @@ for each song; and yes to searching for videos. Checks first for each part. Save
 - **Existing checks changed, with the owner's OK (2026-12-23):** `tests/unit/lyrics.test.ts` (lrclib.net
   allowed, from `find-words.ts` only) and `e2e/helpers.ts` (its stand-in answer, and the off-site watcher).
 - **New checks:** `video-search`, `auto-setup` (e2e); `video-search`, `find-words`, `romanize` (unit).
+- **Final checks (2026-12-23):** typecheck and build clean; unit 557/557 in 58 files; voice check 361
+  clips; WebKit 301/304 (152 checks, both ways up) with another project's checks running on the same Mac
+  (load 50 to 150). The other three passed when repeated as it calmed: `youtube.spec.ts` marking a local
+  video, both ways up, 8 of 8, and `guide.spec.ts` "recording and Showtime start at Off", portrait, 6 of 6
+  (it had logged a WebKitBlobResource error, seen since 1.2). The first waits two seconds of real time and
+  needs a second of video to have played; at that load it failed 2 of 8 on 1.10.0's code too, and 3 of 8
+  here. Waiting for the video's own clock would steady it: ask the owner first, it is an existing check.
+- **For the iPad:** a new song with the owner's real YouTube key; the one tap on the iPad's own player;
+  how well the found words fit the karaoke video all the way through; the new section names by ear.
 
 - D54. The app may ask lrclib.net for a song's words, only when a grown-up adds or fills in a song. It gets
   the song and singer typed and nothing about her. No lyrics in this repo, checks included: placeholders.
