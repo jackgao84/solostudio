@@ -4,7 +4,7 @@
  * song that has none yet.
  */
 import { save, update } from '../../app/ctx'
-import { findWords, sectionsFromWords, type WordsVersion } from '../../model/find-words'
+import { findWords, sectionsFromWords, type FoundWords, type WordsVersion } from '../../model/find-words'
 import { fillWords, setupUsable } from '../../model/setup'
 import { store } from '../../storage/store'
 import { button } from '../../ui/components'
@@ -34,7 +34,7 @@ function readThrough(): HTMLElement {
 }
 
 /** One row: what was found, with the other versions behind Change. */
-export function foundWordsRow(versions: WordsVersion[], onChange: () => void): HTMLElement {
+export function foundWordsRow({ versions, error }: FoundWords, onChange: () => void): HTMLElement {
   const row = h('section', { class: 'found-words' })
   let used: WordsVersion | null = versions[0] ?? null
   let changing = false
@@ -50,7 +50,7 @@ export function foundWordsRow(versions: WordsVersion[], onChange: () => void): H
           'div',
           { class: 'find-kind__text' },
           h('h3', null, 'Her words'),
-          h('p', { class: 'note' }, !versions.length ? 'Nothing found. You can paste them in later.' : !used ? 'Left out.' : `${s(d.sections.length, 'section')}, ${s(lines, 'line')} · ${about(used)}`),
+          h('p', { class: 'note' }, !versions.length ? (error ? 'The lyrics site couldn’t be reached. Setup can look again.' : 'Nothing found. You can paste them in later.') : !used ? 'Left out.' : `${s(d.sections.length, 'section')}, ${s(lines, 'line')} · ${about(used)}`),
           used && d.sections.some((x) => x.lines.some((l) => l.lang === 'ko')) ? h('p', { class: 'find-kind__check' }, 'The Korean lines are written the way they sound. Check them with someone who speaks it.') : null,
         ),
         versions.length ? button(changing ? 'Close' : 'Change', () => {

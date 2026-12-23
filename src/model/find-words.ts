@@ -58,6 +58,11 @@ export interface FoundSection {
 }
 
 export type WordsError = 'offline' | 'other'
+export interface FoundWords {
+  versions: WordsVersion[]
+  error: WordsError | null
+}
+
 type Fetch = (url: string) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
 const web: Fetch = (u) => fetch(u)
 
@@ -67,7 +72,7 @@ export function wordsUrl(song: string): string {
   return `${WORDS_API}?${new URLSearchParams({ q: tidy(song) }).toString()}`
 }
 
-export async function findWords(song: string, fetchFn: Fetch = web): Promise<{ versions: WordsVersion[]; error: WordsError | null }> {
+export async function findWords(song: string, fetchFn: Fetch = web): Promise<FoundWords> {
   if (!tidy(song)) return { versions: [], error: null }
   try {
     const answer = (async () => {

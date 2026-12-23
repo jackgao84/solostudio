@@ -13,7 +13,7 @@ import { go, save, today, update } from '../../app/ctx'
 import type { Screen } from '../../app/router'
 import { watchUrl } from '../../media/youtube-util'
 import { autoPicks, findVideos, SEARCHES, titleSays, type Candidate, type Picks } from '../../model/find-videos'
-import { findWords, sectionsFromWords, type WordsVersion } from '../../model/find-words'
+import { findWords, sectionsFromWords, type FoundWords } from '../../model/find-words'
 import { fillWords, setupUsable, useKaraoke } from '../../model/setup'
 import { roleName, type PackRole } from '../../model/song-pack'
 import { currentProject, setSongVideos, startSong } from '../../model/song-setup'
@@ -43,6 +43,8 @@ export const newSongScreen: Screen = (root) => {
     append(card, children)
   }
   const before = save().songId
+  /** She had a song she could practise before this one. */
+  const wasReady = save().setup.complete
   let gone = false
   let typed = ''
 
@@ -107,7 +109,7 @@ export const newSongScreen: Screen = (root) => {
     const [r, words] = await Promise.all([findVideos(readYouTubeKey(), typed), findWords(typed)])
     if (gone) return
     const picks = autoPicks(r.found)
-    if (!r.error && Object.values(picks).some(Boolean)) return begin(r.found, picks, words.versions)
+    if (!r.error && Object.values(picks).some(Boolean)) return begin(r.found, picks, words)
     ask()
     status.replaceChildren(
       oops(r.error ? FIND_ERRORS[r.error] : 'YouTube found nothing for that. Check the spelling, or try the song’s name on its own.'),
@@ -125,36 +127,37 @@ export const newSongScreen: Screen = (root) => {
   const withoutVideos = async () => {
     show(setupDots({ done: ['song'] }), h('h2', null, `Finding the words for ${typed}…`))
     const words = await findWords(typed)
-    if (!gone) begin({}, {}, words.versions)
+    if (!gone) begin({}, {}, words)
   }
 
   /** The song is made with everything found: its videos, and its words with the karaoke video as her music. */
-  const begin = (found: Partial<Record<PackRole, Candidate[]>>, picks: Picks, words: WordsVersion[]) => {
+  const begin = (found: Partial<Record<PackRole, Candidate[]>>, picks: Picks, words: FoundWords) => {
     update((d) => {
       startSong(d, typed, picks)
-      if (!words.length) return
-      fillWords(d, sectionsFromWords(words[0]), new Date())
+      if (!words.versions.length) return
+      fillWords(d, sectionsFromWords(words.versions[0]), new Date())
       useKaraoke(d)
-      if (setupUsable(d)) d.setup.complete = true
     })
     store().flush()
     review(found, picks, words)
   }
 
   /** Step 2: what was filled in, each one changeable. */
-  const review = (found: Partial<Record<PackRole, Candidate[]>>, picks: Picks, words: WordsVersion[]) => {
+  const review = (found: Partial<Record<PackRole, Candidate[]>>, picks: Picks, words: FoundWords) => {
     const id = save().songId
     const searched = Object.keys(found).length > 0
     const title = h('h2')
     const count = () => {
       const n = Object.values(picks).filter(Boolean).length
       title.textContent = searched ? `${videosWord(n)} added` : `${save().profile.songName} is ready for its music`
+      // Ready to practise while it has its music, words and starts; leaving one out takes that back.
+      update((d) => void (d.setup.complete = wasReady || setupUsable(d)))
       const next = currentProject(save(), today()).next
       music.hidden = !save().track.playAlong
       onward.replaceChildren(
-        next === 'lineUp' || (next === 'starts' && words.length)
+        next === 'lineUp' || (next === 'starts' && words.versions.length)
           ? button(next === 'lineUp' ? 'Next: line up the words' : 'Next: where each section starts', () => go('/grownups/setup?step=starts'), { variant: 'primary', class: 'btn--big' })
-          : next === 'lines' && words.length
+          : next === 'lines' && words.versions.length
             ? button('Next: her words', () => go('/grownups/setup?step=lines'), { variant: 'primary', class: 'btn--big' })
             : button('Next: add the music', () => go('/grownups/setup?step=track'), { variant: 'primary', class: 'btn--big' }),
       )
@@ -172,7 +175,7 @@ export const newSongScreen: Screen = (root) => {
       setupDots(),
       title,
       searched ? h('p', { class: 'note' }, 'Filled in for you. Watch any you’re unsure of before she uses it.') : h('p', { class: 'note' }, 'Its videos can be added any time in Videos.'),
-      words.length || searched ? foundWordsRow(words, count) : null,
+      foundWordsRow(words, count),
       music,
       searched ? h('div', { class: 'find-results' }, ...SEARCHES.map((s) => kindRow(s.role, found[s.role] ?? [], picks, count))) : null,
       field('Song name', name, 'What she sees it called.'),
@@ -181,7 +184,10 @@ export const newSongScreen: Screen = (root) => {
         'div',
         { class: 'row' },
         button('Do the rest later', () => {
-          update((d) => pickSong(d, before))
+          update((d) => {
+            pickSong(d, before)
+            d.setup.complete = wasReady
+          })
           go('/grownups/songs')
         }, { variant: 'quiet' }),
         h('span', { class: 'note' }, `She goes back to ${lastName} until you carry on.`),

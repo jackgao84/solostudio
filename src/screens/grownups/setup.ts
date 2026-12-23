@@ -309,7 +309,7 @@ export const setupWizard: Screen = (root, { query }) => {
         else markDone('starts', false)
       },
     })
-    return h('div', { class: 'stack' }, short.length ? h('p', { class: 'import-error', role: 'status' }, `${short.join(', ')}: under a second long, so it can’t be practised. Tap them again.`) : null, lined ? savedNote(lined) : null, taps, firstLine(d) && save().wizard.done.includes('timing') ? h('div', { class: 'row' }, button('Line the words up again', () => {
+    return h('div', { class: 'stack' }, short.length ? h('p', { class: 'import-error', role: 'status' }, `${short.join(', ')}: under a second long, so it can’t be practised. Tap them again.`) : null, lined ? savedNote(lined) : null, d.track.mediaId ? null : h('p', { class: 'note' }, 'If an advert plays first, wait for the song before you tap.'), taps, firstLine(d) && save().wizard.done.includes('timing') ? h('div', { class: 'row' }, button('Line the words up again', () => {
       update(musicChanged)
       draw()
     }, { variant: 'quiet' })) : null)

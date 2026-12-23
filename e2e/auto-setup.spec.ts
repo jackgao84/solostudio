@@ -208,3 +208,43 @@ test('sections with a start but no line times can still be lined up with other m
   await tap(step.getByRole('button', { name: 'Keep them as they are' }))
   await expect(step.locator('.start-row')).toHaveCount(save.sections.length)
 })
+
+test('leaving out the words or the karaoke video means the song is not ready yet', async ({ page }) => {
+  await answers(page, [foundWords(WHOLE_SONG)])
+  const save = setUpSave()
+  save.setup.complete = false
+  await openNewSong(page, save)
+  await typeInto(page.getByLabel('Song and singer'), 'Test Song')
+  await tap(page.getByRole('button', { name: 'Make this song' }))
+  await expect(page.getByRole('button', { name: 'Next: line up the words' })).toBeVisible()
+  expect((await readSave(page)).setup.complete).toBe(true)
+
+  await tap(page.getByRole('button', { name: 'Change: her words' }))
+  await tap(page.getByRole('radiogroup', { name: 'Her words' }).getByRole('radio', { name: 'None' }))
+  await expect(page.getByRole('button', { name: 'Next: her words' })).toBeVisible()
+  let now = await readSave(page)
+  expect(now.sections).toEqual([])
+  expect(now.setup.complete).toBe(false)
+
+  await tap(page.getByRole('radiogroup', { name: 'Her words' }).getByRole('radio').first())
+  await expect(page.getByRole('button', { name: 'Next: line up the words' })).toBeVisible()
+  const karaoke = page.locator('.find-kind[data-role="karaoke"]')
+  await tap(karaoke.getByRole('button', { name: /^Change/ }))
+  await tap(karaoke.getByRole('radio', { name: 'None' }))
+  await expect(page.getByRole('button', { name: 'Next: add the music' })).toBeVisible()
+  await expect(page.locator('[data-music="karaoke"]')).toBeHidden()
+  now = await readSave(page)
+  expect(now.track.playAlong).toBeUndefined()
+  expect(now.setup.complete).toBe(false)
+})
+
+test('the lyrics site is down: it says so, and the song still gets its videos', async ({ page }) => {
+  await answers(page, [])
+  await page.context().route('https://lrclib.net/api/search**', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: 'not an answer' }))
+  await openNewSong(page)
+  await typeInto(page.getByLabel('Song and singer'), 'Test Song')
+  await tap(page.getByRole('button', { name: 'Make this song' }))
+  await expect(page.getByRole('heading', { name: `${SEARCHES.length} videos added` })).toBeVisible()
+  await expect(page.locator('.found-words').first()).toContainText('couldn’t be reached')
+  await expect(page.getByRole('button', { name: 'Next: add the music' })).toBeVisible()
+})
