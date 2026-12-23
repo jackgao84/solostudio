@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { clipFromPair, clipLine, demoChoices, demoLine, demoKey, follow, lineFromPair, pairOf, partOf, sharedPart, songAt, timeOf, trackKey, type SongLine } from '../../src/model/in-time'
+import { clipFromPair, clipLine, demoChoices, demoLine, demoKey, follow, lineFromPair, pairOf, partOf, sharedPart, songAt, startLine, timeOf, trackKey, type SongLine } from '../../src/model/in-time'
 import { placeBySound, soundPrint } from '../../src/model/sound-match'
 import { aacSeconds, videoSound, type FileBytes } from '../../src/model/video-sound'
 import { swapVideo } from '../../src/model/refs'
@@ -163,10 +163,17 @@ describe('two videos of the same song', () => {
     expect(at({}, 'section:gone')).toBeNull()
   })
 
+  it('knows where a clip it filmed starts, from the music and the recording running together', () => {
+    // The music began 0.18 seconds after the recording did; one reading in the middle is wild.
+    const seen = Array.from({ length: 60 }, (_, i) => ({ clip: i / 60 + 0.1, song: i < 5 ? 8 : 8 + i / 60 + 0.1 - 0.18 + (i === 40 ? 3 : 0) }))
+    expect(startLine(seen, 8, 'track-1')).toEqual({ at: 7.82, speed: 1, by: 'start', track: 'track-1' })
+    expect(startLine([], 8, 'track-1').at, 'stopped at once').toBe(8)
+  })
+
   it('offers the dances to watch with, the teacher’s own first, never the karaoke or a talking tutorial', () => {
     const yt = (id: string, role: Reference['role']) => local(id, { role, kind: 'youtube', youtubeId: 'abcdefghijk', mediaId: null })
     const d = save((d) => (d.refs = [yt('k', 'karaoke'), yt('l', 'listen'), yt('t', 'tutorialFull'), yt('m', 'mirrored'), yt('p', 'performance'), yt('s', 'slow'), local('x'), local('gone', { mediaId: null })]))
-    expect(demoChoices(d).map((r) => r.id)).toEqual(['x', 'p', 'm', 's'])
+    expect(demoChoices(d).map((r) => r.id)).toEqual(['x', 'p', 'm'])
   })
 
   it('works out which part of the song a video is of', () => {

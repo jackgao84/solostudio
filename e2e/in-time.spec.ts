@@ -209,3 +209,38 @@ test('a fourth video of a part makes room, and she is told', async ({ page }) =>
   }
   await expect(page.locator('.clip-added .notice')).toContainText('Verse 1')
 })
+
+test('a section she films in the app plays in time with the demo, with nothing to match', async ({ page }) => {
+  test.setTimeout(150_000)
+  await seedSave(page, songSave((d) => (d.showtime.walkOnSeconds = 0)))
+  await page.goto('./#/today')
+  await holdGate(page)
+  await addTrack(page)
+  await addDemo(page)
+  await expect(page.locator('.add-local .form-status')).toContainText('3 sections', { timeout: 30_000 })
+  await page.goto('./#/record/sec-2')
+  await tap(page.getByRole('button', { name: 'Start camera' }))
+  await tap(page.getByRole('button', { name: 'Record', exact: true }))
+  await expect(page.locator('.rec-dot')).toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(4000)
+  await tap(page.getByRole('button', { name: 'Stop' }))
+  await expect(page.locator('video.clip-player')).toBeVisible()
+  const [clip] = await clipsOnIpad(page)
+  // The Chorus starts at 10 seconds, and the music two seconds before it.
+  expect(clip.lined).toMatchObject({ by: 'start', speed: 1 })
+  expect(clip.added).toBeUndefined()
+  expect(Math.abs(clip.lined!.at - 8)).toBeLessThan(0.8)
+  const apartNow = () =>
+    page.evaluate((at) => {
+      const d = document.querySelector<HTMLVideoElement>('.ref-pane video')!
+      const m = document.querySelector<HTMLVideoElement>('video.clip-player')!
+      return d.paused || m.paused ? 9 : Math.abs(d.currentTime - 2.5 - (m.currentTime + at))
+    }, clip.lined!.at)
+  await tap(page.getByRole('button', { name: 'Play both' }))
+  await expect.poll(apartNow, { timeout: 15_000, intervals: [100] }).toBeLessThan(0.12)
+  await toClips(page)
+  await tap(page.locator('.clip-row').getByRole('button', { name: 'Watch in time' }))
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeEnabled()
+  await expect(page.locator('.match-up')).toBeHidden()
+  await expect(page.locator('.reflect'), 'she said what went well right after filming').toHaveCount(0)
+})

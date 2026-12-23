@@ -88,8 +88,17 @@ export function clipLine(d: Pick<SaveData, 'track' | 'sections'>, m: Pick<MediaM
   return { at: span ? playRange(span).from : 0, speed: 1, by: 'start', track: key }
 }
 
-/** Dances to watch beside her own, the teacher's first. Not the karaoke, and not a tutorial that stops to talk. */
-const DEMO_ROLES: readonly RefRole[] = ['local', 'performance', 'mirrored', 'original', 'added', 'slow']
+/**
+ * Where a clip the app filmed is in the song: the music and the recording start together, give or take
+ * how long each takes to begin, so what the clock said while both ran decides (the middle of them all).
+ */
+export function startLine(seen: readonly { song: number; clip: number }[], from: number, track: string): SongLine {
+  const at = seen.filter((s) => s.song > from + 0.2).map((s) => s.song - s.clip).sort((a, b) => a - b)
+  return { at: at.length >= 5 ? Math.round(at[at.length >> 1] * 1000) / 1000 : from, speed: 1, by: 'start', track }
+}
+
+/** Dances to watch beside her own, the teacher's first. Not the ones for the words, and not a tutorial that stops to talk. */
+const DEMO_ROLES: readonly RefRole[] = ['local', 'performance', 'mirrored', 'original', 'added']
 
 export function demoChoices(d: Pick<SaveData, 'refs'>): Reference[] {
   return DEMO_ROLES.flatMap((role) => d.refs.filter((r) => r.role === role && (r.kind === 'youtube' ? !!r.youtubeId : !!r.mediaId)))

@@ -313,7 +313,7 @@ export const KID_COPY = {
     listening: 'Listening for your music…',
     which: 'Which part is this?',
     kept: 'Kept: {part}.',
-    heard: 'That’s {part}! It’s in your clips now.',
+    heard: 'The app heard which part this is: {part}. It’s in your clips now.',
     notVideo: 'That file isn’t a video this iPad can play. Try another one.',
     cantKeep: 'That video couldn’t be kept. The iPad may be full: ask a grown-up.',
   },
