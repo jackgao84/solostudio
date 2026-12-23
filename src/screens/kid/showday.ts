@@ -175,7 +175,7 @@ export const showDayStepScreen: Screen = (root, { params, query }) => {
       return
     }
     if (step === 'mark') {
-      if (src?.standIn) top.append(h('p', { class: 'note' }, S.standIn))
+      if (src?.sayStandIn) top.append(h('p', { class: 'note' }, S.standIn))
       if (loaded && !src) top.append(h('p', { class: 'note' }, KID_COPY.practice.needsTrack))
       const vc = src && !src.standIn ? voiceControl(save(), voice, START_CHOICES) : null
       if (vc && src) {

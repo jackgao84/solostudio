@@ -4,10 +4,14 @@
  * videos, her track, her lines, where each section starts and the show date. The first three wizard
  * steps still decide when she can practise; missing videos or a missing date never hold a song back.
  * Pure, so the checks can read it.
+ *
+ * Version 1.11: a song can come with its music (the karaoke video), its words and their times; what is
+ * left is then one tap to line them up (`lineUp`), which never holds up her practice either.
  */
 import type { SaveData, Song } from '../storage/schema'
 import { packFromPicks, SEARCHES, type Picks } from './find-videos'
 import { packRefs } from './song-pack'
+import { followKaraoke, hasMusic, needsLineUp } from './setup'
 import { addSong, pickSong, songList } from './songs'
 import { spanOf } from './timing'
 
@@ -20,7 +24,7 @@ export interface Project {
   current: boolean
   done: ProjectStep[]
   /** The step to do next (videos are never asked for here: they fill in by themselves, or later). */
-  next: 'track' | 'lines' | 'starts' | 'date' | null
+  next: 'track' | 'lines' | 'starts' | 'lineUp' | 'date' | null
   /** Her track, her lines and every section's start: enough to practise. */
   ready: boolean
 }
@@ -30,12 +34,12 @@ export function showAhead(d: Pick<SaveData, 'show'>, today: string): boolean {
   return !!d.show && d.show.date >= today
 }
 
-function stepsOf(s: Pick<Song, 'track' | 'refs' | 'sections'>, dated: boolean): ProjectStep[] {
+function stepsOf(s: Pick<Song, 'track' | 'refs' | 'sections' | 'wizard'>, dated: boolean): ProjectStep[] {
   const done: ProjectStep[] = ['song']
   if (s.refs.some((r) => (r.kind === 'youtube' ? !!r.youtubeId : !!r.mediaId))) done.push('videos')
-  if (s.track.mediaId) done.push('track')
+  if (hasMusic(s.track)) done.push('track')
   if (s.sections.some((x) => x.lines.length > 0)) done.push('lines')
-  if (s.sections.length > 0 && s.sections.every((x) => !!spanOf(x.track))) done.push('starts')
+  if (s.sections.length > 0 && !needsLineUp(s) && s.sections.every((x) => !!spanOf(x.track))) done.push('starts')
   if (dated) done.push('date')
   return done
 }
@@ -44,9 +48,11 @@ function stepsOf(s: Pick<Song, 'track' | 'refs' | 'sections'>, dated: boolean): 
 export function projects(d: SaveData, today: string): Project[] {
   const dated = showAhead(d, today)
   return songList(d).map((s) => {
-    const done = stepsOf(s.current ? d : d.songs.find((x) => x.id === s.id)!, dated)
-    const next = (['track', 'lines', 'starts', 'date'] as const).find((x) => !done.includes(x)) ?? null
-    return { id: s.id, name: s.name, current: s.current, done, next, ready: next === null || next === 'date' }
+    const song = s.current ? d : d.songs.find((x) => x.id === s.id)!
+    const done = stepsOf(song, dated)
+    const step = (['track', 'lines', 'starts', 'date'] as const).find((x) => !done.includes(x)) ?? null
+    const next = step === 'starts' && needsLineUp(song) && song.sections.every((x) => !!spanOf(x.track)) ? 'lineUp' : step
+    return { id: s.id, name: s.name, current: s.current, done, next, ready: next === null || next === 'date' || next === 'lineUp' }
   })
 }
 
@@ -67,11 +73,12 @@ export function startSong(d: SaveData, name: string, picks: Picks, now: Date = n
  * keeps everything about it; a swapped one loses its marks, since its timing is different. Videos a
  * grown-up added under their own name stay.
  */
-export function setSongVideos(d: Pick<SaveData, 'refs' | 'sections'>, picks: Picks): void {
+export function setSongVideos(d: Pick<SaveData, 'refs' | 'sections' | 'track' | 'wizard'>, picks: Picks): void {
   const kinds = new Set<string>(SEARCHES.map((s) => s.role))
   const wanted = packRefs(packFromPicks('', picks)).map((r) => d.refs.find((x) => x.role === r.role && x.youtubeId === r.youtubeId) ?? r)
   const others = d.refs.filter((r) => !kinds.has(r.role))
   const kept = new Set(d.refs.filter((r) => wanted.includes(r)).map((r) => r.id))
   for (const r of d.refs) if (kinds.has(r.role) && !kept.has(r.id)) for (const s of d.sections) delete s.refs[r.id]
   d.refs = [...wanted, ...others]
+  followKaraoke(d)
 }

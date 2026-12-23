@@ -67,6 +67,8 @@ export function referencePlayer(box: HTMLElement, ref: Reference, onFail?: () =>
 export interface TrackSource {
   player: Player
   standIn: boolean
+  /** She is told a video is standing in, unless it is the one chosen as her music (version 1.11). */
+  sayStandIn: boolean
 }
 
 /** Her track, with the guide at `voice` when there is one (version 1.4). */
@@ -85,12 +87,12 @@ export async function trackSource(box: HTMLElement, d: SaveData, onFail?: () => 
     try {
       await p.ready
       box.append(trackArt())
-      return { player: p, standIn: false }
+      return { player: p, standIn: false, sayStandIn: false }
     } catch {
       p.destroy()
     }
   }
-  if (d.track.standInYoutubeId) return { player: youTubeIn(box, d.track.standInYoutubeId, onFail), standIn: true }
+  if (d.track.standInYoutubeId) return { player: youTubeIn(box, d.track.standInYoutubeId, onFail), standIn: true, sayStandIn: !d.track.playAlong }
   return null
 }
 

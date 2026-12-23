@@ -97,7 +97,7 @@ export const recordScreen: Screen = (root, { params }) => {
     }
     view.replaceChildren(preview, trackArea, ...(vc ? [vc.el] : []), h('div', { class: 'row' }, button(R.record, () => void record(), { variant: 'primary', class: 'btn--big', disabled: !loaded })))
     if (note) view.append(h('p', { class: 'note recording-empty', role: 'status' }, note))
-    if (src?.standIn) view.append(h('p', { class: 'note' }, KID_COPY.practice.standIn))
+    if (src?.sayStandIn) view.append(h('p', { class: 'note' }, KID_COPY.practice.standIn))
     if (loaded && !src) view.append(h('p', { class: 'note' }, R.needsTrack))
   }
 

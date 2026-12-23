@@ -14,6 +14,7 @@ import { guideReady, voiceTitle } from '../../model/guide'
 import { SINGER_NAME_MAX, VOICE_LEVELS, emptyGuide, type GuideKind } from '../../storage/schema'
 import { KID_COPY } from '../../content/kid'
 import { formatTime } from '../../model/timing'
+import { hasMusic, musicChanged } from '../../model/setup'
 import { media, newMediaId } from '../../storage/media'
 import { button, confirmButton, filePick } from '../../ui/components'
 import { h } from '../../ui/dom'
@@ -24,7 +25,7 @@ export const trackScreen: Screen = (root) => {
   const status = h('div', { class: 'form-status' })
   const show = () => {
     const t = save().track
-    current.textContent = t.mediaId ? `${t.fileName}${t.duration ? ` (${formatTime(t.duration)})` : ''}` : 'No track loaded yet.'
+    current.textContent = t.mediaId ? `${t.fileName}${t.duration ? ` (${formatTime(t.duration)})` : ''}` : hasMusic(t) ? 'No file yet: this song’s karaoke video plays as her music. A file works without the internet and has no adverts.' : 'No track loaded yet.'
   }
   show()
 
@@ -37,6 +38,9 @@ export const trackScreen: Screen = (root) => {
       const duration = await probeDuration(f)
       const old = save().track.mediaId
       update((d) => {
+        // The karaoke video was her music: the words were lined up with that, not with this file (1.11).
+        if (d.track.playAlong) musicChanged(d)
+        delete d.track.playAlong
         d.track.mediaId = id
         d.track.fileName = f.name
         d.track.duration = duration

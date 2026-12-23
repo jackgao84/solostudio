@@ -239,7 +239,7 @@ function ticksAndVideos<T extends string>(o: Record<string, unknown>, ids: reado
 function wizard(v: unknown): WizardState {
   const o = isObj(v) ? v : {}
   const known = (x: unknown): x is WizardStep => typeof x === 'string' && (WIZARD_STEPS as readonly string[]).includes(x)
-  return { at: known(o.at) ? o.at : null, done: [...new Set(arr(o.done).filter(known))] }
+  return { at: known(o.at) ? o.at : null, done: [...new Set(arr(o.done).filter(known))], ...(o.lineUp === true ? { lineUp: true as const } : {}) }
 }
 
 /** Her parts: each needs an id, a source and a loop that runs forwards; the rest is filled in. */
@@ -280,7 +280,7 @@ function guide(v: unknown): Guide {
 
 function trackOf(v: unknown, standIn: string): Track {
   const t = isObj(v) ? v : {}
-  return { mediaId: typeof t.mediaId === 'string' ? t.mediaId : null, fileName: str(t.fileName), duration: num(t.duration), standInYoutubeId: str(t.standInYoutubeId, standIn) }
+  return { mediaId: typeof t.mediaId === 'string' ? t.mediaId : null, fileName: str(t.fileName), duration: num(t.duration), standInYoutubeId: str(t.standInYoutubeId, standIn), ...(t.playAlong === true ? { playAlong: true as const } : {}) }
 }
 
 function tempoOf(v: unknown): Tempo {
@@ -355,6 +355,7 @@ export function normalize(raw: unknown): SaveData {
       fileName: str(track.fileName),
       duration: num(track.duration),
       standInYoutubeId: str(track.standInYoutubeId, d.track.standInYoutubeId),
+      ...(track.playAlong === true ? { playAlong: true as const } : {}),
     },
     refs,
     sections: arr(o.sections).map(section),

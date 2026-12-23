@@ -16,6 +16,7 @@ import { parseYouTubeId, watchUrl } from '../../media/youtube-util'
 import { videoWords } from '../../model/find-videos'
 import { addYouTubeVideo, canRemove, removeVideo, renameVideo, swapVideo } from '../../model/refs'
 import { videoName } from '../../model/room'
+import { followKaraoke } from '../../model/setup'
 import { media, newMediaId } from '../../storage/media'
 import { VIDEO_NAME_MAX, type Marks, type Reference } from '../../storage/schema'
 import { button, confirmButton, filePick, toggle } from '../../ui/components'
@@ -60,7 +61,10 @@ export const refsScreen: Screen = (root) => {
     const remove = canRemove(r)
       ? confirmButton('Remove', 'Yes, remove it', async () => {
           if (r.kind === 'local' && r.mediaId) await (await media()).delete(r.mediaId)
-          update((d) => removeVideo(d, r.id))
+          update((d) => {
+            removeVideo(d, r.id)
+            followKaraoke(d)
+          })
           draw()
         })
       : null
@@ -70,6 +74,7 @@ export const refsScreen: Screen = (root) => {
         let changed = false
         update((d) => {
           changed = swapVideo(d, r.id, c.youtubeId)
+          followKaraoke(d)
         })
         id.value = c.youtubeId
         status.replaceChildren(savedNote(changed ? SWAPPED : 'Saved.'))
@@ -89,6 +94,7 @@ export const refsScreen: Screen = (root) => {
             let changed = false
             update((d) => {
               changed = swapVideo(d, r.id, parsed)
+              followKaraoke(d)
             })
             id.value = parsed
             status.replaceChildren(savedNote(changed ? SWAPPED : 'Saved.'))

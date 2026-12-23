@@ -7,6 +7,7 @@ const NEXT_WORDS: Record<NonNullable<Project['next']>, string> = {
   track: 'Next: add the music.',
   lines: 'Next: add her words.',
   starts: 'Next: tap where each section starts.',
+  lineUp: 'Ready to practise. One tap still lines the words up with the music.',
   date: 'Ready to practise. A show date is still to add.',
 }
 

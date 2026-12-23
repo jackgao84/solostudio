@@ -182,7 +182,7 @@ export const practiceScreen: Screen = (root, { params, query }) => {
       if (gone) return src?.player.destroy()
       if (!src) return disable(P.needsTrack)
       player = src.player
-      if (src.standIn) note(P.standIn)
+      if (src.sayStandIn) note(P.standIn)
       else {
         // Wherever her track plays: the voice control, or one line for a grown-up with no guide file.
         voice = voiceControl(save(), voiceStart)

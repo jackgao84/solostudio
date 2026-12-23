@@ -165,7 +165,7 @@ export const showtimeScreen: Screen = (root, { query }) => {
         h('h1', null, family ? S.familyTitle : S.title),
         h('p', null, family ? KID_COPY.block.familyHow : S.how),
         done ? h('p', { class: 'routine-done', role: 'status' }, done) : null,
-        src?.standIn ? h('p', { class: 'note' }, S.standIn) : null,
+        src?.sayStandIn ? h('p', { class: 'note' }, S.standIn) : null,
         loaded && !src ? h('p', { class: 'note' }, KID_COPY.practice.needsTrack) : null,
       ].filter(Boolean) as Node[]),
     )
