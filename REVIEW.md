@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 744 lines in 33 groups
+- 744 lines in 34 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -595,7 +595,7 @@ The camera, recording beside the reference, and the note when an older clip is d
 
 ## 25. Her clips (17)
 
-The list of clips kept on the iPad.
+The list of clips kept on the iPad, and adding a video from Photos. {part} is a section’s name, or the whole routine.
 
 - My clips <sub>`kid.clips.title`</sub>
 - No clips yet. Record a section to watch yourself. <sub>`kid.clips.none`</sub>
@@ -615,7 +615,28 @@ The list of clips kept on the iPad.
 - That file isn’t a video this iPad can play. Try another one. <sub>`kid.clips.notVideo`</sub>
 - That video couldn’t be kept. The iPad may be full: ask a grown-up. <sub>`kid.clips.cantKeep`</sub>
 
-## 26. The singer’s voice (6)
+## 26. Watch in time (16)
+
+Version 1.14: her video beside the demo at the same moment of the song, and matching the two by one move when the app can’t tell.
+
+- Watch in time <sub>`kid.inTime.title`</sub>
+- You <sub>`kid.inTime.you`</sub>
+- Watch with <sub>`kid.inTime.watchWith`</sub>
+- Listening for the music in both videos… <sub>`kid.inTime.listening`</sub>
+- Hear my video <sub>`kid.inTime.hearMine`</sub>
+- Flip my video <sub>`kid.inTime.flip`</sub>
+- Not in time? <sub>`kid.inTime.notInTime`</sub>
+- Mine sooner <sub>`kid.inTime.sooner`</sub>
+- Mine later <sub>`kid.inTime.later`</sub>
+- Match a move <sub>`kid.inTime.matchAgain`</sub>
+- Match one move <sub>`kid.inTime.matchTitle`</sub>
+- Pick a move you both do. Play the dance, and tap Now! when the move comes. <sub>`kid.inTime.matchDemo`</sub>
+- Now play your video, and tap Now! on the same move. <sub>`kid.inTime.matchMine`</sub>
+- Now! <sub>`kid.inTime.now`</sub>
+- The app couldn’t hear where these two meet. Match one move, and they stay together after that. <sub>`kid.inTime.notFound`</sub>
+- There’s no dance video to watch with yet. A grown-up can add one in Videos. <sub>`kid.inTime.noDemo`</sub>
+
+## 27. The singer’s voice (6)
 
 Version 1.4: wherever her track plays, the singer’s voice from the guide file a grown-up loaded, at Off, Light or Full. {singer} is the name a grown-up types on the iPad. With no guide file, one line for a grown-up instead.
 
@@ -626,7 +647,7 @@ Version 1.4: wherever her track plays, the singer’s voice from the guide file 
 - Full <sub>`kid.voice.full`</sub>
 - A grown-up can add a guide file in Grown-ups → Her track. <sub>`kid.voice.noGuide`</sub>
 
-## 27. The coach’s voice (4)
+## 28. The coach’s voice (4)
 
 The buttons for the coach reading a lesson aloud.
 
@@ -635,7 +656,7 @@ The buttons for the coach reading a lesson aloud.
 - Replay <sub>`kid.narrator.replay`</sub>
 - Skip <sub>`kid.narrator.skip`</sub>
 
-## 28. Her own loop (9)
+## 29. Her own loop (9)
 
 Looping any bit of a video or her track herself: tap Loop start and Loop end while it plays, then nudge either end.
 
@@ -649,7 +670,7 @@ Looping any bit of a video or her track herself: tap Loop start and Loop end whi
 - Loop end earlier <sub>`kid.video.endEarlier`</sub>
 - Loop end later <sub>`kid.video.endLater`</sub>
 
-## 29. The practice room (37)
+## 30. The practice room (37)
 
 Practice that needs no setup: any video or her track, her own loop with the count-in, and her parts (saved loops she names, ticks at 50, 75 and 100% speed, renames or deletes).
 
@@ -691,7 +712,7 @@ Practice that needs no setup: any video or her track, her own loop with the coun
 - Find your part in this video. Tap Loop start where it begins, and Loop end where it finishes. <sub>`kid.room.stepHint1`</sub>
 - Then rap along with it, and tap I did it when you’re ready. <sub>`kid.room.stepHint2`</sub>
 
-## 30. Show day (18)
+## 31. Show day (18)
 
 Version 1.5: on the show date, home is this calm page instead of the plan. Five steps in order: the warm-up, one marking run with her track, the walk-on and bow with no music, the breathing circle, and “I’m excited”. A grown-up can open it early to try it.
 
@@ -714,7 +735,7 @@ Version 1.5: on the show date, home is this calm page instead of the plan. Five 
 - You’re ready. Enjoy your show! <sub>`kid.showDay.ready`</sub>
 - This is your Show day page. On the day of the show, it’s your home page. <sub>`kid.showDay.tryEarly`</sub>
 
-## 31. After the show (10)
+## 32. After the show (10)
 
 Version 1.5: from the day after the show date, home celebrates what she did to get there (days practised, parts learned, stage lights; only counts above zero, never a score), asks once for one thing that went well and one to work on, and a grown-up can press and hold to set the next show.
 
@@ -729,7 +750,7 @@ Version 1.5: from the day after the show date, home celebrates what she did to g
 - Now think back to your show. <sub>`kid.afterShow.thinkBack`</sub>
 - Grown-ups: hold to set the next show <sub>`kid.afterShow.nextShowHold`</sub>
 
-## 32. Lessons (79)
+## 33. Lessons (79)
 
 The eight skill lessons, in full, each read aloud by the coach word for word, with its “try it” and the line that puts her teachers first.
 
@@ -837,7 +858,7 @@ The eight skill lessons, in full, each read aloud by the coach word for word, wi
 - Try it: do one part for someone at home, with your eyes up and a big expression. <sub>`lesson.performing.tryIt`</sub>
 - Your own teachers come first. If they say something different, do it their way. <sub>`lesson.performing.teachersFirst`</sub>
 
-## 33. Moves (129)
+## 34. Moves (129)
 
 Version 1.9: sixteen skills for any song, in four groups. Each has a few short steps beside a video, something to try, and the line that puts her teachers first (not repeated here). She ticks the ones she has done.
 
