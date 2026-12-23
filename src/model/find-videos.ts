@@ -9,6 +9,9 @@
  *
  * Version 1.11: one search at a time too (searchVideos), for a song she already has, a lesson or a
  * move, starting from words that suit it.
+ *
+ * Version 1.12: the karaoke video is her music, so it has to be the same cut of the song as the words.
+ * More of them are asked for, YouTube says how long each one is, and the one that fits comes first.
  */
 import type { Lesson } from '../content/lessons'
 import type { Move } from '../content/moves'
@@ -18,6 +21,9 @@ import type { PackRole, SongPack } from './song-pack'
 
 export const API = 'https://www.googleapis.com/youtube/v3/search'
 export const PER_KIND = 3
+/** Karaoke videos: how many are looked at for one that fits, and how many of those are offered (1.12). */
+export const KARAOKE_ASKED = 10
+export const KARAOKE_OFFERED = 4
 /** How many videos one search offers. */
 export const FOUND = 6
 
@@ -44,6 +50,8 @@ export interface Candidate {
   youtubeId: string
   title: string
   channel: string
+  /** Seconds, when YouTube has been asked (karaoke videos only, 1.12). */
+  length?: number
 }
 
 export type FindError = 'no-key' | 'bad-key' | 'not-enabled' | 'quota' | 'offline' | 'other'
@@ -112,13 +120,13 @@ export function errorOf(status: number, json: unknown): FindError {
 type Fetch = (url: string) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>
 const web: Fetch = (u) => fetch(u)
 
-/** One search's answer: the videos, or why there are none. */
-async function askYouTube(url: string, fetchFn: Fetch): Promise<{ videos: Candidate[]; error: FindError | null }> {
+/** One answer from YouTube, or why there is none. */
+async function ask(url: string, fetchFn: Fetch): Promise<{ json: unknown; error: FindError | null }> {
   let res: Awaited<ReturnType<Fetch>>
   try {
     res = await fetchFn(url)
   } catch {
-    return { videos: [], error: 'offline' }
+    return { json: null, error: 'offline' }
   }
   let json: unknown = null
   try {
@@ -126,7 +134,61 @@ async function askYouTube(url: string, fetchFn: Fetch): Promise<{ videos: Candid
   } catch {
     json = null
   }
-  return res.ok ? { videos: parseSearch(json), error: null } : { videos: [], error: errorOf(res.status, json) }
+  return { json, error: res.ok ? null : errorOf(res.status, json) }
+}
+
+/** One search's answer: the videos, or why there are none. */
+async function askYouTube(url: string, fetchFn: Fetch): Promise<{ videos: Candidate[]; error: FindError | null }> {
+  const { json, error } = await ask(url, fetchFn)
+  return { videos: error ? [] : parseSearch(json), error }
+}
+
+// ---- A karaoke video that fits (version 1.12) -----------------------------------------------------
+
+/** YouTube writes three minutes and 48 seconds as PT3M48S. */
+export function parseLength(s: unknown): number | null {
+  const m = typeof s === 'string' ? /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(s) : null
+  if (!m) return null
+  return Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) || null
+}
+
+/** How long each video is: one question for all of them, a hundredth of what a search costs. Without an answer they stay as they are. */
+export async function addLengths(key: string, list: readonly Candidate[], fetchFn: Fetch = web): Promise<Candidate[]> {
+  if (!list.length) return []
+  const q = new URLSearchParams({ part: 'contentDetails', id: list.map((c) => c.youtubeId).join(','), key: cleanKey(key) })
+  const { json } = await ask(`${API.replace(/search$/, 'videos')}?${q.toString()}`, fetchFn)
+  const items = (json as { items?: unknown } | null)?.items
+  const lengths = new Map((Array.isArray(items) ? items : []).map((x: { id?: unknown; contentDetails?: { duration?: unknown } } | null) => [x?.id, parseLength(x?.contentDetails?.duration)]))
+  return list.map((c) => {
+    const length = lengths.get(c.youtubeId)
+    return length ? { ...c, length } : c
+  })
+}
+
+export type Fit = 'same' | 'longer' | 'off'
+
+/** The same cut (within a few seconds), the same cut with a karaoke channel's title cards, or not the same. */
+export function fitOf(video: number | undefined, song: number | null): Fit | null {
+  if (!video || !song) return null
+  const by = video - song
+  return by >= -5 && by <= 8 ? 'same' : by > 8 && by <= 30 ? 'longer' : 'off'
+}
+
+/** Versions the words won't fit whatever their length, unless that is the one asked for. */
+const OTHER_VERSION = /piano|acoustic|guitar|\blive\b|slow(?:ed|er)?|sped ?up|nightcore|jazz|funk|\brock\b|orchestra|remix|mash ?up|\bcover\b|(?:japanese|english|korean|chinese|spanish) ver|(?:lower|higher|male|female) key/i
+
+/** The karaoke videos worth offering, the best first; YouTube's own order settles the rest. */
+export function bestKaraoke(list: readonly Candidate[], song: number | null, typed: string): Candidate[] {
+  const rank = (c: Candidate) => {
+    const other = OTHER_VERSION.exec(c.title)?.[0]
+    const wrong = (other && !typed.toLowerCase().includes(other.toLowerCase())) || !titleSays('karaoke', c.title)
+    return (wrong ? 3 : 0) + { same: 0, longer: 1, off: 2, unknown: 0 }[fitOf(c.length, song) ?? 'unknown']
+  }
+  return list
+    .map((c, i) => ({ c, i, r: rank(c) }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .slice(0, KARAOKE_OFFERED)
+    .map((x) => x.c)
 }
 
 /** One search in a grown-up's own words (version 1.11). */
@@ -167,7 +229,7 @@ export async function findVideos(key: string, song: string, fetchFn: Fetch = web
   if (!cleanKey(key)) return { found: {}, error: 'no-key' }
   const found: FindResult['found'] = {}
   for (const s of SEARCHES) {
-    const { videos: list, error } = await askYouTube(searchUrl(key, song, s.words), fetchFn)
+    const { videos: list, error } = await askYouTube(searchUrl(key, song, s.words, s.role === 'karaoke' ? KARAOKE_ASKED : PER_KIND), fetchFn)
     if (error) return { found, error }
     const seen = new Set(Object.values(found).flatMap((c) => c?.map((x) => x.youtubeId) ?? []))
     // The same video can turn up for two kinds; it is offered for the first kind first.
