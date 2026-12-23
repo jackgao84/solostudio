@@ -174,11 +174,19 @@ The owner (2026-12-23): make everything simpler and more automated. Song setup f
 - **One page:** when words were found, New song holds what is left: the tap (`line-up.ts`, shared with
   setup), a section or two to hear, the show date (`setShow`), the words, and the videos folded away
   unless one needs a look. With no words found it leads on to setup as before.
-- **The song's name** is the lyrics site's own when that is just what was typed without the singer.
+- **The song's name** is the lyrics site's own when that is just what was typed without the singer. The
+  site often titles a song "Singer - Song", so the singer comes off first. Ten well-known songs looked
+  up for real (2026-12-23) all got the right name.
 - **Existing checks changed, with the owner's OK (2026-12-23):** `e2e/helpers.ts` (the off-site watcher
   also allows YouTube's `/videos`); `auto-setup.spec.ts`, two checks (the tap is on the New song page, and
   the folded list is opened first; nothing dropped); `youtube.spec.ts` marking a local video (waits for
   the video's own clock, not two seconds of real time).
+- **Every iPad check on this Mac (2026-12-23): 310 of 312.** The two that failed are older checks whose
+  timing is tight, and nothing here touches what they test. `karaoke.spec.ts` "an unmarked karaoke
+  video…" compares the whole practice log twice, and the log adds 5 seconds every 5 seconds: it fails on
+  the live code too (4 of 10, against 2 of 10 here). `filming.spec.ts` "before recording a section…"
+  looks for the countdown's 5, which is up for a second: 0 of 10 on both when repeated. Neither is
+  changed; both need the owner's OK.
 - **New checks:** `one-page-setup` (e2e), `karaoke-fit` (unit), and more in `find-words` and `song-setup`.
 
 - D56. The one tap stays: YouTube's player gives an app no sound, so it can't hear where the words start. A
