@@ -20,7 +20,7 @@ import { me } from '../../app/profiles'
 
 const C = KID_COPY.clips
 
-/** How long a video lasts (seconds; 0 when the file doesn't say), or null when this iPad can't play it. */
+/** How long a video lasts (seconds; 0 when the file or a busy iPad doesn't say), or null when this iPad can't play it. */
 function videoLength(f: Blob): Promise<number | null> {
   return new Promise((resolve) => {
     const v = document.createElement('video')
@@ -32,7 +32,8 @@ function videoLength(f: Blob): Promise<number | null> {
       revokeLater(url)
       resolve(n)
     }
-    const late = window.setTimeout(() => done(null), 15_000)
+    // Slow is not broken: only the iPad's own word makes it a file it can't play.
+    const late = window.setTimeout(() => done(0), 15_000)
     v.preload = 'metadata'
     v.muted = true
     v.playsInline = true

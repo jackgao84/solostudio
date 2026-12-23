@@ -205,7 +205,7 @@ test('with no track to listen for, she says which part it is; a file that isn’
   expect(await clipsOnIpad(page)).toEqual([])
   await addMine(page)
   const ask = page.locator('.clip-added')
-  await expect(ask).toContainText('Which part is this?', { timeout: 20_000 })
+  await expect(ask).toContainText('Which part is this?', { timeout: LOADS })
   await checkScreen(page, 'kid', 'which part is this')
   expect(await clipsOnIpad(page), 'nothing is kept until she says').toEqual([])
   await tap(ask.getByRole('button', { name: 'The whole routine' }))
