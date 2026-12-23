@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 719 lines in 33 groups
+- 744 lines in 33 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -593,7 +593,7 @@ The camera, recording beside the reference, and the note when an older clip is d
 - A grown-up needs to load your track before you can record. <sub>`kid.record.needsTrack`</sub>
 - Nothing was recorded that time. Tap Record to try again. <sub>`kid.record.nothingRecorded`</sub>
 
-## 25. Her clips (8)
+## 25. Her clips (17)
 
 The list of clips kept on the iPad.
 
@@ -605,6 +605,15 @@ The list of clips kept on the iPad.
 - Yes, delete it <sub>`kid.clips.deleteSure`</sub>
 - You keep the newest 3 of each. <sub>`kid.clips.keepNote`</sub>
 - Close <sub>`kid.clips.close`</sub>
+- The whole routine <sub>`kid.clips.whole`</sub>
+- Watch in time <sub>`kid.clips.together`</sub>
+- Add a video from Photos <sub>`kid.clips.add`</sub>
+- Listening for your music… <sub>`kid.clips.listening`</sub>
+- Which part is this? <sub>`kid.clips.which`</sub>
+- Kept: {part}. <sub>`kid.clips.kept`</sub>
+- The app heard which part this is: {part}. It’s in your clips now. <sub>`kid.clips.heard`</sub>
+- That file isn’t a video this iPad can play. Try another one. <sub>`kid.clips.notVideo`</sub>
+- That video couldn’t be kept. The iPad may be full: ask a grown-up. <sub>`kid.clips.cantKeep`</sub>
 
 ## 26. The singer’s voice (6)
 

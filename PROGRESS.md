@@ -7,6 +7,8 @@
 
 ## Status
 
+- **Version 1.14.0 is built on branch `in-time`, not live:** her video in time with the demo (see "Version
+  1.14" below). It waits for the owner's OK.
 - **Version 1.13.0 is built on branch `one-button-day`, not live:** one button starts her day (see
   "Version 1.13" below). It waits for the owner's OK.
 - **Version 1.12.0 is live (2026-12-24), build 722ac28**, pull request 8 with the owner's OK: song setup
@@ -166,6 +168,39 @@
     (Playwright's WebKit drops overrides on the navigator objects ~2 s after load); the offline and
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
+
+## Version 1.14 (on branch `in-time`, not live)
+
+The owner (2026-12-24, "Go for the next major update on this overnight"). The owner had asked whether
+practice videos can be uploaded and analysed (2026-12-23); the answer offered two stages, and this is the
+first: add a video and play it in time with the teacher's demo. Pointing out moments by tracking her body
+is the second, and needs a trial on the iPad first.
+
+- **The sound of a video** (`src/model/video-sound.ts`): Safari's decoder refuses the `.mov` files an iPhone
+  saves (measured in WebKit: "Decoding failed"; an `.mp4` of the same is fine). So the app reads the file's
+  index, takes out the AAC sound and decodes that. The picture is never read, so a long video is fine.
+- **Where it is in the song** (`src/model/sound-match.ts`): how much louder each of 20 bands gets, 50 times
+  a second, slid along her track, with the beat every bar shares flattened so that what differs decides.
+  Also at 75% and 50%. Measured on made-up music with echo, noise and a voice on top: of 40 clips of 6 to
+  80 seconds none was wrong while sure (13 were not sure, most of them 6 or 10 seconds long); 12 of 12
+  seven-second clips right with the section known; 8 of 8 slowed ones right. Two clips of another made-up
+  song with the same tempo, chords and drums fooled it. Not yet tried on a real song in a real room.
+- **In time** (`src/model/in-time.ts`, `src/media/pair-player.ts`): each video has a line (the song's time at
+  its own 0, and its speed); two lines make a pair. The demo leads and hers follows: it hurries or eases by
+  up to 20%, jumps when more than 0.45 s off, and waits through an advert or a slow connection.
+- **My clips** adds a video from Photos and says which part it is; it asks only when it can't tell. **Watch
+  in time** (`/compare/:clip`) puts the two side by side with the usual speed and loop buttons.
+- **Videos:** adding a demo marks her sections on it when her track can be heard in it. Marks a grown-up made
+  are never changed.
+- **A clip filmed in the app** knows its place from the clock while music and recording run together
+  (`startLine`), and Play both uses it.
+- **Kept:** a video's line is an optional field on it in the save (still version 7), or beside the clip in
+  IndexedDB. Swapping a YouTube video or changing her track lets go of it.
+- **New checks:** `in-time` and `pair-player` (unit), `in-time` (e2e), and two small iPhone-style videos of
+  made-up music in `tests/fixtures` (`make-video.swift` made them). No existing check changed.
+
+- D58. A match by hand is one move in both videos, not times: it works for any two videos, and she can do it.
+- D59. Nothing says how close she was to the demo. She picks what went well and what to work on.
 
 ## Version 1.13 (on branch `one-button-day`, not live)
 

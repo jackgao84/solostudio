@@ -142,7 +142,7 @@ export function marksFromLine(sections: SaveData['sections'], refId: string, l: 
 /** Within this they look together (seconds). */
 export const TOGETHER_S = 0.04
 /** Further apart than this while playing, her video jumps instead of catching up. */
-const JUMP_S = 0.7
+const JUMP_S = 0.45
 /** Standing still, it is put exactly where it belongs. */
 const STILL_S = 0.05
 /** How firmly it catches up: this much faster for every second it is behind. */

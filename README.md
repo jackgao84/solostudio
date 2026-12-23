@@ -93,6 +93,11 @@ headset mic while dancing, at a showcase and again at a talent show.
   lines are written the way they sound. The karaoke video picked is the one as long as the song, and
   everything left to do is on one page: the tap, then the show date (1.12). **Find a video** and **Find another** search YouTube for one
   video at a time: for a song she has, a lesson or a move.
+- **Her video in time with the demo** (1.14): add a practice video from Photos (or film one in the app)
+  and it plays beside her teacher's demo, or a YouTube dance, at the same moment of the song, at any
+  speed and with her own loop. The app hears her track in the video to know which part it is of, and
+  hears it in the demo to mark her sections there. When it can't tell, one tap on the same move in both
+  matches them. Nothing is scored, and the videos and their sound never leave the iPad.
 - **A routine type per child** (1.6): Rap and dance (as before), or Dance only, which leaves out the
   rap and rap-and-dance ladders, the drills, the voice lessons and the word quizzes, and plans dance,
   run-throughs and a family show instead.

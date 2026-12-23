@@ -174,6 +174,23 @@ never undoes anything she ticked.
   practice room by that name. Any video can be renamed there, or swapped by pasting a new link; the
   ones you added and the two karaoke videos can be removed.
 
+## Her video beside her teacher's (version 1.14)
+
+1. **Add the teacher's demo once:** save it to Photos, then **Videos → Add a local video**. If her track is
+   playing in it, the app hears that and marks her sections on it, with nothing to tap. This needs her
+   track loaded as a file (**Her track**): the app can't hear a YouTube video.
+2. **Add her video:** on her side, **More → My clips → Add a video from Photos**. The app says which part of
+   the song it is. If it can't tell, she picks the part.
+3. **Watch in time:** the two play side by side at the same moment of the song. She can slow them down,
+   loop a bit, flip her own, or hear hers instead. **Not in time?** moves hers a tenth of a second at a
+   time, or matches the two by a move they both do.
+
+- A YouTube dance works too. The first time, she matches one move by hand; after that the app knows
+  where that video is in the song.
+- A clip she films in the app needs no matching.
+- For the best match, have the music playing out loud while filming, for at least ten seconds.
+- She keeps the newest three videos of each part, as before; the originals stay in Photos.
+
 ## Her home page
 
 She opens the app and taps one thing (version 1.13): **Start today's practice**. The button says what
@@ -335,6 +352,9 @@ These can't be checked anywhere else:
 - **The practice room** (1.3): her loop goes round on the beat of the real video with the count-in,
   the nudges feel right on a real touch screen, and **Test YouTube** gives the right answer on this
   iPad's own network and Screen Time settings (try it once with Wi-Fi off: it should say offline).
+- **Her video in time** (1.14): add a real practice video and a real demo from Photos. Check the app
+  names the right part, the two stay together through a chorus at 100% and 50%, and each plays with the
+  ring/silent switch both ways. A long video takes a few seconds to listen to.
 - **The camera records**: allow the camera when asked. Her clips stay on the iPad. A recording
   always runs at least a second; if one ever comes out empty she sees "Nothing was recorded that time"
   and nothing is kept (it should never happen with the real camera).
