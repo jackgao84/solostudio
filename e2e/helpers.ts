@@ -280,7 +280,8 @@ function watch(context: BrowserContext, host: string): Watch {
     if (u.host === host) return
     if (u.host === 'www.youtube.com' && u.pathname === '/iframe_api') return
     if (u.host === 'www.youtube-nocookie.com' && u.pathname.startsWith('/embed/')) return
-    if (u.host === 'www.googleapis.com' && u.pathname === '/youtube/v3/search') return
+    // Find videos: the search, and (1.12) how long the karaoke videos it found are.
+    if (u.host === 'www.googleapis.com' && (u.pathname === '/youtube/v3/search' || u.pathname === '/youtube/v3/videos')) return
     if (u.host === 'lrclib.net' && u.pathname === '/api/search') return
     w.problems.push(`off-site request: ${req.url()}`)
   })

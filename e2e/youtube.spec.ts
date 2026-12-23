@@ -86,7 +86,8 @@ test('a local video can be added as a reference and mirrored; YouTube players ne
   await expect.poll(() => local.evaluate((v) => getComputedStyle(v).transform)).toBe('matrix(-1, 0, 0, 1, 0, 0)')
   await tap(marks.getByRole('button', { name: 'Mark start' }))
   await tap(marks.getByRole('button', { name: 'Play' }))
-  await page.waitForTimeout(2000)
+  // About two seconds of the video itself: on a busy Mac it can fall well behind the clock.
+  await expect.poll(() => local.evaluate((v) => (v as HTMLVideoElement).currentTime), { timeout: 30_000 }).toBeGreaterThan(1.7)
   await tap(marks.getByRole('button', { name: 'Mark end' }))
   await expect.poll(async () => (await readSave(page)).sections[2].refs[refId!]?.end ?? null).not.toBeNull()
 
