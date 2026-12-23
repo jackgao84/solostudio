@@ -7,8 +7,13 @@
 
 ## Status
 
-- **Version 1.11.0 is built on branch `easy-setup`, not live:** a new song sets itself up, and searching
-  for one video (see "Version 1.11" below). It waits for the owner's OK.
+- **Version 1.11.0 is live (2026-12-23), build 19cea08**, pull request 7 with the owner's OK: a new song
+  sets itself up, and searching for one video (see "Version 1.11" below). Merged after GitHub's iPad
+  checks (run 51360057482) passed 304/304; the WebKit download stalled once and the job was rerun. The
+  live site was checked in WebKit at iPad size, both ways up: the version line; an older save unchanged;
+  one cache of 370 files (361 clips); a new song with real words from lrclib.net (YouTube's search
+  answered by a stand-in, as no key may be typed here), its karaoke video's player ready. The only
+  console message is YouTube's own "Unable to post message", while its player loads.
 - **Version 1.10.0 is live (2026-12-23), build c877886**, pull request 6 with the owner's OK: the coach
   reads the moves aloud, and stops the moment a video is started (see "Version 1.10" below). Merged
   after GitHub's iPad checks (run 51136222298) passed 278/278 and the same 278 had passed on this Mac.
@@ -153,7 +158,7 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.11 (on branch `easy-setup`, not live)
+## Version 1.11 (live 2026-12-23)
 
 The owner (2026-12-23): can setup be automatic, with the karaoke video, the words and the sections found
 for each song; and yes to searching for videos. Checks first for each part. Save version stays 7.
