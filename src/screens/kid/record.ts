@@ -228,6 +228,8 @@ export const recordScreen: Screen = (root, { params }) => {
           both = pairPlayer(refPlayer, elementPlayer(clip, Promise.resolve(), () => undefined), pairOf(line, lined), part)
           both.onChange = (on) => {
             quiet(on)
+            // On its own, her clip plays as it was filmed.
+            if (!on) clip.playbackRate = clip.defaultPlaybackRate = 1
             playBoth.textContent = on ? KID_COPY.practice.pause : R.playBoth
           }
         }
@@ -267,7 +269,7 @@ export const recordScreen: Screen = (root, { params }) => {
       refPlayer = p
       refRange = new RangePlayer(p, beside.from, Infinity, 1)
       p.ready.then(() => {
-        refIn = !failed && p === refPlayer
+        refIn = !failed && p === refPlayer && (p.kind === 'youtube' || p.duration() != null)
         canPlay()
       }, canPlay)
       window.setTimeout(canPlay, REF_WAIT_MS)

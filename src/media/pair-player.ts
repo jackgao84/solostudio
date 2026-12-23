@@ -23,6 +23,8 @@ const SETTLE_MS = 400
 const JUDGE_MS = 400
 /** The most a jump is allowed for. */
 const MOST_LATE = 0.6
+/** Further behind than this after a jump isn't what the jump cost: someone moved the demo. */
+const MOST_BEHIND = 1.5
 /** On a slow iPad, further apart is let be rather than jumping about; this long without a jump forgets that. */
 const MOST_APART = 0.25
 const CALM_MS = 10_000
@@ -103,6 +105,7 @@ export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPar
       judged = true
       late = Math.max(0, Math.min(MOST_LATE, late - slip))
     }
+    if (now - jumpedAt > CALM_MS) jumps = 0
     const near = Math.min(MOST_APART, TOGETHER_S * (1 + Math.max(0, jumps - 2) / 2))
     const to = want + late
     if (Math.abs(slip) > near && to < (mine.duration() ?? Infinity) - 0.1) jump(to, now, true)
@@ -131,7 +134,15 @@ export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPar
     const want = demoNow * pair.rate + pair.shift
     const move = follow(pair, { demo: demoNow, moving, clip, clipMoving: mine.playing(), clipLength: mine.duration(), speed, late })
     if (Math.abs(mine.rate() - move.rate) > 0.005) mine.setRate(move.rate)
-    if (move.seek != null && now - jumpedAt > SETTLE_MS) jump(move.seek, now, moving)
+    if (move.seek != null && now - jumpedAt > SETTLE_MS) {
+      let to = move.seek
+      // Far behind again straight after a jump: the jump itself cost that much, so the next one allows for it.
+      if (!judged && moving && want > clip && want - clip < MOST_BEHIND) {
+        late = Math.min(MOST_LATE, late + want - clip)
+        if (want + late < (mine.duration() ?? Infinity) - 0.1) to = want + late
+      }
+      jump(to, now, moving)
+    }
     if (move.play) {
       if (mine.playing()) {
         seen = true
@@ -200,6 +211,7 @@ export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPar
       afresh()
       asked = { at: to, since: performance.now() }
       jumpedAt = performance.now()
+      jumps = 0
       judged = true
     },
     time: () => startAt ?? (asked && performance.now() - asked.since < ASKED_MS ? asked.at : demo.time()),
@@ -223,6 +235,7 @@ export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPar
       pair = p
       part = where
       jumpedAt = -Infinity
+      jumps = 0
       judged = true
       offs = []
       if (!on) place(Math.max(part.from, Math.min(part.to, player.time())))

@@ -7,6 +7,7 @@
  */
 import type { Marks, Reference, RefRole, SaveData, SongLine } from '../storage/schema'
 import type { MediaMeta } from '../storage/media'
+import { needsLineUp } from './setup'
 import { PRACTICE_SPEEDS } from './sound-match'
 import { orderSections, playRange, spanOf, type Span } from './timing'
 
@@ -91,6 +92,14 @@ export function demoLine(d: Pick<SaveData, 'track' | 'sections'>, ref: Reference
   return { at: spanOf(s.track)!.start - spanOf(s.refs[ref.id])!.start * speed, speed, by: 'marks', track: key }
 }
 
+/** The app heard this demo on an earlier track of hers, so where it is on this one is only known from its marks. */
+export const outOfDate = (d: Pick<SaveData, 'track'>, ref: Reference): boolean => !!ref.heard && ref.lined?.track !== trackKey(d)
+
+/** When a section is, on her track. While the words wait to be lined up with it, their times are another recording's. */
+export function knownSpan(d: Pick<SaveData, 'sections' | 'wizard'>, sectionId: string): Span | null {
+  return needsLineUp(d) ? null : spanOf(d.sections.find((s) => s.id === sectionId)?.track)
+}
+
 /** Where her video is in the song. One the app filmed before 1.14 started with the music, so that is known too. */
 export function clipLine(d: Pick<SaveData, 'track' | 'sections' | 'songs'>, m: Pick<MediaMeta, 'group' | 'lined' | 'added' | 'song'>): SongLine | null {
   const key = trackKey(d)
@@ -158,11 +167,12 @@ const MOST = 0.6
 const ENOUGH = 0.4
 
 /** Which part of the song a video of `length` seconds is of: 'run', a section's id, or null for none. */
-export function partOf(d: Pick<SaveData, 'sections'>, l: SongLine, length: number): string | null {
+export function partOf(d: Pick<SaveData, 'sections' | 'wizard'>, l: SongLine, length: number): string | null {
   const from = l.at
   const to = songAt(l, length)
   const list = d.sections.map((s) => ({ id: s.id, span: spanOf(s.track) })).filter((s): s is { id: string; span: Span } => !!s.span)
-  // Sections without their times yet can't say which this is, so she is asked.
+  // Sections without their times yet, or with another recording's, can't say which this is, so she is asked.
+  if (needsLineUp(d)) return null
   if (!list.length) return d.sections.length ? null : 'run'
   const shared = (s: Span) => Math.max(0, Math.min(to, s.end) - Math.max(from, s.start))
   const total = list.reduce((n, s) => n + s.span.end - s.span.start, 0)

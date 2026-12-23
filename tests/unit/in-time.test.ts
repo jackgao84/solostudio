@@ -3,13 +3,15 @@
  * song, and keeping two videos together. The music is made up on the spot, never a real song.
  */
 import { readFileSync } from 'node:fs'
+import { IDBFactory } from 'fake-indexeddb'
 import { describe, expect, it } from 'vitest'
 import { fillMarks, forgetPlace } from '../../src/model/demo-marks'
-import { clipFromPair, clipLine, demoChoices, demoLine, demoKey, firstDemo, follow, lineFromPair, pairOf, partOf, sharedPart, songAt, songClock, timeOf, trackKey, type SongLine } from '../../src/model/in-time'
+import { clipFromPair, clipLine, demoChoices, demoLine, demoKey, firstDemo, follow, knownSpan, lineFromPair, outOfDate, pairOf, partOf, sharedPart, songAt, songClock, timeOf, trackKey, type SongLine } from '../../src/model/in-time'
 import { placeBySound, soundPrint } from '../../src/model/sound-match'
 import { aacSeconds, videoSound, type FileBytes } from '../../src/model/video-sound'
 import { swapVideo } from '../../src/model/refs'
 import { normalize as normalizeSave } from '../../src/storage/normalize'
+import { MediaDb } from '../../src/storage/media'
 import { defaultSave as newSave, type Reference, type SaveData } from '../../src/storage/schema'
 import { MUSIC_RATE, inTheRoom, madeUpMusic, slowed } from '../fixtures/made-up-music'
 
@@ -247,6 +249,33 @@ describe('two videos of the same song', () => {
     expect(partOf(d, line(-30), 25)).toBeNull()
     expect(partOf(save((d) => (d.sections = [])), line(0), 60)).toBe('run')
     expect(partOf(save((d) => d.sections.forEach((s) => (s.track = { start: null, end: null }))), line(0), 10), 'no section has its times yet: she is asked').toBeNull()
+  })
+})
+
+describe('what is only true for another recording, or another song', () => {
+  it('while the words wait to be lined up with her track, their times don’t say which part a video is', () => {
+    const waiting = save((d) => (d.wizard.lineUp = true))
+    expect(partOf(waiting, line(9), 20)).toBeNull()
+    expect(knownSpan(waiting, 'b')).toBeNull()
+    expect(knownSpan(save(), 'b')).toMatchObject({ start: 10 })
+    expect(knownSpan(save(), 'run')).toBeNull()
+  })
+
+  it('a demo heard on an earlier track is out of date; one a grown-up marked is not', () => {
+    const now = trackKey(save())
+    const d = save()
+    expect(outOfDate(d, local('h', { lined: { ...line(3), track: now }, heard: { length: 30, made: {} } }))).toBe(false)
+    expect(outOfDate(d, local('h', { lined: { ...line(3), track: 'track-old' }, heard: { length: 30, made: {} } }))).toBe(true)
+    expect(outOfDate(d, local('h'))).toBe(false)
+  })
+
+  it('a clip keeps which song it is of', async () => {
+    const db = await MediaDb.open({ factory: new IDBFactory() })
+    const blob = new Blob([new Uint8Array([1])], { type: 'video/mp4' })
+    await db.put({ id: 'c', kind: 'clip', name: 'run', type: blob.type, size: 1, createdAt: 1, group: 'run', song: 'song-2', blob })
+    expect((await db.meta('c'))!.song).toBe('song-2')
+    expect((await db.list('clip'))[0].song).toBe('song-2')
+    db.close()
   })
 })
 

@@ -122,6 +122,7 @@ export class MediaDb {
       group: rec.group,
       ...(rec.owner ? { owner: rec.owner } : {}),
       ...(rec.added ? { added: rec.added } : {}),
+      ...(rec.song ? { song: rec.song } : {}),
       ...(rec.lined ? { lined: rec.lined } : {}),
       ...(rec.pairs ? { pairs: rec.pairs } : {}),
       ...(rec.thought ? { thought: rec.thought } : {}),

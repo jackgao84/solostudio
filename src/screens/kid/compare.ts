@@ -7,13 +7,12 @@
 import { go, save, sectionById, update } from '../../app/ctx'
 import type { Screen } from '../../app/router'
 import { KID_COPY } from '../../content/kid'
-import { hear, hearDemo, onDemo, onTrack } from '../../media/hear-song'
+import { hear, hearDemo, onDemo, onTrack, unheard } from '../../media/hear-song'
 import { localVideoPlayer, setMirrored } from '../../media/local-video'
 import { pairPlayer, type PairPlayer } from '../../media/pair-player'
 import type { Player } from '../../media/player'
-import { clipFromPair, clipLine, demoChoices, demoKey, demoLine, firstDemo, lineFromPair, pairOf, sharedPart, trackKey, type Pair } from '../../model/in-time'
+import { clipFromPair, clipLine, demoChoices, demoKey, demoLine, firstDemo, knownSpan, lineFromPair, outOfDate, pairOf, sharedPart, trackKey, type Pair } from '../../model/in-time'
 import { videoName } from '../../model/room'
-import { spanOf } from '../../model/timing'
 import { media, type MediaMeta } from '../../storage/media'
 import type { Reference } from '../../storage/schema'
 import { button, chips, toggle } from '../../ui/components'
@@ -97,15 +96,17 @@ export const compareScreen: Screen = (root, { params }) => {
       heard = b && here() ? await hear(b) : null
       if (!here()) return null
       const s = section ? sectionById(section) : null
-      const line = heard && (await onTrack(save(), heard, s ? spanOf(s.track) : null))
+      const line = heard && (await onTrack(save(), heard, s && knownSpan(save(), s.id)))
       if (line) await note({ lined: line })
       if (!here()) return null
     }
     const where = clipLine(save(), clip)
     let demoWhere = demoLine(save(), r, section)
-    if (!demoWhere && r.kind === 'local' && save().track.mediaId) {
+    // One heard on an earlier track is listened to again; what its marks say stands in when that finds nothing.
+    const again = outOfDate(save(), r) && !unheard(r)
+    if ((!demoWhere || again) && r.kind === 'local' && save().track.mediaId) {
       say(T.listening)
-      demoWhere = (await hearDemo(save(), r))?.line ?? null
+      demoWhere = (await hearDemo(save(), r))?.line ?? demoWhere
       if (!here()) return null
     }
     if (where && demoWhere) return pairOf(demoWhere, where)
@@ -133,6 +134,8 @@ export const compareScreen: Screen = (root, { params }) => {
     if (!mine) return
     clearControls()
     mine.setMuted(false)
+    // The pair may have left it at another speed.
+    mine.setRate(1)
     showControls(mine, [h('div', { class: 'row' }, flipper(), match ? button(T.matchAgain, () => matchUp(match), { variant: 'quiet' }) : null)])
   }
 

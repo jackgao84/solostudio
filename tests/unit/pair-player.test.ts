@@ -281,6 +281,35 @@ describe('two videos as one', () => {
     expect(apart(d, m)).toBeLessThan(0.07)
   })
 
+  it('stay together in her loop however often it goes round, and a nudge still counts', () => {
+    const [d, m] = [fake('local', 26.5), fake('local', 12, { startsAfter: 150 })]
+    const both = pairPlayer(d, m, pair, part)
+    both.play()
+    for (let round = 0; round < 12; round++) {
+      both.seek(12)
+      run(5, d, m)
+      expect(apart(d, m), `round ${round + 1}`).toBeLessThan(0.07)
+    }
+    const nudged = { ...pair, shift: pair.shift + 0.1 }
+    both.setPair(nudged, part)
+    run(2, d, m)
+    expect(Math.abs(m.at - (d.at + nudged.shift))).toBeLessThan(0.07)
+  })
+
+  it('on an iPad where a jump takes half a second, it learns that instead of jumping for ever', () => {
+    for (const [jumpTakes, rate] of [[550, 1], [350, 4 / 3]]) {
+      const p = { shift: -10.5 * rate, rate }
+      const [d, m] = [fake('local', 60), fake('local', 60, { startsAfter: 700, jumpTakes })]
+      const both = pairPlayer(d, m, p, { from: 10.5, to: 40 })
+      both.play()
+      run(8, d, m)
+      const jumps = m.jumps
+      run(10, d, m)
+      expect(m.jumps - jumps, `${jumpTakes} ms`).toBeLessThanOrEqual(1)
+      expect(Math.abs(m.at - (d.at * p.rate + p.shift)), `${jumpTakes} ms`).toBeLessThan(0.12)
+    }
+  })
+
   it('go at the speed she picks, also when hers was filmed at a slower one', () => {
     const slow = { shift: -14, rate: 4 / 3 }
     const [d, m] = [fake('local', 26.5), fake('local', 16)]

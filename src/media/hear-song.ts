@@ -87,6 +87,11 @@ export async function onDemo(demo: Heard, mine: Heard): Promise<Pair | null> {
   return { shift: -at / p.speed, rate: 1 / p.speed }
 }
 
+/** The demos her song wasn't found in since the app opened, so they aren't listened to over and over. */
+const silent = new Set<string>()
+const songIn = (ref: Reference) => `${ref.mediaId}|${trackKey(save())}`
+export const unheard = (ref: Reference): boolean => silent.has(songIn(ref))
+
 /**
  * Find her song in a demo on the iPad. Its place is kept, and every section without marks on it gets them
  * (see demo-marks.ts, which `update` keeps going): now, or once the sections have their times (`waits`).
@@ -96,7 +101,10 @@ export async function hearDemo(d: SaveData, ref: Reference): Promise<{ line: Son
   const rec = await (await media()).get(ref.mediaId)
   const heard = rec && (await hear(rec.blob))
   const line = heard && (await onTrack(d, heard))
-  if (!heard || !line) return null
+  if (!heard || !line) {
+    silent.add(songIn(ref))
+    return null
+  }
   update((now) => {
     const r = now.refs.find((x) => x.id === ref.id && x.mediaId === ref.mediaId)
     if (!r || trackKey(now) !== line.track) return

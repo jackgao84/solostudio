@@ -9,8 +9,7 @@ import { KID_COPY } from '../../content/kid'
 import { media, type MediaMeta } from '../../storage/media'
 import { keepClip } from '../../media/clip-store'
 import { hear, onTrack, type Heard } from '../../media/hear-song'
-import { partOf, type SongLine } from '../../model/in-time'
-import { spanOf } from '../../model/timing'
+import { knownSpan, partOf, type SongLine } from '../../model/in-time'
 import { button, confirmButton, filePick } from '../../ui/components'
 import { fill, h } from '../../ui/dom'
 import { kidScreen, topbar } from './common'
@@ -52,7 +51,17 @@ const inThisSong = (c: MediaMeta) => (c.group === 'run' ? !c.song || c.song === 
  */
 let adding = false
 let news: { owner: string; said: () => (Node | string)[] } | null = null
-let unasked: { file: File; heard: Heard | null; owner: string; song: string } | null = null
+interface Waiting {
+  file: File
+  owner: string
+  song: string
+  heard: Heard | null
+  /** Where it is in the song, when that was heard but not which part it is. */
+  line: SongLine | null
+}
+/** One for each child and song, so a sister's video doesn't push hers out. */
+const unasked = new Map<string, Waiting>()
+const turnOf = () => `${me().id}|${save().songId}`
 let arrived: (() => void) | null = null
 
 export const clipsScreen: Screen = (root) => {
@@ -91,21 +100,24 @@ export const clipsScreen: Screen = (root) => {
 
   /** What she picked is kept even when she leaves this page meanwhile, as long as it is still her and her song. */
   async function add(f: File): Promise<void> {
-    unasked = null
     const owner = me().id
     const song = save().songId
-    const same = () => me().id === owner && save().songId === song
+    const key = turnOf()
+    const same = () => turnOf() === key
+    unasked.delete(key)
     busy(true)
     tell(C.listening)
     try {
       const length = await videoLength(f)
       if (length == null) return report(owner, () => [C.notVideo])
-      const heard = save().track.mediaId ? await hear(f) : null
-      const line = heard && (await onTrack(save(), heard))
-      const part = line && same() ? partOf(save(), line, length || heard!.print.length) : null
-      if (part) return await keep(f, part, line, true)
-      if (same() && !sectionsInOrder().length) return await keep(f, 'run', line, false)
-      unasked = { file: f, heard, owner, song }
+      const heard = save().track.mediaId && same() ? await hear(f) : null
+      const line = heard && same() ? await onTrack(save(), heard) : null
+      if (same()) {
+        const part = line && partOf(save(), line, length || heard!.print.length)
+        if (part) return await keep({ file: f, owner, song, line }, part, true)
+        if (!sectionsInOrder().length) return await keep({ file: f, owner, song, line }, 'run', false)
+      }
+      unasked.set(key, { file: f, owner, song, heard, line: same() ? line : null })
     } catch (err) {
       console.warn('[solostudio] video not kept', err)
       report(owner, () => [C.cantKeep])
@@ -115,37 +127,34 @@ export const clipsScreen: Screen = (root) => {
     }
   }
 
-  function ask(): void {
-    if (!unasked || unasked.owner !== me().id || unasked.song !== save().songId) return
-    const { file: f, heard } = unasked
-    tell(C.which, h('div', { class: 'row' }, ...sectionsInOrder().map((s) => button(s.name, () => void keepAs(f, s.id, heard))), button(C.whole, () => void keepAs(f, 'run', heard))))
+  function ask(w: Waiting): void {
+    tell(C.which, h('div', { class: 'row' }, ...sectionsInOrder().map((s) => button(s.name, () => void keepAs(w, s.id))), button(C.whole, () => void keepAs(w, 'run'))))
   }
 
   /** She said which part it is: with that known, the app may hear its place after all. */
-  async function keepAs(f: File, part: string, heard: Heard | null): Promise<void> {
-    unasked = null
+  async function keepAs(w: Waiting, part: string): Promise<void> {
+    unasked.delete(turnOf())
     busy(true)
     tell(C.listening)
-    const span = spanOf(save().sections.find((s) => s.id === part)?.track)
-    const line = heard && span ? await onTrack(save(), heard, span).catch(() => null) : null
-    await keep(f, part, line, false)
+    const span = knownSpan(save(), part)
+    const line = w.line ?? (w.heard && span ? await onTrack(save(), w.heard, span).catch(() => null) : null)
+    await keep({ ...w, line }, part, false)
     busy(false)
     arrived?.()
   }
 
-  async function keep(f: File, part: string, lined: SongLine | null, heardIt: boolean): Promise<void> {
-    const owner = me().id
+  async function keep(v: Pick<Waiting, 'file' | 'owner' | 'song' | 'line'>, part: string, heardIt: boolean): Promise<void> {
     const name = partName(part)
     try {
-      const kept = await keepClip(f, part, { added: true, ...(lined ? { lined } : {}) })
-      report(owner, () => [
+      const kept = await keepClip(v.file, part, { added: true, owner: v.owner, song: v.song, ...(v.line ? { lined: v.line } : {}) })
+      report(v.owner, () => [
         fill(heardIt ? C.heard : C.kept, { part: name }),
         ...(kept.deleted ? [h('p', { class: 'notice' }, part === 'run' ? KID_COPY.record.deletedRun : fill(KID_COPY.record.deletedOne, { section: name }))] : []),
         h('div', { class: 'row' }, button(C.together, () => go(`/compare/${kept.id}`), { variant: 'primary', class: 'btn--big' })),
       ])
     } catch (err) {
       console.warn('[solostudio] video not kept', err)
-      report(owner, () => [C.cantKeep])
+      report(v.owner, () => [C.cantKeep])
     }
   }
 
@@ -185,10 +194,14 @@ export const clipsScreen: Screen = (root) => {
   const here = () => {
     busy(adding)
     if (adding) return tell(C.listening)
+    // Whatever it said before may have been about someone else's video.
+    added.replaceChildren()
+    added.hidden = true
+    const w = unasked.get(turnOf())
     if (news?.owner === me().id) {
       tell(...news.said())
       news = null
-    } else ask()
+    } else if (w) ask(w)
     void draw()
   }
   arrived = here
