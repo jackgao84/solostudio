@@ -248,3 +248,37 @@ test('the lyrics site is down: it says so, and the song still gets its videos', 
   await expect(page.locator('.found-words').first()).toContainText('couldn’t be reached')
   await expect(page.getByRole('button', { name: 'Next: add the music' })).toBeVisible()
 })
+
+for (const lineUp of [true, false]) {
+  test(`Play waits until the video can take it (${lineUp ? 'one tap' : 'tapping each section'})`, async ({ page }) => {
+    await answers(page, [])
+    const save = setUpSave()
+    save.track = { mediaId: null, fileName: '', duration: null, standInYoutubeId: KARAOKE, playAlong: true }
+    save.wizard = { at: 'starts', done: ['timing'], ...(lineUp ? { lineUp } : {}) }
+    await seedSave(page, save)
+    await page.goto('./#/today')
+    await holdGate(page)
+    await page.evaluate(() => (location.hash = '#/grownups/setup?step=starts'))
+    await expect.poll(async () => (await ytPlayers(page)).length).toBe(1)
+    // From now on YouTube is slow: the player is there, but takes no command until it is let go.
+    await page.evaluate(() => {
+      type Opts = { events: { onReady(): void } }
+      const w = window as unknown as { YT: { Player: new (el: unknown, o: Opts) => unknown }; __letGo: () => void }
+      const Real = w.YT.Player
+      w.YT.Player = function (el: unknown, o: Opts) {
+        const ready = o.events.onReady
+        return new Real(el, { ...o, events: { ...o.events, onReady: () => (w.__letGo = ready) } })
+      } as unknown as typeof Real
+      location.hash = '#/grownups'
+    })
+    await expectRoute(page, '/grownups')
+    await page.evaluate(() => (location.hash = '#/grownups/setup?step=starts'))
+    const play = page.locator('.wizard-step[data-step="starts"]').getByRole('button', { name: 'Play the music' })
+    await page.waitForFunction(() => !!(window as unknown as { __letGo?: unknown }).__letGo)
+    await expect(play).toBeDisabled()
+    await page.evaluate(() => (window as unknown as { __letGo: () => void }).__letGo())
+    await expect(play).toBeEnabled()
+    await tap(play)
+    await expect.poll(async () => (await ytPlayers(page)).some((x) => x.playing)).toBe(true)
+  })
+}

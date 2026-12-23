@@ -37,7 +37,7 @@ import { field, grownScreen, quietDone, savedNote } from './common'
 import { newShowForm } from './new-show'
 import { askPersistenceOnce } from './plan'
 import { setupDots } from './project'
-import { tapper } from './tapper'
+import { playWhenReady, tapper } from './tapper'
 import { wordsFinder } from './found-words'
 
 const STEPS: Record<WizardStep, { title: string; about: string }> = {
@@ -332,6 +332,7 @@ export const setupWizard: Screen = (root, { query }) => {
       lined = ''
     }
     const play = button('Play the music', () => (player.playing() ? player.pause() : player.play()), { variant: 'primary' })
+    playWhenReady(play, player)
     // Only while the song itself is playing: before that, or during a YouTube advert, a tap would move everything wrongly.
     const now = button('The words start now', () => player.playing() && done(tapToMediaTime(player.time(), player.rate())), { class: 'tap-big', variant: 'primary', disabled: true })
     const watch = window.setInterval(() => {
