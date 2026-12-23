@@ -171,6 +171,9 @@ for each song; and yes to searching for videos. Checks first for each part. Save
 - **One tap:** `wizard.lineUp` (optional) says the times haven't been lined up with this music. `lineUp`
   moves every section and line together. The tap works only while the song itself plays, so not during a
   YouTube advert. She can practise before it is done, but the words will then be early or late.
+  Tried on YouTube's real player (Chromium, a well-known song's real words): one tap moved all nine
+  sections and their lines by the same 4.01 s. That try found a fault: a press on setup's Play before
+  YouTube's player was ready was lost. Play now waits for it, on the section-tapping screens too.
 - **The coach** says the numbered names (Chorus 2, Verse 3): 19 new clips, 184 characters; 361 in all.
 - **Existing checks changed, with the owner's OK (2026-12-23):** `tests/unit/lyrics.test.ts` (lrclib.net
   allowed, from `find-words.ts` only) and `e2e/helpers.ts` (its stand-in answer, and the off-site watcher).
