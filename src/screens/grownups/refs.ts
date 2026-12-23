@@ -15,6 +15,7 @@ import type { Screen } from '../../app/router'
 import { parseYouTubeId, watchUrl } from '../../media/youtube-util'
 import { forgetPlace } from '../../model/demo-marks'
 import { videoWords } from '../../model/find-videos'
+import { demoLine, trackKey } from '../../model/in-time'
 import { addYouTubeVideo, canRemove, removeVideo, renameVideo, swapVideo } from '../../model/refs'
 import { videoName } from '../../model/room'
 import { followKaraoke } from '../../model/setup'
@@ -32,6 +33,20 @@ const nameOf = (r: Reference) => videoName({ role: r.role, ref: r })
 const newRefId = () => `ref-added-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 const MARK_IT = 'Added. Mark the sections on it in Sections, and switch Mirror on to show it mirrored.'
 const SWAPPED = 'Saved. Its marks were cleared: tap the section starts on it again.'
+
+/** The demos listened to since the app opened, so one without her song in it isn't heard over and over. */
+const listened = new Set<string>()
+const heardKey = (r: Reference) => `${r.mediaId}|${trackKey(save())}`
+
+/** A demo added before her track was there (or with an earlier track) is listened to now, without a word. */
+async function listenToOld(here: () => boolean): Promise<void> {
+  for (const r of save().refs) {
+    if (!here() || !save().track.mediaId) return
+    if (r.kind !== 'local' || !r.mediaId || !r.synced || listened.has(heardKey(r)) || demoLine(save(), r, null)) continue
+    listened.add(heardKey(r))
+    await hearDemo(save(), r).catch((err: unknown) => console.warn('[solostudio] listening to a demo failed', err))
+  }
+}
 
 export const refsScreen: Screen = (root) => {
   const list = h('div', { class: 'stack' })
@@ -192,9 +207,9 @@ export const refsScreen: Screen = (root) => {
       const ref = save().refs.find((r) => r.mediaId === mediaId)!
       if (!save().track.mediaId) return addStatus.replaceChildren(savedNote(MARK_IT))
       addStatus.replaceChildren(h('p', { class: 'note', role: 'status' }, 'Added. Listening for her song in it…'))
+      listened.add(heardKey(ref))
       const found = await hearDemo(save(), ref)
       if (!addStatus.isConnected) return
-      draw()
       const marked = !found?.marked ? '' : `: ${found.marked === 1 ? '1 section is' : `${found.marked} sections are`} marked on it for you`
       const later = found?.waits ? ' Her sections are marked on it by themselves once Set up has their times.' : ''
       addStatus.replaceChildren(savedNote(!found ? MARK_IT : `Added, and in time with her track${marked}.${later} Switch Mirror on to show it mirrored.`))
@@ -215,7 +230,10 @@ export const refsScreen: Screen = (root) => {
     addYouTube,
     h('section', { class: 'card stack add-local' }, h('h2', null, 'Add a local video'), h('p', { class: 'note' }, 'For example a teacher’s demo from Photos. It stays on the iPad. If her track is playing in it, the app marks her sections on it, and her own videos play in time with it.'), field('Name', localLabel), h('div', { class: 'row' }, pick), addStatus),
   )
+  let here = true
+  void listenToOld(() => here)
   return () => {
+    here = false
     finder.destroy()
     for (const stop of searches) stop()
   }

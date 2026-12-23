@@ -11,7 +11,7 @@ import { hear, hearDemo, onDemo, onTrack } from '../../media/hear-song'
 import { localVideoPlayer, setMirrored } from '../../media/local-video'
 import { pairPlayer, type PairPlayer } from '../../media/pair-player'
 import type { Player } from '../../media/player'
-import { clipFromPair, clipLine, demoChoices, demoKey, demoLine, lineFromPair, pairOf, sharedPart, trackKey, type Pair } from '../../model/in-time'
+import { clipFromPair, clipLine, demoChoices, demoKey, demoLine, firstDemo, lineFromPair, pairOf, sharedPart, trackKey, type Pair } from '../../model/in-time'
 import { videoName } from '../../model/room'
 import { spanOf } from '../../model/timing'
 import { media, type MediaMeta } from '../../storage/media'
@@ -55,6 +55,7 @@ export const compareScreen: Screen = (root, { params }) => {
   let mine: Player | null = null
   let demo: Player | null = null
   let ref: Reference | null = null
+  let demos: Reference[] = []
   let pair: PairPlayer | null = null
   let stopControls: (() => void) | null = null
   /** Which demo is being looked at: an answer about an earlier one is dropped. */
@@ -74,7 +75,12 @@ export const compareScreen: Screen = (root, { params }) => {
   const note = async (change: Partial<Pick<MediaMeta, 'lined' | 'pairs' | 'thought'>>) => {
     if (!clip) return
     clip = { ...clip, ...change }
-    await (await media()).note(clip.id, change)
+    // Known for this visit even when it can't be written down (a full iPad).
+    try {
+      await (await media()).note(clip.id, change)
+    } catch (err) {
+      console.warn('[solostudio] not kept with the clip', err)
+    }
   }
   const keepPair = (r: Reference, p: Pair) => note({ pairs: { ...clip?.pairs, [demoKey(r)]: p } })
 
@@ -123,11 +129,11 @@ export const compareScreen: Screen = (root, { params }) => {
     toggle(T.flip, !!myBox.querySelector('video.is-mirrored'), (on) => setMirrored(myBox, on))
 
   /** Her video by itself, with its own sound: there is no demo, or it can't be played now. */
-  const showMine = () => {
+  const showMine = (match?: Reference) => {
     if (!mine) return
     clearControls()
     mine.setMuted(false)
-    showControls(mine, [h('div', { class: 'row' }, flipper())])
+    showControls(mine, [h('div', { class: 'row' }, flipper(), match ? button(T.matchAgain, () => matchUp(match), { variant: 'quiet' }) : null)])
   }
 
   /** Whose sound is heard. The one going quiet goes first, or an iPad pauses it when the other is heard. */
@@ -284,32 +290,52 @@ export const compareScreen: Screen = (root, { params }) => {
     say(T.loading)
     // Hers the same way round as the demo, so the same arm is on the same side.
     setMirrored(myBox, r.kind === 'local' ? r.mirror : r.alreadyMirrored)
-    const d = referencePlayer(demoBox, r)
-    demo = d
-    const p = await findPair(r, here).catch((err: unknown) => {
-      console.warn('[solostudio] finding the place failed', err)
-      return null
-    })
-    while (here()) {
+    let found: Pair | null = null
+    /** YouTube can't play it now (its box says why), and whether she has been given anything to play yet. */
+    let down = false
+    let ready = false
+    const alone = () => {
+      say('')
+      showMine()
+    }
+    const begin = async () => {
+      ready = false
+      clearControls()
+      mine?.pause()
       say(T.loading)
-      const tried = d.ready
       const [demoIn, mineIn] = await Promise.all([loaded(d), loaded(mine!)])
       if (!here()) return
       if (!mineIn || (!demoIn && d.kind === 'local')) return notLoaded(() => show(r))
-      if (demoIn) {
-        if (p && together(r, p)) return
-        matchUp(r)
-        return say(r.kind === 'local' ? T.notFound : T.matchFirst)
+      ready = true
+      if (down || !demoIn) return alone()
+      const p = clip?.pairs?.[demoKey(r)] ?? found
+      if (p && together(r, p)) return
+      if (p) {
+        // Both places are known, and they don't meet.
+        showMine(r)
+        return say(demos.length > 1 ? `${T.notInIt} ${T.tryOther}` : T.notInIt)
       }
-      // YouTube can't play now, and its box says why: her video by itself, until Try again brings it back.
-      say('')
-      showMine()
-      while (here() && d.ready === tried) await pause(300)
-      if (here()) {
-        clearControls()
-        mine?.pause()
-      }
+      matchUp(r)
+      say(r.kind === 'local' ? T.notFound : T.matchFirst)
     }
+    const d = referencePlayer(
+      demoBox,
+      r,
+      () => {
+        down = true
+        if (here() && ready) alone()
+      },
+      () => {
+        down = false
+        if (here() && ready) void begin()
+      },
+    )
+    demo = d
+    found = await findPair(r, here).catch((err: unknown) => {
+      console.warn('[solostudio] finding the place failed', err)
+      return null
+    })
+    if (here()) void begin()
   }
 
   void (async () => {
@@ -319,11 +345,18 @@ export const compareScreen: Screen = (root, { params }) => {
     const s = clip.group === 'run' ? null : sectionById(clip.group.replace(/^section:/, ''))
     section = s?.id ?? null
     title.textContent = s?.name ?? KID_COPY.clips.whole
-    const demos = demoChoices(save())
+    demos = demoChoices(save())
     openMine()
     if (demos.length) {
-      const known = demos.find((r) => clip?.pairs?.[demoKey(r)] || demoLine(save(), r, section))
-      const first = demos.find((r) => r.kind === 'local') ?? known ?? demos[0]
+      const where = clipLine(save(), clip)
+      // How long hers is says which demo has the most of it.
+      if (where && demos.length > 1) await Promise.race([mine!.ready.catch(() => undefined), pause(3000)])
+      if (gone) return
+      const pairFor = (r: Reference) => {
+        const line = demoLine(save(), r, section)
+        return clip?.pairs?.[demoKey(r)] ?? (line && where ? pairOf(line, where) : null)
+      }
+      const first = firstDemo(demos, pairFor, mine!.duration())!
       if (demos.length > 1) {
         const names = demos.map((r) => videoName({ role: r.role, ref: r })).map((n, i, all) => (all.indexOf(n) === i ? n : `${n} (${all.slice(0, i + 1).filter((x) => x === n).length})`))
         const group = chips(T.watchWith, names, (name) => {

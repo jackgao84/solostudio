@@ -32,6 +32,8 @@ import type { VoiceLevel } from '../../storage/schema'
 import { kidScreen, topbar } from './common'
 
 const R = KID_COPY.record
+/** Play both waits this long for the reference; after that her clip can be played without it. */
+const REF_WAIT_MS = 10_000
 const BESIDE: readonly RefRole[] = ['performance', 'mirrored', 'original', 'slow', 'listen', 'tutorialParts', 'tutorialFull']
 
 export const recordScreen: Screen = (root, { params }) => {
@@ -211,28 +213,10 @@ export const recordScreen: Screen = (root, { params }) => {
     refPlayer?.destroy()
     refPlayer = null
     refRange = null
-    /** The reference is there to be played with. Until it is (or if it can't be), her clip plays on its own. */
+    /** The reference is there to be played with. When it can't be, her clip plays on its own. */
     let refIn = false
-    if (beside) {
-      const p = referencePlayer(refPane, beside.ref)
-      refPlayer = p
-      refRange = new RangePlayer(p, beside.from, Infinity, 1)
-      p.ready.then(
-        () => {
-          refIn = p === refPlayer
-          if (joining && !clip.paused) alongside()
-        },
-        () => undefined,
-      )
-    }
     // An iPad plays one video with sound at a time, so hers is silent while the two play, and only then.
     const quiet = (on: boolean) => (clip.muted = on)
-    const alongside = () => {
-      quiet(true)
-      for (const e of ['pause', 'ended'] as const) clip.addEventListener(e, () => quiet(false), { once: true })
-    }
-    /** She asked for both before the reference was there: it joins in when it is. */
-    let joining = false
     const playBoth = button(R.playBoth, () => {
       if (both?.playing()) return both.pause()
       // At the same moment of the song, when the app knows where the reference is in it (1.14).
@@ -253,12 +237,41 @@ export const recordScreen: Screen = (root, { params }) => {
         both.seek(0)
         return both.play()
       }
-      joining = !refIn
-      if (refIn) alongside()
+      if (refIn) {
+        quiet(true)
+        for (const e of ['pause', 'ended'] as const) clip.addEventListener(e, () => quiet(false), { once: true })
+      }
       clip.currentTime = 0
       void clip.play().catch(() => undefined)
-      void refRange?.playFromTop()
-    })
+      if (refIn) void refRange?.playFromTop()
+    }, { disabled: !!beside })
+    if (beside) {
+      // Both, once the reference is there, has said it can't be, or has had long enough.
+      const canPlay = () => (playBoth.disabled = false)
+      let failed = false
+      const p = referencePlayer(
+        refPane,
+        beside.ref,
+        () => {
+          failed = true
+          refIn = false
+          const was = both?.playing()
+          both?.destroy()
+          both = null
+          quiet(false)
+          if (was) void clip.play().catch(() => undefined)
+          canPlay()
+        },
+        () => (refIn = p === refPlayer),
+      )
+      refPlayer = p
+      refRange = new RangePlayer(p, beside.from, Infinity, 1)
+      p.ready.then(() => {
+        refIn = !failed && p === refPlayer
+        canPlay()
+      }, canPlay)
+      window.setTimeout(canPlay, REF_WAIT_MS)
+    }
     const wrap = h(
       'div',
       { class: 'stack', 'data-view': 'review' },

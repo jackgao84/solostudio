@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { fillMarks, forgetPlace } from '../../src/model/demo-marks'
-import { clipFromPair, clipLine, demoChoices, demoLine, demoKey, follow, lineFromPair, pairOf, partOf, sharedPart, songAt, songClock, timeOf, trackKey, type SongLine } from '../../src/model/in-time'
+import { clipFromPair, clipLine, demoChoices, demoLine, demoKey, firstDemo, follow, lineFromPair, pairOf, partOf, sharedPart, songAt, songClock, timeOf, trackKey, type SongLine } from '../../src/model/in-time'
 import { placeBySound, soundPrint } from '../../src/model/sound-match'
 import { aacSeconds, videoSound, type FileBytes } from '../../src/model/video-sound'
 import { swapVideo } from '../../src/model/refs'
@@ -216,6 +216,25 @@ describe('two videos of the same song', () => {
     const yt = (id: string, role: Reference['role']) => local(id, { role, kind: 'youtube', youtubeId: 'abcdefghijk', mediaId: null })
     const d = save((d) => (d.refs = [yt('k', 'karaoke'), yt('l', 'listen'), yt('t', 'tutorialFull'), yt('m', 'mirrored'), yt('p', 'performance'), yt('s', 'slow'), local('x'), local('gone', { mediaId: null })]))
     expect(demoChoices(d).map((r) => r.id)).toEqual(['x', 'p', 'm'])
+  })
+
+  it('starts with the teacher’s demo, unless another is known to have more of her part in it', () => {
+    const [a, b] = [local('a', { heard: { length: 20, made: {} } }), local('b', { heard: { length: 30, made: {} } })]
+    const tube = local('t', { role: 'performance', kind: 'youtube', youtubeId: 'abcdefghijk', mediaId: null })
+    const first = (demos: Reference[], pairs: Record<string, { shift: number; rate: number }>) => firstDemo(demos, (r) => pairs[r.id] ?? null, 12)?.id
+    // Nothing known yet: the teacher's own, which can be listened to.
+    expect(first([a, tube], {})).toBe('a')
+    expect(first([a, tube], { t: { shift: 0, rate: 1 } })).toBe('a')
+    // One short demo for each part: a has none of hers, b all of it.
+    expect(first([a, b], { a: { shift: -40, rate: 1 }, b: { shift: -5, rate: 1 } })).toBe('b')
+    // Only the last seconds of it are in a.
+    expect(first([a, b], { a: { shift: -18, rate: 1 }, b: { shift: -5, rate: 1 } })).toBe('b')
+    expect(first([a, tube], { a: { shift: -40, rate: 1 }, t: { shift: -60, rate: 1 } })).toBe('t')
+    // As good as each other: the teacher's.
+    expect(first([a, tube], { a: { shift: -8, rate: 1 }, t: { shift: -60, rate: 1 } })).toBe('a')
+    // None has any of it: still the teacher's, and the screen says so.
+    expect(first([a, b], { a: { shift: -40, rate: 1 }, b: { shift: -50, rate: 1 } })).toBe('a')
+    expect(first([], {})).toBeUndefined()
   })
 
   it('works out which part of the song a video is of', () => {

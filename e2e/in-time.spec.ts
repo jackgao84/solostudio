@@ -11,10 +11,13 @@ import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { wavFile, madeUpMusic } from '../tests/fixtures/made-up-music'
 import type { MediaMeta } from '../src/storage/media'
-import type { SaveData } from '../src/storage/schema'
+import type { Reference, SaveData } from '../src/storage/schema'
 import { assertYouTubeRules, checkScreen, expect, expectRoute, holdGate, openMore, readMedia, readSave, seedSave, setUpSave, tap, test, typeInto, ytPlayers } from './helpers'
 
 const video = (name: string) => ({ name, mimeType: 'video/quicktime', buffer: readFileSync(new URL(`../tests/fixtures/${name}`, import.meta.url)) })
+/** Videos can be slow to load while many checks run side by side. */
+const LOADS = 30_000
+const dance = (role: Reference['role'] = 'added'): Reference => ({ id: 'ref-dance', role, label: 'Dance practice', kind: 'youtube', youtubeId: 'abcdefghijk', mediaId: null, fileName: '', synced: true, alreadyMirrored: false, mirror: false })
 /** Where the two test videos are in the song: the demo's music starts 2.5 seconds in; hers is from 8 to 20. */
 const DEMO_AT = -2.5
 const HERS_AT = 8
@@ -45,6 +48,16 @@ async function addDemo(page: Page): Promise<void> {
   await typeInto(page.locator('input[name="localLabel"]'), 'Teacher demo')
   await page.locator('input[type="file"][name="localVideo"]').setInputFiles(video('demo.mov'))
   await expect(page.locator('.ref-row[data-kind="local"]')).toHaveCount(1)
+}
+
+/** Film the section on the screen for `ms`, to the review with her clip beside the reference. */
+async function film(page: Page, ms: number): Promise<void> {
+  await tap(page.getByRole('button', { name: 'Start camera' }))
+  await tap(page.getByRole('button', { name: 'Record', exact: true }))
+  await expect(page.locator('.rec-dot')).toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(ms)
+  await tap(page.getByRole('button', { name: 'Stop' }))
+  await expect(page.locator('video.clip-player')).toBeVisible()
 }
 
 async function toClips(page: Page): Promise<void> {
@@ -98,12 +111,17 @@ test('the teacher’s demo marks her sections, and her video from Photos plays i
   expect(clip).toMatchObject({ group: 'section:sec-2', added: true })
   expect(Math.abs(clip.lined!.at - HERS_AT)).toBeLessThan(0.08)
   await checkScreen(page, 'kid', 'my clips, one just added')
+  // A video from Photos is shown as it was filmed, not like a mirror.
+  await tap(page.locator('.clip-row').getByRole('button', { name: 'Watch', exact: true }))
+  await expect(page.locator('.clip-view video')).toBeVisible()
+  await expect(page.locator('.clip-view video')).not.toHaveClass(/is-mirrored/)
+  await tap(page.getByRole('button', { name: 'Close' }))
 
   await tap(kept.getByRole('button', { name: 'Watch in time' }))
   await expectRoute(page, /^\/compare\/clip-/)
   await expect(page.locator('.demo-pane')).toContainText('Teacher demo')
   const play = page.getByRole('button', { name: 'Play', exact: true })
-  await expect(play).toBeEnabled()
+  await expect(play).toBeEnabled({ timeout: LOADS })
   await checkScreen(page, 'kid', 'her video beside the demo')
   // The same way round as the demo, and only the demo is heard.
   expect(await both(page)).toMatchObject({ flipped: false, mineMuted: true, demoMuted: false })
@@ -130,13 +148,13 @@ test('the teacher’s demo marks her sections, and her video from Photos plays i
   await tap(reflect.getByRole('button', { name: 'Save' }))
   expect((await readSave(page)).reflections.map((r) => [r.kind, r.target])).toEqual([['clip', 'sec-2']])
   await page.reload()
-  await expect(play).toBeEnabled()
+  await expect(play).toBeEnabled({ timeout: LOADS })
   await expect(page.locator('.reflect')).toHaveCount(0)
 })
 
 test('a YouTube dance with no marks: one move matched by hand, and the next video is in time by itself', async ({ page }) => {
   test.setTimeout(150_000)
-  await seedSave(page, songSave((d) => d.refs.push({ id: 'ref-dance', role: 'added', label: 'Dance practice', kind: 'youtube', youtubeId: 'abcdefghijk', mediaId: null, fileName: '', synced: true, alreadyMirrored: false, mirror: false })))
+  await seedSave(page, songSave((d) => d.refs.push(dance())))
   await page.goto('./#/today')
   await holdGate(page)
   await addTrack(page)
@@ -144,21 +162,24 @@ test('a YouTube dance with no marks: one move matched by hand, and the next vide
   await addMine(page)
   await tap(page.locator('.clip-added').getByRole('button', { name: 'Watch in time' }))
   const match = page.locator('.match-up')
-  await expect(match).toBeVisible()
+  await expect(match).toBeVisible({ timeout: LOADS })
+  await expect(page.locator('.compare-status'), 'YouTube can’t be listened to, so it doesn’t say it was').toHaveText('Match one move, and these two stay together after that.')
   await expect(page.locator('.demo-pane iframe')).toBeVisible()
   await assertYouTubeRules(page, 'her video beside a YouTube dance')
   await checkScreen(page, 'kid', 'matching a move')
+  await expect(match.getByRole('button', { name: 'Now!' }), 'not before the dance has played').toBeDisabled()
   await tap(match.getByRole('button', { name: 'Play', exact: true }))
   await expect.poll(async () => (await ytPlayers(page))[0]?.playing).toBe(true)
   await tap(match.getByRole('button', { name: 'Now!' }))
   await expect(match).toHaveAttribute('data-step', 'mine')
+  await expect(match.getByRole('button', { name: 'Now!' }), 'nor before hers has').toBeDisabled()
   expect((await ytPlayers(page))[0].playing, 'the dance stops for her turn').toBe(false)
   await tap(match.getByRole('button', { name: 'Play', exact: true }))
   await expect.poll(() => page.locator('.my-pane video').evaluate((v) => (v as HTMLVideoElement).currentTime)).toBeGreaterThan(1)
   await tap(match.getByRole('button', { name: 'Now!' }))
   await expect(match).toBeHidden()
   const play = page.getByRole('button', { name: 'Play', exact: true })
-  await expect(play).toBeEnabled()
+  await expect(play).toBeEnabled({ timeout: LOADS })
   const [first] = await clipsOnIpad(page)
   expect(Object.keys(first.pairs ?? {})).toEqual(['ref-dance:abcdefghijk'])
   // A nudge moves hers a tenth of a second, and is kept.
@@ -171,7 +192,7 @@ test('a YouTube dance with no marks: one move matched by hand, and the next vide
   await toClips(page)
   await addMine(page)
   await tap(page.locator('.clip-added').getByRole('button', { name: 'Watch in time' }))
-  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeEnabled({ timeout: LOADS })
   await expect(page.locator('.match-up')).toBeHidden()
 })
 
@@ -212,6 +233,13 @@ test('a fourth video of a part makes room, and she is told', async ({ page }) =>
 
 test('a section she films in the app plays in time with the demo, with nothing to match', async ({ page }) => {
   test.setTimeout(150_000)
+  // Her track is made half a second slow to start, so the clip's place can't be right by luck.
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      return this.classList.contains('track-audio') ? new Promise<void>((r) => setTimeout(r, 500)).then(() => play.call(this)) : play.call(this)
+    }
+  })
   await seedSave(page, songSave((d) => (d.showtime.walkOnSeconds = 0)))
   await page.goto('./#/today')
   await holdGate(page)
@@ -219,17 +247,13 @@ test('a section she films in the app plays in time with the demo, with nothing t
   await addDemo(page)
   await expect(page.locator('.add-local .form-status')).toContainText('3 sections', { timeout: 30_000 })
   await page.goto('./#/record/sec-2')
-  await tap(page.getByRole('button', { name: 'Start camera' }))
-  await tap(page.getByRole('button', { name: 'Record', exact: true }))
-  await expect(page.locator('.rec-dot')).toBeVisible({ timeout: 30_000 })
-  await page.waitForTimeout(4000)
-  await tap(page.getByRole('button', { name: 'Stop' }))
-  await expect(page.locator('video.clip-player')).toBeVisible()
+  await film(page, 8000)
   const [clip] = await clipsOnIpad(page)
-  // The Chorus starts at 10 seconds, and the music two seconds before it.
+  // The Chorus starts at 10 seconds, and the music two seconds before it, half a second after the camera.
   expect(clip.lined).toMatchObject({ by: 'start', speed: 1 })
   expect(clip.added).toBeUndefined()
-  expect(Math.abs(clip.lined!.at - 8)).toBeLessThan(0.8)
+  expect(clip.lined!.at).toBeGreaterThan(6.8)
+  expect(clip.lined!.at).toBeLessThan(7.6)
   const apartNow = () =>
     page.evaluate((at) => {
       const d = document.querySelector<HTMLVideoElement>('.ref-pane video')!
@@ -238,29 +262,33 @@ test('a section she films in the app plays in time with the demo, with nothing t
     }, clip.lined!.at)
   await tap(page.getByRole('button', { name: 'Play both' }))
   await expect.poll(apartNow, { timeout: 15_000, intervals: [100] }).toBeLessThan(0.12)
+  // An iPad plays one video with sound at a time: hers is silent beside the demo, and heard again after.
+  const muted = () => page.locator('video.clip-player').evaluate((v: HTMLVideoElement) => v.muted)
+  expect(await muted()).toBe(true)
+  await tap(page.getByRole('button', { name: 'Pause' }))
+  await expect(page.getByRole('button', { name: 'Play both' })).toBeVisible()
+  expect(await muted()).toBe(false)
   await toClips(page)
   await tap(page.locator('.clip-row').getByRole('button', { name: 'Watch in time' }))
-  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeEnabled({ timeout: LOADS })
   await expect(page.locator('.match-up')).toBeHidden()
   await expect(page.locator('.reflect'), 'she said what went well right after filming').toHaveCount(0)
 })
 
-test('a video the browser never starts on is asked for again; one that won’t load says so, with Try again', async ({ page }) => {
-  test.setTimeout(120_000)
-  // WebKit now and then never begins on a video it was given: no metadata, no error. Here, on purpose.
+test('a video that won’t load says so, with Try again', async ({ page }) => {
+  test.setTimeout(150_000)
+  // A busy WebKit can take a long time over a video, with no error: here the demo never gets its file at all.
   await page.addInitScript(() => {
     const src = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src')!
-    const w = window as unknown as { __dropLoads: number }
-    w.__dropLoads = 0
+    const w = window as unknown as { __noDemo: boolean }
     Object.defineProperty(HTMLMediaElement.prototype, 'src', {
       ...src,
       set(this: HTMLMediaElement, url: string) {
-        if (w.__dropLoads > 0 && this.closest('.demo-pane')) w.__dropLoads--
-        else src.set!.call(this, url)
+        if (!w.__noDemo || !this.closest('.demo-pane')) src.set!.call(this, url)
       },
     })
   })
-  const drop = (n: number) => page.evaluate((n) => ((window as unknown as { __dropLoads: number }).__dropLoads = n), n)
+  const noDemo = (on: boolean) => page.evaluate((on) => ((window as unknown as { __noDemo: boolean }).__noDemo = on), on)
   await seedSave(page, songSave())
   await page.goto('./#/today')
   await holdGate(page)
@@ -268,22 +296,53 @@ test('a video the browser never starts on is asked for again; one that won’t l
   await addDemo(page)
   await expect(page.locator('.add-local .form-status')).toContainText('3 sections', { timeout: 30_000 })
   await toClips(page)
+  // She goes elsewhere while the app listens: her video is kept, and she is told when she is back.
   await addMine(page)
-  const watch = page.locator('.clip-row').getByRole('button', { name: 'Watch in time' })
-  await expect(watch).toBeVisible({ timeout: 20_000 })
-  await drop(1)
-  await tap(watch)
-  const play = page.getByRole('button', { name: 'Play', exact: true })
-  await expect(play).toBeEnabled({ timeout: 15_000 })
-  await tap(play)
-  await expect.poll(() => apart(page), { timeout: 15_000, intervals: [100] }).toBeLessThan(0.12)
+  await tap(page.getByRole('button', { name: 'Today' }))
+  await expect.poll(async () => (await clipsOnIpad(page)).length, { timeout: 30_000 }).toBe(1)
   await toClips(page)
-  await drop(99)
+  await expect(page.locator('.clip-added')).toContainText('Chorus')
+  const watch = page.locator('.clip-row').getByRole('button', { name: 'Watch in time' })
+  await expect(watch).toBeVisible({ timeout: 30_000 })
+  await noDemo(true)
   await tap(watch)
-  await expect(page.locator('.compare-status')).toContainText('didn’t load', { timeout: 30_000 })
+  await expect(page.locator('.compare-status')).toContainText('Getting your videos ready')
+  await expect(page.locator('.compare-status')).toContainText('didn’t load', { timeout: 40_000 })
+  const play = page.getByRole('button', { name: 'Play', exact: true })
   await expect(play).toHaveCount(0)
-  await drop(0)
+  await noDemo(false)
   await tap(page.getByRole('button', { name: 'Try again' }))
-  await expect(play).toBeEnabled({ timeout: 15_000 })
+  await expect(play).toBeEnabled({ timeout: LOADS })
   await expect(page.locator('.compare-status')).toBeHidden()
+})
+
+test('a dance YouTube can’t play leaves her video to watch by itself, here and after filming', async ({ page }) => {
+  test.setTimeout(150_000)
+  await page.addInitScript(() => {
+    ;(window as unknown as { __ytFakeErrors: Record<string, number> }).__ytFakeErrors = { abcdefghijk: 150 }
+  })
+  await seedSave(
+    page,
+    songSave((d) => {
+      d.showtime.walkOnSeconds = 0
+      d.refs.push(dance('performance'))
+      d.sections[1].refs['ref-dance'] = { start: 12, end: 22 }
+    }),
+  )
+  await page.goto('./#/today')
+  await holdGate(page)
+  await addTrack(page)
+  await page.goto('./#/record/sec-2')
+  await film(page, 2500)
+  await tap(page.getByRole('button', { name: 'Play both' }))
+  const clip = () => page.locator('video.clip-player').evaluate((v: HTMLVideoElement) => ({ t: v.currentTime, muted: v.muted }))
+  await expect.poll(async () => (await clip()).t, { timeout: LOADS }).toBeGreaterThan(0.5)
+  expect((await clip()).muted, 'nothing else is playing, so hers is heard').toBe(false)
+  await toClips(page)
+  await tap(page.locator('.clip-row').getByRole('button', { name: 'Watch in time' }))
+  await expect(page.locator('.demo-pane .yt-error')).toBeVisible()
+  await expect(page.locator('.match-up')).toHaveCount(0)
+  await tap(page.getByRole('button', { name: 'Play', exact: true }))
+  await expect.poll(async () => (await both(page)).minePlaying).toBe(true)
+  expect((await both(page)).mineMuted).toBe(false)
 })

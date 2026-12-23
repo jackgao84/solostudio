@@ -132,6 +132,27 @@ export function demoChoices(d: Pick<SaveData, 'refs'>): Reference[] {
   return DEMO_ROLES.flatMap((role) => d.refs.filter((r) => r.role === role && (r.kind === 'youtube' ? !!r.youtubeId : !!r.mediaId)))
 }
 
+/** This much of the most that any demo has of her part is as good (the teacher's own comes first then). */
+const AS_GOOD = 0.8
+
+/**
+ * The demo to start with: the teacher's, unless the app knows another has more of her part in it (one
+ * short demo for each section, say). A demo on the iPad that isn't known yet can still be listened to.
+ */
+export function firstDemo(demos: readonly Reference[], pairFor: (r: Reference) => Pair | null, clipLength: number | null): Reference | undefined {
+  const known = demos.map((ref) => ({ ref, pair: pairFor(ref) })).filter((x): x is { ref: Reference; pair: Pair } => !!x.pair)
+  const local = demos.find((r) => r.kind === 'local')
+  if (!known.length || (local && !known.some((k) => k.ref.kind === 'local'))) return local ?? demos[0]
+  const shares = known
+    .map(({ ref, pair }) => {
+      const part = sharedPart(pair, ref.heard?.length ?? null, clipLength)
+      return { ref, has: part ? Math.min(part.to - part.from, 3600) : 0 }
+    })
+    .sort((a, b) => Number(b.ref.kind === 'local') - Number(a.ref.kind === 'local'))
+  const most = Math.max(...shares.map((s) => s.has))
+  return shares.find((s) => s.has >= AS_GOOD * most)!.ref
+}
+
 /** At least this share of the marked song makes a video a run-through; of a section, a video of it. */
 const MOST = 0.6
 const ENOUGH = 0.4

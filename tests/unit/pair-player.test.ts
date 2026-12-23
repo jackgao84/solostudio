@@ -29,12 +29,14 @@ interface Fake extends Player {
   state: 'stopped' | 'playing'
   /** Its time doesn't move before this moment. */
   holdUntil: number
+  /** Its clock tells the time from before a jump until this moment. */
+  staleUntil: number
   jumps: number
   speedChanges: number
   muted: boolean
 }
 
-function fake(kind: Player['kind'], length: number, opts: { startsAfter?: number; jumpTakes?: number; tells?: number } = {}): Fake {
+function fake(kind: Player['kind'], length: number, opts: { startsAfter?: number; jumpTakes?: number; tells?: number; saysLate?: number } = {}): Fake {
   let rate = 1
   let told = 0
   let toldAt = -Infinity
@@ -43,6 +45,7 @@ function fake(kind: Player['kind'], length: number, opts: { startsAfter?: number
     at: 0,
     state: 'stopped',
     holdUntil: 0,
+    staleUntil: 0,
     jumps: 0,
     speedChanges: 0,
     muted: false,
@@ -57,11 +60,13 @@ function fake(kind: Player['kind'], length: number, opts: { startsAfter?: number
     seek: (t) => {
       p.at = t
       p.jumps++
+      p.staleUntil = clock + (opts.saysLate ?? 0)
       toldAt = -Infinity
       if (p.state === 'playing') p.holdUntil = clock + (opts.jumpTakes ?? 0)
     },
     time: () => {
-      // YouTube tells its time only a few times a second.
+      // YouTube tells its time only a few times a second, and the old one for a moment after a jump.
+      if (clock < p.staleUntil) return told
       if (clock - toldAt >= (opts.tells ?? 0)) {
         told = p.at
         toldAt = clock
@@ -246,6 +251,23 @@ describe('two videos as one', () => {
     run(1, d, m)
     expect(d.at).toBeGreaterThan(11)
     expect(d.at).toBeLessThan(12)
+  })
+
+  it('Play starts it over with YouTube too, which says the old time for a moment after a jump', () => {
+    const [d, m] = [fake('youtube', 60, { tells: 250, saysLate: 700 }), fake('local', 12)]
+    const both = pairPlayer(d, m, pair, part)
+    both.play()
+    run(14, d, m)
+    expect(both.playing()).toBe(false)
+    for (let again = 0; again < 2; again++) {
+      both.play()
+      run(3, d, m)
+      expect(both.playing()).toBe(true)
+      expect(d.at).toBeLessThan(14)
+      expect(apart(d, m)).toBeLessThan(0.12)
+      run(11, d, m)
+      expect(both.playing()).toBe(false)
+    }
   })
 
   it('her loop: a jump back brings both back, even when hers takes a moment to jump', () => {

@@ -43,7 +43,16 @@ function videoLength(f: Blob): Promise<number | null> {
 }
 
 /** A clip of another song has nothing here to be in time with. (Which song an older run-through was of wasn't kept.) */
-const inThisSong = (c: MediaMeta) => c.group === 'run' ? !c.song || c.song === save().songId : save().sections.some((s) => `section:${s.id}` === c.group)
+const inThisSong = (c: MediaMeta) => (c.group === 'run' ? !c.song || c.song === save().songId : save().sections.some((s) => `section:${s.id}` === c.group))
+
+/**
+ * A video is listened to in the background, so she can leave this page meanwhile: what came of it, or the
+ * question which part it is, waits here until she is back (`arrived` is this page, when it is open).
+ */
+let adding = false
+let news: { owner: string; said: () => (Node | string)[] } | null = null
+let unasked: { file: File; heard: Heard | null; owner: string; song: string } | null = null
+let arrived: (() => void) | null = null
 
 export const clipsScreen: Screen = (root) => {
   const el = kidScreen(root, 'clips', topbar(), h('h1', null, C.title), h('p', { class: 'note' }, C.keepNote))
@@ -60,7 +69,7 @@ export const clipsScreen: Screen = (root) => {
     if (!rec || gone) return
     revokeLater(url)
     url = URL.createObjectURL(rec.blob)
-    const v = h('video', { class: `clip-player${save().settings.mirrorClips ? ' is-mirrored' : ''}`, controls: true, playsinline: true, autoplay: true, src: url })
+    const v = h('video', { class: `clip-player${save().settings.mirrorClips && !m.added ? ' is-mirrored' : ''}`, controls: true, playsinline: true, autoplay: true, src: url })
     viewer.replaceChildren(v, button(C.close, () => viewer.replaceChildren()))
   }
 
@@ -69,46 +78,73 @@ export const clipsScreen: Screen = (root) => {
     added.replaceChildren(...what.map((w) => (typeof w === 'string' ? h('p', null, w) : w)))
   }
   const partName = (part: string) => (part === 'run' ? C.whole : (save().sections.find((s) => s.id === part)?.name ?? C.whole))
-  /** Only one video is being added at a time. */
-  let adding = 0
+  /** One video at a time: while one is listened to, the next can't be picked. */
+  const busy = (on: boolean) => {
+    adding = on
+    pick.classList.toggle('is-busy', on)
+    pick.querySelector('input')!.disabled = on
+  }
+  const report = (owner: string, said: () => (Node | string)[]) => {
+    news = { owner, said }
+  }
 
+  /** What she picked is kept even when she leaves this page meanwhile, as long as it is still her and her song. */
   async function add(f: File): Promise<void> {
-    const mine = ++adding
-    const still = () => !gone && mine === adding
+    unasked = null
+    const owner = me().id
+    const song = save().songId
+    const same = () => me().id === owner && save().songId === song
+    busy(true)
     tell(C.listening)
-    const length = await videoLength(f)
-    if (!still()) return
-    if (length == null) return tell(C.notVideo)
-    const heard = save().track.mediaId ? await hear(f) : null
-    const line = heard && (await onTrack(save(), heard))
-    if (!still()) return
-    const part = line && partOf(save(), line, length || heard!.print.length)
-    if (part) return keep(f, part, line, true)
-    const sections = sectionsInOrder()
-    if (!sections.length) return keep(f, 'run', line, false)
-    tell(C.which, h('div', { class: 'row' }, ...sections.map((s) => button(s.name, () => void keepAs(f, s.id, heard))), button(C.whole, () => void keepAs(f, 'run', heard))))
+    try {
+      const length = await videoLength(f)
+      if (length == null) return report(owner, () => [C.notVideo])
+      const heard = save().track.mediaId ? await hear(f) : null
+      const line = heard && (await onTrack(save(), heard))
+      const part = line && same() ? partOf(save(), line, length || heard!.print.length) : null
+      if (part) return await keep(f, part, line, true)
+      if (same() && !sectionsInOrder().length) return await keep(f, 'run', line, false)
+      unasked = { file: f, heard, owner, song }
+    } catch (err) {
+      console.warn('[solostudio] video not kept', err)
+      report(owner, () => [C.cantKeep])
+    } finally {
+      busy(false)
+      arrived?.()
+    }
+  }
+
+  function ask(): void {
+    if (!unasked || unasked.owner !== me().id || unasked.song !== save().songId) return
+    const { file: f, heard } = unasked
+    tell(C.which, h('div', { class: 'row' }, ...sectionsInOrder().map((s) => button(s.name, () => void keepAs(f, s.id, heard))), button(C.whole, () => void keepAs(f, 'run', heard))))
   }
 
   /** She said which part it is: with that known, the app may hear its place after all. */
   async function keepAs(f: File, part: string, heard: Heard | null): Promise<void> {
+    unasked = null
+    busy(true)
     tell(C.listening)
     const span = spanOf(save().sections.find((s) => s.id === part)?.track)
-    await keep(f, part, heard && span ? await onTrack(save(), heard, span) : null, false)
+    const line = heard && span ? await onTrack(save(), heard, span).catch(() => null) : null
+    await keep(f, part, line, false)
+    busy(false)
+    arrived?.()
   }
 
   async function keep(f: File, part: string, lined: SongLine | null, heardIt: boolean): Promise<void> {
+    const owner = me().id
+    const name = partName(part)
     try {
       const kept = await keepClip(f, part, { added: true, ...(lined ? { lined } : {}) })
-      if (gone) return
-      tell(
-        fill(heardIt ? C.heard : C.kept, { part: partName(part) }),
-        ...(kept.deleted ? [h('p', { class: 'notice' }, part === 'run' ? KID_COPY.record.deletedRun : fill(KID_COPY.record.deletedOne, { section: partName(part) }))] : []),
+      report(owner, () => [
+        fill(heardIt ? C.heard : C.kept, { part: name }),
+        ...(kept.deleted ? [h('p', { class: 'notice' }, part === 'run' ? KID_COPY.record.deletedRun : fill(KID_COPY.record.deletedOne, { section: name }))] : []),
         h('div', { class: 'row' }, button(C.together, () => go(`/compare/${kept.id}`), { variant: 'primary', class: 'btn--big' })),
-      )
-      await draw()
+      ])
     } catch (err) {
       console.warn('[solostudio] video not kept', err)
-      if (!gone) tell(C.cantKeep)
+      report(owner, () => [C.cantKeep])
     }
   }
 
@@ -145,8 +181,20 @@ export const clipsScreen: Screen = (root) => {
       ),
     )
   }
-  void draw()
+  const here = () => {
+    busy(adding)
+    if (adding) return tell(C.listening)
+    if (news?.owner === me().id) {
+      tell(...news.said())
+      news = null
+    } else ask()
+    void draw()
+  }
+  arrived = here
+  here()
+  if (adding) void draw()
   return () => {
+    if (arrived === here) arrived = null
     gone = true
     revokeLater(url)
   }

@@ -335,6 +335,8 @@ export const KID_COPY = {
     now: 'Now!',
     notFound: 'The app couldn’t hear where these two meet. Match one move, and they stay together after that.',
     matchFirst: 'Match one move, and these two stay together after that.',
+    notInIt: 'This video doesn’t have your part of the song in it, so here is yours by itself.',
+    tryOther: 'Try another one to watch with.',
     noDemo: 'There’s no dance video to watch with yet. A grown-up can add one in Videos.',
   },
   home: {
