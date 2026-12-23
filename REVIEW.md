@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 744 lines in 34 groups
+- 746 lines in 34 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -615,13 +615,14 @@ The list of clips kept on the iPad, and adding a video from Photos. {part} is a 
 - That file isn’t a video this iPad can play. Try another one. <sub>`kid.clips.notVideo`</sub>
 - That video couldn’t be kept. The iPad may be full: ask a grown-up. <sub>`kid.clips.cantKeep`</sub>
 
-## 26. Watch in time (16)
+## 26. Watch in time (18)
 
 Version 1.14: her video beside the demo at the same moment of the song, and matching the two by one move when the app can’t tell.
 
 - Watch in time <sub>`kid.inTime.title`</sub>
 - You <sub>`kid.inTime.you`</sub>
 - Watch with <sub>`kid.inTime.watchWith`</sub>
+- Getting your videos ready… <sub>`kid.inTime.loading`</sub>
 - Listening for the music in both videos… <sub>`kid.inTime.listening`</sub>
 - Hear my video <sub>`kid.inTime.hearMine`</sub>
 - Flip my video <sub>`kid.inTime.flip`</sub>
@@ -634,6 +635,7 @@ Version 1.14: her video beside the demo at the same moment of the song, and matc
 - Now play your video, and tap Now! on the same move. <sub>`kid.inTime.matchMine`</sub>
 - Now! <sub>`kid.inTime.now`</sub>
 - The app couldn’t hear where these two meet. Match one move, and they stay together after that. <sub>`kid.inTime.notFound`</sub>
+- Match one move, and these two stay together after that. <sub>`kid.inTime.matchFirst`</sub>
 - There’s no dance video to watch with yet. A grown-up can add one in Videos. <sub>`kid.inTime.noDemo`</sub>
 
 ## 27. The singer’s voice (6)

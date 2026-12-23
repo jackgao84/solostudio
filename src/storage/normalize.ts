@@ -113,6 +113,7 @@ function reference(v: unknown): Reference | null {
     alreadyMirrored: bool(v.alreadyMirrored, false),
     mirror: bool(v.mirror, false),
     ...(songLine(v.lined) ?? {}),
+    ...(heard(v.heard) ?? {}),
   }
 }
 
@@ -123,6 +124,15 @@ function songLine(v: unknown): { lined: SongLine } | null {
   const speed = num(v.speed)
   if (at == null || speed == null || speed <= 0) return null
   return { lined: { at, speed, by: v.by === 'start' || v.by === 'hand' || v.by === 'marks' ? v.by : 'sound', track: str(v.track) } }
+}
+
+/** The marks the app made on it (version 1.14), or nothing at all. */
+function heard(v: unknown): { heard: NonNullable<Reference['heard']> } | null {
+  if (!isObj(v)) return null
+  const length = num(v.length)
+  if (length == null || length <= 0) return null
+  const made = isObj(v.made) ? v.made : {}
+  return { heard: { length, made: Object.fromEntries(Object.entries(made).map(([id, m]) => [id, marks(m)])) } }
 }
 
 function review(v: unknown): ReviewState | null {

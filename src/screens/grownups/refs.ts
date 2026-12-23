@@ -13,6 +13,7 @@
 import { go, save, sectionsInOrder, update } from '../../app/ctx'
 import type { Screen } from '../../app/router'
 import { parseYouTubeId, watchUrl } from '../../media/youtube-util'
+import { forgetPlace } from '../../model/demo-marks'
 import { videoWords } from '../../model/find-videos'
 import { addYouTubeVideo, canRemove, removeVideo, renameVideo, swapVideo } from '../../model/refs'
 import { videoName } from '../../model/room'
@@ -194,7 +195,9 @@ export const refsScreen: Screen = (root) => {
       const found = await hearDemo(save(), ref)
       if (!addStatus.isConnected) return
       draw()
-      addStatus.replaceChildren(savedNote(!found ? MARK_IT : `Added, and in time with her track${found.marked ? `: ${found.marked === 1 ? '1 section is' : `${found.marked} sections are`} marked on it for you` : ''}. Switch Mirror on to show it mirrored.`))
+      const marked = !found?.marked ? '' : `: ${found.marked === 1 ? '1 section is' : `${found.marked} sections are`} marked on it for you`
+      const later = found?.waits ? ' Her sections are marked on it by themselves once Set up has their times.' : ''
+      addStatus.replaceChildren(savedNote(!found ? MARK_IT : `Added, and in time with her track${marked}.${later} Switch Mirror on to show it mirrored.`))
     } catch (err) {
       console.warn('[solostudio] video load failed', err)
       addStatus.replaceChildren(h('p', { class: 'import-error' }, 'That video could not be stored.'))
@@ -247,12 +250,13 @@ export const tapsScreen: Screen = (root, { params }) => {
           duration: () => player.duration(),
           marks: () => ids.map((id) => save().sections.find((s) => s.id === id)?.refs[ref.id] ?? ({ start: null, end: null } as Marks)),
           save: (marks) =>
-            update((d) =>
+            update((d) => {
+              forgetPlace(d, ref.id)
               ids.forEach((id, i) => {
                 const sec = d.sections.find((x) => x.id === id)
                 if (sec) sec.refs[ref.id] = marks[i]
-              }),
-            ),
+              })
+            }),
         })
       : h('p', { class: 'note' }, 'Add her lines first (Set up, step 2): the sections come from them.'),
   )

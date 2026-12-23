@@ -24,7 +24,7 @@ import { reflectView } from '../../ui/reflect'
 import { revokeLater } from '../../media/blob-url'
 import { elementPlayer } from '../../media/local-video'
 import { pairPlayer, type PairPlayer } from '../../media/pair-player'
-import { demoLine, pairOf, sharedPart, startLine, trackKey, type SongLine } from '../../model/in-time'
+import { demoLine, pairOf, sharedPart, songClock, trackKey, type SongLine } from '../../model/in-time'
 import { referencePlayer, trackSource, type TrackSource } from '../../ui/video'
 import { voiceControl } from '../../ui/voice-control'
 import { START_CHOICES } from '../../model/guide'
@@ -121,10 +121,10 @@ export const recordScreen: Screen = (root, { params }) => {
     let finished = false
     let startedAt = 0
     // Where the music was at each moment of the recording (1.14): so the clip's place in the song is known.
-    const seen: { song: number; clip: number }[] = []
+    const clock = songClock(from)
     const music = src.player
     range.onTick = (t) => {
-      if (startedAt && music.playing() && seen.length < 400) seen.push({ song: t, clip: (performance.now() - startedAt) / 1000 })
+      if (startedAt && music.playing()) clock.tick(t, (performance.now() - startedAt) / 1000)
     }
     const finish = async () => {
       if (finished) return
@@ -140,7 +140,7 @@ export const recordScreen: Screen = (root, { params }) => {
       const blob = new Blob(chunks, { type })
       if (!keepable(blob.size)) return cameraView(R.nothingRecorded)
       const key = trackKey(save())
-      await keep(blob, startLine(seen, from, key))
+      await keep(blob, clock.line(key))
     }
     range.onStop = () => void finish()
     // Time to get ready: "Get to your spot" with her walk-on countdown, then the count-in; the
@@ -211,10 +211,54 @@ export const recordScreen: Screen = (root, { params }) => {
     refPlayer?.destroy()
     refPlayer = null
     refRange = null
+    /** The reference is there to be played with. Until it is (or if it can't be), her clip plays on its own. */
+    let refIn = false
     if (beside) {
-      refPlayer = referencePlayer(refPane, beside.ref)
-      refRange = new RangePlayer(refPlayer, beside.from, Infinity, 1)
+      const p = referencePlayer(refPane, beside.ref)
+      refPlayer = p
+      refRange = new RangePlayer(p, beside.from, Infinity, 1)
+      p.ready.then(
+        () => {
+          refIn = p === refPlayer
+          if (joining && !clip.paused) alongside()
+        },
+        () => undefined,
+      )
     }
+    // An iPad plays one video with sound at a time, so hers is silent while the two play, and only then.
+    const quiet = (on: boolean) => (clip.muted = on)
+    const alongside = () => {
+      quiet(true)
+      for (const e of ['pause', 'ended'] as const) clip.addEventListener(e, () => quiet(false), { once: true })
+    }
+    /** She asked for both before the reference was there: it joins in when it is. */
+    let joining = false
+    const playBoth = button(R.playBoth, () => {
+      if (both?.playing()) return both.pause()
+      // At the same moment of the song, when the app knows where the reference is in it (1.14).
+      if (beside && refPlayer && refIn && !both) {
+        const line = demoLine(save(), beside.ref, isRun ? null : section!.id)
+        const length = Number.isFinite(clip.duration) ? clip.duration : null
+        const part = line && sharedPart(pairOf(line, lined), refPlayer.duration(), length)
+        if (line && part) {
+          both = pairPlayer(refPlayer, elementPlayer(clip, Promise.resolve(), () => undefined), pairOf(line, lined), part)
+          both.onChange = (on) => {
+            quiet(on)
+            playBoth.textContent = on ? KID_COPY.practice.pause : R.playBoth
+          }
+        }
+      }
+      if (both) {
+        quiet(true)
+        both.seek(0)
+        return both.play()
+      }
+      joining = !refIn
+      if (refIn) alongside()
+      clip.currentTime = 0
+      void clip.play().catch(() => undefined)
+      void refRange?.playFromTop()
+    })
     const wrap = h(
       'div',
       { class: 'stack', 'data-view': 'review' },
@@ -223,23 +267,7 @@ export const recordScreen: Screen = (root, { params }) => {
       h(
         'div',
         { class: 'row' },
-        button(R.playBoth, () => {
-          // At the same moment of the song, when the app knows where the reference is in it (1.14).
-          if (beside && refPlayer && !both) {
-            const line = demoLine(save(), beside.ref, isRun ? null : section!.id)
-            const length = Number.isFinite(clip.duration) ? clip.duration : null
-            const part = line && sharedPart(pairOf(line, lined), refPlayer.duration(), length)
-            if (line && part) both = pairPlayer(refPlayer, elementPlayer(clip, Promise.resolve(), () => undefined), pairOf(line, lined), part)
-          }
-          if (both) {
-            both.pause()
-            both.seek(0)
-            return both.play()
-          }
-          clip.currentTime = 0
-          void clip.play().catch(() => undefined)
-          void refRange?.playFromTop()
-        }),
+        playBoth,
         button(R.recordAgain, () => {
           both?.destroy()
           both = null

@@ -26,6 +26,8 @@ export interface MediaMeta {
   owner?: string
   /** Clips (version 1.14): a video added from Photos, not filmed in the app. */
   added?: true
+  /** Clips (version 1.14): the song it is of. Older ones have none. */
+  song?: string
   /** Clips (version 1.14): where it is in the song. */
   lined?: SongLine
   /** Clips (version 1.14): matched to one demo directly, by what demo it is. */

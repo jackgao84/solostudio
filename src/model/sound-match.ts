@@ -22,7 +22,11 @@ const LEVEL_S = 1.5
 export const MIN_CLIP_S = 4
 /** At least this much of the shorter one must lie on the other (seconds, and as a share of it). */
 const MIN_OVERLAP_S = 4
-const MIN_OVERLAP = 0.6
+/** Less music than this is only sure when its section is known: a few bars sound like other bars. */
+const SURE_FROM_S = 10
+/** The song's first and last bars draw false places: this near either end, it takes a little more. */
+const EDGE_S = 2.5
+const SURE_AT_EDGE_S = 12
 /** How far the best place must stand out from chance, and from the next best place. */
 export const SURE_ABOVE = 10
 const SURE_MARGIN = 1.15
@@ -193,7 +197,8 @@ export function placeBySound(song: SoundPrint, clip: SoundPrint, opts: PlaceOpti
     const c = atFullSpeed(clip, speed)
     if (c.length < MIN_CLIP_S * Math.min(1, speed) || song.length < MIN_CLIP_S) continue
     const { score, zero } = slide(song, c)
-    const need = Math.min(Math.max(MIN_OVERLAP_S * speed, MIN_OVERLAP * Math.min(c.length, song.length)), c.length, song.length) * PRINT_FPS - 1
+    // Talking first, or running on after the song, is fine: what lies on the song has to earn it (see slide).
+    const need = Math.min(MIN_OVERLAP_S, c.length, song.length) * PRINT_FPS - 1
     const ok = (k: number): boolean => {
       const shift = k - zero
       const from = Math.max(0, shift)
@@ -229,7 +234,8 @@ export function placeBySound(song: SoundPrint, clip: SoundPrint, opts: PlaceOpti
     const [l, t, r] = [score[top - 1] ?? 0, score[top], score[top + 1] ?? 0]
     const bend = l - 2 * t + r
     const part = bend < 0 ? Math.max(-0.5, Math.min(0.5, (l - r) / (2 * bend))) : 0
-    const found = { at: (top - zero + part) / PRINT_FPS, speed, strength, sure: strength >= SURE_ABOVE && margin >= SURE_MARGIN, score: score[top], margin }
+    const edge = Math.abs(top - zero) < EDGE_S * PRINT_FPS || Math.abs(top - zero + c.frames - song.frames) < EDGE_S * PRINT_FPS
+    const found = { at: (top - zero + part) / PRINT_FPS, speed, strength, sure: strength >= SURE_ABOVE && margin >= SURE_MARGIN && (!!opts.within || c.length >= (edge ? SURE_AT_EDGE_S : SURE_FROM_S) - 0.05), score: score[top], margin }
     if (!best || Number(found.sure) - Number(best.sure) > 0 || (found.sure === best.sure && found.strength > best.strength)) best = found
   }
   return best

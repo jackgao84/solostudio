@@ -7,6 +7,7 @@
  */
 import type { Marks, Reference, RefRole, SaveData, SongLine } from '../storage/schema'
 import type { MediaMeta } from '../storage/media'
+import { PRACTICE_SPEEDS } from './sound-match'
 import { orderSections, playRange, spanOf, type Span } from './timing'
 
 export type { SongLine }
@@ -57,15 +58,28 @@ export function sharedPart(p: Pair, demoLength: number | null, clipLength: numbe
 
 /** Marks come from taps, a little early or late, so a video this close to full speed is at full speed. */
 const SAME_SPEED = 0.04
+/** Two taps can be this far out between them (seconds). */
+const TAPS_S = 0.3
 
-function fromMarks(track: Span, video: Span, key: string): SongLine {
-  const ratio = (track.end - track.start) / (video.end - video.start)
-  const speed = Math.abs(ratio - 1) <= SAME_SPEED ? 1 : ratio
-  return { at: track.start - video.start * speed, speed, by: 'marks', track: key }
+/** How fast the song runs in a video marked by taps. */
+function speedFrom(marked: readonly { track: Span; video: Span }[]): number {
+  const [a, b] = [marked[0], marked[marked.length - 1]]
+  // From one section's start to another's. A single section has only its own end, and the last one in the
+  // song is ended where the video ends, title card and all, so that is believed only for a speed she practises at.
+  const many = marked.length > 1
+  const video = (many ? b.video.start : a.video.end) - a.video.start
+  if (video <= 0) return 1
+  const ratio = ((many ? b.track.start : a.track.end) - a.track.start) / video
+  const near = (s: number) => Math.abs(ratio / s - 1)
+  const known = PRACTICE_SPEEDS.reduce((x, s) => (near(s) < near(x) ? s : x))
+  if (near(known) <= Math.max(SAME_SPEED, TAPS_S / video)) return known
+  return many && ratio > 0.4 && ratio < 1.3 ? ratio : 1
 }
 
 /** Where a demo is in the song: its own line, else its marks on this section, else on the nearest marked one. */
 export function demoLine(d: Pick<SaveData, 'track' | 'sections'>, ref: Reference, sectionId: string | null): SongLine | null {
+  // A tutorial stops to talk: no one line fits it.
+  if (!ref.synced) return null
   const key = trackKey(d)
   if (ref.lined?.track === key) return ref.lined
   const marked = orderSections(d.sections).filter((s) => spanOf(s.track) && spanOf(s.refs[ref.id]))
@@ -73,14 +87,17 @@ export function demoLine(d: Pick<SaveData, 'track' | 'sections'>, ref: Reference
   const all = orderSections(d.sections).map((s) => s.id)
   const far = (id: string) => (sectionId ? Math.abs(all.indexOf(id) - all.indexOf(sectionId)) : 0)
   const s = marked.reduce((best, s) => (far(s.id) < far(best.id) ? s : best))
-  return fromMarks(spanOf(s.track)!, spanOf(s.refs[ref.id])!, key)
+  const speed = speedFrom(marked.map((s) => ({ track: spanOf(s.track)!, video: spanOf(s.refs[ref.id])! })))
+  return { at: spanOf(s.track)!.start - spanOf(s.refs[ref.id])!.start * speed, speed, by: 'marks', track: key }
 }
 
 /** Where her video is in the song. One the app filmed before 1.14 started with the music, so that is known too. */
-export function clipLine(d: Pick<SaveData, 'track' | 'sections'>, m: Pick<MediaMeta, 'group' | 'lined' | 'added'>): SongLine | null {
+export function clipLine(d: Pick<SaveData, 'track' | 'sections' | 'songs'>, m: Pick<MediaMeta, 'group' | 'lined' | 'added' | 'song'>): SongLine | null {
   const key = trackKey(d)
   if (m.lined) return m.lined.track === key ? m.lined : null
   if (m.added) return null
+  // Which song an older run-through was of wasn't kept; with more than one song it could be any of them.
+  if (m.group === 'run' && !m.song && d.songs.length) return null
   if (m.group === 'run') return { at: 0, speed: 1, by: 'start', track: key }
   const s = d.sections.find((s) => `section:${s.id}` === m.group)
   if (!s) return null
@@ -92,9 +109,20 @@ export function clipLine(d: Pick<SaveData, 'track' | 'sections'>, m: Pick<MediaM
  * Where a clip the app filmed is in the song: the music and the recording start together, give or take
  * how long each takes to begin, so what the clock said while both ran decides (the middle of them all).
  */
-export function startLine(seen: readonly { song: number; clip: number }[], from: number, track: string): SongLine {
-  const at = seen.filter((s) => s.song > from + 0.2).map((s) => s.song - s.clip).sort((a, b) => a - b)
-  return { at: at.length >= 5 ? Math.round(at[at.length >> 1] * 1000) / 1000 : from, speed: 1, by: 'start', track }
+export function songClock(from: number): { tick(song: number, clip: number): void; line(track: string): SongLine } {
+  const seen: number[] = []
+  let last: number | null = null
+  return {
+    // Only as the music's time moves on: while it loads it stands still, and YouTube tells it in steps.
+    tick: (song, clip) => {
+      if (last != null && song > last && song > from + 0.2 && seen.length < 400) seen.push(song - clip)
+      last = song
+    },
+    line: (track) => {
+      const at = [...seen].sort((a, b) => a - b)
+      return { at: at.length >= 5 ? Math.round(at[at.length >> 1] * 1000) / 1000 : from, speed: 1, by: 'start', track }
+    },
+  }
 }
 
 /** Dances to watch beside her own, the teacher's first. Not the ones for the words, and not a tutorial that stops to talk. */
@@ -113,7 +141,8 @@ export function partOf(d: Pick<SaveData, 'sections'>, l: SongLine, length: numbe
   const from = l.at
   const to = songAt(l, length)
   const list = d.sections.map((s) => ({ id: s.id, span: spanOf(s.track) })).filter((s): s is { id: string; span: Span } => !!s.span)
-  if (!list.length) return 'run'
+  // Sections without their times yet can't say which this is, so she is asked.
+  if (!list.length) return d.sections.length ? null : 'run'
   const shared = (s: Span) => Math.max(0, Math.min(to, s.end) - Math.max(from, s.start))
   const total = list.reduce((n, s) => n + s.span.end - s.span.start, 0)
   if (list.length > 1 && list.reduce((n, s) => n + shared(s.span), 0) >= MOST * total) return 'run'
@@ -140,15 +169,11 @@ export function marksFromLine(sections: SaveData['sections'], refId: string, l: 
 // ---- Keeping them together ------------------------------------------------------------------------
 
 /** Within this they look together (seconds). */
-export const TOGETHER_S = 0.04
-/** Further apart than this while playing, her video jumps instead of catching up. */
+export const TOGETHER_S = 0.06
+/** Further apart than this while playing, her video jumps at once; less is judged over a moment first. */
 const JUMP_S = 0.45
 /** Standing still, it is put exactly where it belongs. */
 const STILL_S = 0.05
-/** How firmly it catches up: this much faster for every second it is behind. */
-const CATCH_UP = 2.5
-/** The most it hurries or eases to catch up. */
-const HURRY = 0.2
 
 export interface PairNow {
   /** The demo's time, and whether that time is really moving (not an advert, not loading). */
@@ -172,15 +197,20 @@ export interface PairMove {
 
 const hundredths = (x: number) => Math.round(x * 100) / 100
 
-/** What her video should do now to stay with the demo. */
+/**
+ * What her video should do now to stay with the demo. It is never hurried: a change of speed stops a
+ * playing video for about 150 ms in WebKit (measured), so it would never catch up; a jump costs little.
+ */
 export function follow(p: Pair, now: PairNow): PairMove {
   const base = now.speed * p.rate
   const want = now.demo * p.rate + p.shift
   const off = now.clip - want
   if (want < 0) return { play: false, rate: base, seek: now.clip > STILL_S ? 0 : null }
-  if (now.clipLength != null && want >= now.clipLength - STILL_S) return { play: false, rate: base, seek: null }
+  const end = (now.clipLength ?? Infinity) - STILL_S
+  if (want >= end) return { play: false, rate: base, seek: null }
   if (!now.moving) return { play: false, rate: base, seek: Math.abs(off) > STILL_S ? hundredths(want) : null }
-  if (Math.abs(off) > JUMP_S) return { play: true, rate: base, seek: want + now.late }
-  if (Math.abs(off) <= TOGETHER_S) return { play: true, rate: base, seek: null }
-  return { play: true, rate: base * (1 + hundredths(Math.max(-HURRY, Math.min(HURRY, -off * CATCH_UP)))), seek: null }
+  // A video that has ended starts over when it is told to play, so it is never put at its end or played from there.
+  const to = want + now.late
+  if (Math.abs(off) > JUMP_S && to < end) return { play: true, rate: base, seek: to }
+  return { play: now.clip < end, rate: base, seek: null }
 }

@@ -4,7 +4,8 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { clipFromPair, clipLine, demoChoices, demoLine, demoKey, follow, lineFromPair, pairOf, partOf, sharedPart, songAt, startLine, timeOf, trackKey, type SongLine } from '../../src/model/in-time'
+import { fillMarks, forgetPlace } from '../../src/model/demo-marks'
+import { clipFromPair, clipLine, demoChoices, demoLine, demoKey, follow, lineFromPair, pairOf, partOf, sharedPart, songAt, songClock, timeOf, trackKey, type SongLine } from '../../src/model/in-time'
 import { placeBySound, soundPrint } from '../../src/model/sound-match'
 import { aacSeconds, videoSound, type FileBytes } from '../../src/model/video-sound'
 import { swapVideo } from '../../src/model/refs'
@@ -36,6 +37,14 @@ describe('the sound of a video file', () => {
       expect(s!.lead, 'the encoder’s run-up').toBeGreaterThan(0)
       expect(s!.lead).toBeLessThan(0.2)
     }
+  })
+
+  it('with no edit list the run-up is the usual one, as Safari takes it (her track as an .m4a has none)', async () => {
+    const b = Buffer.from(file('practice.mov'))
+    for (let i = b.indexOf('edts'); i > 0; i = b.indexOf('edts')) b.write('free', i, 'latin1')
+    const s = await videoSound(bytes(b))
+    expect(s!.rate).toBe(22050)
+    expect(s!.lead).toBeCloseTo(2112 / 22050, 5)
   })
 
   it('stops at the most it is asked for, reading no more than that', async () => {
@@ -80,6 +89,28 @@ describe('where a recording is in the song', () => {
     const p = place(inTheRoom(x))
     expect(p?.sure).toBe(true)
     expect(p!.at).toBeCloseTo(-9, 1)
+  })
+
+  it('finds one that is mostly talk before the music, or runs on long after it', () => {
+    for (const [before, from, to] of [[35.5, 0, 21.5], [20, 40, 55]]) {
+      const x = new Float32Array((before + to - from) * MUSIC_RATE)
+      x.set(cut(song, from, to), Math.round(before * MUSIC_RATE))
+      const p = place(inTheRoom(x, { noise: 0.4, voice: 1 }))
+      expect(p?.sure, `${before} s before`).toBe(true)
+      expect(Math.abs(p!.at - (from - before))).toBeLessThan(0.1)
+    }
+    const end = new Float32Array(50 * MUSIC_RATE)
+    end.set(cut(song, 82, 100), 0)
+    expect(place(inTheRoom(end))).toMatchObject({ sure: true, at: expect.closeTo(82, 0) })
+  })
+
+  it('is never sure about less than ten seconds of music, unless it knows the section', () => {
+    for (const at of [3.2, 21.7, 48.1, 90.5]) {
+      const x = cut(song, at, at + 6)
+      expect(place(inTheRoom(x))?.sure ?? false).toBe(false)
+      expect(place(inTheRoom(slowed(x, 0.5)))?.sure ?? false, 'twelve seconds long, but six of music').toBe(false)
+    }
+    expect(place(inTheRoom(cut(song, 48.1, 54.1)), { within: { start: 46, end: 58 } })?.at).toBeCloseTo(48.1, 1)
   })
 
   it('places a short one inside the section it is of', () => {
@@ -147,6 +178,7 @@ describe('two videos of the same song', () => {
     expect(demoLine(d, ref('z'), 'b'), 'a video at half speed').toMatchObject({ at: 0, speed: 0.5 })
     expect(demoLine(d, ref('z'), 'c'), 'no marks there: from the section that has them').toMatchObject({ speed: 0.5 })
     expect(demoLine(d, local('q'), 'b')).toBeNull()
+    expect(demoLine(d, { ...ref('y'), synced: false }, 'b'), 'a tutorial stops to talk, so it is never in time').toBeNull()
     // Another track: its line was measured on the old one.
     d.track.mediaId = 'track-2'
     expect(demoLine(d, ref('x'), 'b')).toBeNull()
@@ -165,9 +197,19 @@ describe('two videos of the same song', () => {
 
   it('knows where a clip it filmed starts, from the music and the recording running together', () => {
     // The music began 0.18 seconds after the recording did; one reading in the middle is wild.
-    const seen = Array.from({ length: 60 }, (_, i) => ({ clip: i / 60 + 0.1, song: i < 5 ? 8 : 8 + i / 60 + 0.1 - 0.18 + (i === 40 ? 3 : 0) }))
-    expect(startLine(seen, 8, 'track-1')).toEqual({ at: 7.82, speed: 1, by: 'start', track: 'track-1' })
-    expect(startLine([], 8, 'track-1').at, 'stopped at once').toBe(8)
+    const c = songClock(8)
+    for (let i = 0; i < 60; i++) c.tick(i < 5 ? 8 : 8 + i / 60 + 0.1 - 0.18 + (i === 40 ? 3 : 0), i / 60 + 0.1)
+    expect(c.line('track-1')).toEqual({ at: 7.82, speed: 1, by: 'start', track: 'track-1' })
+    expect(songClock(8).line('track-1').at, 'stopped at once').toBe(8)
+  })
+  it('knows it too when a stand-in video loads for ten seconds first, and tells its time in steps', () => {
+    const c = songClock(8)
+    for (let i = 0; i < 1200; i++) {
+      const clip = i / 60
+      const song = clip < 10 ? 8 : 8 + Math.floor((clip - 10) * 4) / 4
+      c.tick(song, clip)
+    }
+    expect(c.line('yt:abcdefghijk').at).toBeCloseTo(-2, 1)
   })
 
   it('offers the dances to watch with, the teacher’s own first, never the karaoke or a talking tutorial', () => {
@@ -185,6 +227,85 @@ describe('two videos of the same song', () => {
     expect(partOf(d, line(2), 45), 'most of the routine').toBe('run')
     expect(partOf(d, line(-30), 25)).toBeNull()
     expect(partOf(save((d) => (d.sections = [])), line(0), 60)).toBe('run')
+    expect(partOf(save((d) => d.sections.forEach((s) => (s.track = { start: null, end: null }))), line(0), 10), 'no section has its times yet: she is asked').toBeNull()
+  })
+})
+
+describe('a demo’s speed, from taps on it', () => {
+  const marked = (marks: Record<string, [number, number]>) => {
+    const d = save((d) => {
+      d.refs.push(local('y'))
+      for (const [id, [start, end]] of Object.entries(marks)) d.sections.find((s) => s.id === id)!.refs.y = { start, end }
+    })
+    return (section: string | null) => demoLine(d, d.refs.find((r) => r.id === 'y')!, section)
+  }
+  it('a last section that runs on to the end of the video doesn’t make it a slow one', () => {
+    expect(marked({ d: [54, 76] })('d')).toMatchObject({ at: -4, speed: 1 })
+    expect(marked({ a: [4, 14], b: [14, 34], c: [34, 54], d: [54, 76] })('d')).toMatchObject({ at: -4, speed: 1 })
+  })
+  it('taps a little out don’t either; a video that really is slower is', () => {
+    expect(marked({ a: [3.87, 14.14], b: [14.14, 34] })(null)).toMatchObject({ speed: 1 })
+    expect(marked({ a: [2, 15.4], b: [15.4, 42] })('b')).toMatchObject({ speed: 0.75 })
+    expect(marked({ a: [2, 14.5], b: [14.5, 39.5], c: [39.5, 64.5], d: [64.5, 77] })('b')!.speed).toBeCloseTo(0.8, 2)
+  })
+})
+
+describe('the marks the app makes on a demo it has heard', () => {
+  const heard = (change: (d: SaveData) => void = () => undefined) =>
+    save((d) => {
+      d.refs.push(local('x', { lined: line(-2.5), heard: { length: 64, made: {} } }))
+      change(d)
+    })
+  const marks = (d: SaveData) => d.sections.map((s) => s.refs.x ?? null)
+
+  it('go on every section, and move when her sections’ times do', () => {
+    const d = heard()
+    expect(fillMarks(d)).toBe(4)
+    expect(marks(d)).toEqual([{ start: 2.5, end: 12.5 }, { start: 12.5, end: 32.5 }, { start: 32.5, end: 52.5 }, { start: 52.5, end: 62.5 }])
+    d.sections[1].track = { start: 11, end: 30 }
+    fillMarks(d)
+    expect(marks(d)[1]).toEqual({ start: 13.5, end: 32.5 })
+    const before = JSON.stringify(d)
+    fillMarks(d)
+    expect(JSON.stringify(d), 'nothing to do changes nothing').toBe(before)
+  })
+  it('wait until the sections fit her track, and come by themselves once they do', () => {
+    const d = heard((d) => (d.wizard.lineUp = true))
+    expect(fillMarks(d)).toBe(0)
+    expect(marks(d)).toEqual([null, null, null, null])
+    delete d.wizard.lineUp
+    expect(fillMarks(d)).toBe(4)
+    const untimed = heard((d) => d.sections.forEach((s) => (s.track = { start: null, end: null })))
+    expect(fillMarks(untimed)).toBe(0)
+    untimed.sections[2].track = { start: 30, end: 50 }
+    expect(fillMarks(untimed)).toBe(1)
+    expect(marks(untimed)[2]).toEqual({ start: 32.5, end: 52.5 })
+  })
+  it('never touch a grown-up’s marks; once a grown-up marks that video it is theirs, and what they tapped counts', () => {
+    const d = heard((d) => (d.sections[0].refs.x = { start: 3, end: 12 }))
+    fillMarks(d)
+    expect(marks(d)[0]).toEqual({ start: 3, end: 12 })
+    d.sections[1].refs.x = { start: 13.1, end: 33.1 }
+    forgetPlace(d, 'x')
+    d.sections[2].track = { start: 31, end: 50 }
+    fillMarks(d)
+    expect(marks(d)[2], 'left where it was').toEqual({ start: 32.5, end: 52.5 })
+    expect(demoLine(d, d.refs.find((r) => r.id === 'x')!, 'b')).toMatchObject({ by: 'marks', at: expect.closeTo(-3.1, 5) })
+  })
+  it('stay as they are when her track is another one', () => {
+    const d = heard()
+    fillMarks(d)
+    d.track.mediaId = 'track-2'
+    d.sections[1].track = { start: 14, end: 34 }
+    expect(fillMarks(d)).toBe(0)
+    expect(marks(d)[1]).toEqual({ start: 12.5, end: 32.5 })
+  })
+  it('are kept in the save, and a video without them has nothing added', () => {
+    const d = heard()
+    fillMarks(d)
+    const back = normalizeSave(JSON.parse(JSON.stringify(d)))
+    expect(back.refs.find((r) => r.id === 'x')).toEqual(d.refs.find((r) => r.id === 'x'))
+    expect('heard' in normalizeSave({ ...d, refs: [local('y')] }).refs[0]).toBe(false)
   })
 })
 
@@ -195,12 +316,8 @@ describe('keeping her video with the demo', () => {
   it('leaves it alone while they are together', () => {
     expect(follow(pair, now)).toEqual({ play: true, rate: 1, seek: null })
   })
-  it('hurries or eases it back when it slips a little, and jumps when it is far off', () => {
-    const behind = follow(pair, { ...now, clip: 4.3 })
-    expect(behind.seek).toBeNull()
-    expect(behind.rate).toBeGreaterThan(1.05)
-    expect(behind.rate).toBeLessThanOrEqual(1.2)
-    expect(follow(pair, { ...now, clip: 4.7 }).rate).toBeLessThan(0.95)
+  it('jumps when it is far off; a small slip is judged over a moment first (see pair-player)', () => {
+    expect(follow(pair, { ...now, clip: 4.3 })).toEqual({ play: true, rate: 1, seek: null })
     expect(follow(pair, { ...now, clip: 7 }).seek).toBeCloseTo(4.5)
     expect(follow(pair, { ...now, clip: 7, late: 0.2 }).seek, 'allowing for how long a jump takes').toBeCloseTo(4.7)
   })
@@ -209,6 +326,11 @@ describe('keeping her video with the demo', () => {
     expect(follow(pair, { ...now, moving: false, clip: 9 })).toMatchObject({ play: false, seek: 4.5 })
     expect(follow(pair, { ...now, demo: 6, clip: 3 })).toMatchObject({ play: false, seek: 0 })
     expect(follow(pair, { ...now, demo: 23, clip: 11.98 })).toMatchObject({ play: false, seek: null })
+  })
+  it('never jumps past the end of her clip, and never plays it again from there', () => {
+    expect(follow(pair, { ...now, demo: 22.2, clip: 11, late: 0.4 })).toMatchObject({ play: true, seek: null })
+    expect(follow(pair, { ...now, demo: 22.2, clip: 12 })).toMatchObject({ play: false, seek: null })
+    expect(follow(pair, { ...now, demo: 15, clip: 12 }), 'her loop went back').toMatchObject({ play: true, seek: 4.5 })
   })
   it('plays at the speed she picked, and at the speed she was practising at', () => {
     expect(follow(pair, { ...now, speed: 0.5 }).rate).toBe(0.5)

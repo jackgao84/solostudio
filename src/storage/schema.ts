@@ -76,6 +76,8 @@ export interface Reference {
   mirror: boolean
   /** Where it is in the song, once the app has heard it or it has been matched by hand (version 1.14). */
   lined?: SongLine
+  /** Its length, and the section marks the app made on it from that place: those follow the sections' times (version 1.14). */
+  heard?: { length: number; made: Record<string, Marks> }
 }
 
 /** Where a video is in the song (version 1.14): the song's time at the video's own time 0, and its speed. */

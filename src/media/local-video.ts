@@ -55,7 +55,8 @@ export function elementPlayer(v: HTMLVideoElement, ready: Promise<void>, destroy
     },
     time: () => v.currentTime,
     setRate: (r) => {
-      v.playbackRate = r
+      // Even the same speed again costs a playing video a moment in WebKit.
+      if (v.playbackRate !== r) v.playbackRate = r
       v.defaultPlaybackRate = r
       return r
     },

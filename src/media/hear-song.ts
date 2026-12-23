@@ -4,10 +4,12 @@
  */
 import { decode } from '../audio/narration'
 import { audioContext } from '../audio/sfx'
-import { update } from '../app/ctx'
-import { marksFromLine, trackKey, type Pair, type SongLine } from '../model/in-time'
+import { save, update } from '../app/ctx'
+import { trackKey, type Pair, type SongLine } from '../model/in-time'
+import { needsLineUp } from '../model/setup'
 import { mono } from '../model/guide'
 import { placeBySound, soundPrint, type SoundPrint } from '../model/sound-match'
+import { spanOf } from '../model/timing'
 import { aacSeconds, bytesOf, videoSound } from '../model/video-sound'
 import { media } from '../storage/media'
 import type { Reference, SaveData } from '../storage/schema'
@@ -16,8 +18,8 @@ import type { Reference, SaveData } from '../storage/schema'
 const MAX_S = 480
 /** A file this can't take apart (a clip filmed in the app) is decoded whole, if it is no bigger than this. */
 const MAX_WHOLE = 90 * 1024 * 1024
-/** A decoder that already dropped the encoder's run-up drops about this much (seconds). */
-const RUN_UP = 0.12
+/** A decoder that already dropped the encoder's run-up drops no more than this many samples (three packets). */
+const MOST_DROPPED = 3 * 1024
 
 export interface Heard {
   print: SoundPrint
@@ -39,7 +41,7 @@ export async function hear(blob: Blob): Promise<Heard | null> {
     let lead = 0
     if (sound) {
       const dropped = aacSeconds(sound.aac) - buf.duration
-      lead = sound.lead - (dropped > 0 && dropped < RUN_UP ? dropped : 0)
+      lead = sound.lead - (dropped > 0 && dropped <= MOST_DROPPED / sound.rate ? dropped : 0)
     }
     await breathe()
     const print = soundPrint(mono(Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i))), buf.sampleRate)
@@ -85,22 +87,23 @@ export async function onDemo(demo: Heard, mine: Heard): Promise<Pair | null> {
   return { shift: -at / p.speed, rate: 1 / p.speed }
 }
 
-/** Find her song in a demo on the iPad: its place is kept, and every section without marks on it gets them. */
-export async function hearDemo(d: SaveData, ref: Reference): Promise<{ line: SongLine; marked: number } | null> {
+/**
+ * Find her song in a demo on the iPad. Its place is kept, and every section without marks on it gets them
+ * (see demo-marks.ts, which `update` keeps going): now, or once the sections have their times (`waits`).
+ */
+export async function hearDemo(d: SaveData, ref: Reference): Promise<{ line: SongLine; marked: number; waits: boolean } | null> {
   if (ref.kind !== 'local' || !ref.mediaId || !d.track.mediaId) return null
   const rec = await (await media()).get(ref.mediaId)
   const heard = rec && (await hear(rec.blob))
   const line = heard && (await onTrack(d, heard))
   if (!heard || !line) return null
-  let marked = 0
   update((now) => {
     const r = now.refs.find((x) => x.id === ref.id && x.mediaId === ref.mediaId)
     if (!r || trackKey(now) !== line.track) return
     r.lined = line
-    for (const [id, m] of Object.entries(marksFromLine(now.sections, r.id, line, heard.print.length))) {
-      now.sections.find((s) => s.id === id)!.refs[r.id] = m
-      marked++
-    }
+    r.heard = { length: heard.print.length, made: r.heard?.made ?? {} }
   })
-  return { line, marked }
+  const now = save()
+  const marked = Object.keys(now.refs.find((r) => r.id === ref.id)?.heard?.made ?? {}).length
+  return { line, marked, waits: needsLineUp(now) || (now.sections.length > 0 && !now.sections.some((s) => spanOf(s.track))) }
 }

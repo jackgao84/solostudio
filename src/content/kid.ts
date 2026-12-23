@@ -321,6 +321,7 @@ export const KID_COPY = {
     title: 'Watch in time',
     you: 'You',
     watchWith: 'Watch with',
+    loading: 'Getting your videos ready…',
     listening: 'Listening for the music in both videos…',
     hearMine: 'Hear my video',
     flip: 'Flip my video',
@@ -333,6 +334,7 @@ export const KID_COPY = {
     matchMine: 'Now play your video, and tap Now! on the same move.',
     now: 'Now!',
     notFound: 'The app couldn’t hear where these two meet. Match one move, and they stay together after that.',
+    matchFirst: 'Match one move, and these two stay together after that.',
     noDemo: 'There’s no dance video to watch with yet. A grown-up can add one in Videos.',
   },
   home: {

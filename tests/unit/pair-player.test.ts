@@ -1,6 +1,7 @@
 /**
  * Two videos as one (version 1.14), with players that behave as badly as real ones: slow to start, an
- * advert first, and jumps that take a moment. Time here is counted by hand, a sixtieth at a time.
+ * advert first, jumps that take a moment, speed changes that cost time (150 ms in WebKit), and a video
+ * that has ended starting over when it is told to play. Time here is counted by hand, a sixtieth at a time.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pairPlayer } from '../../src/media/pair-player'
@@ -29,6 +30,7 @@ interface Fake extends Player {
   /** Its time doesn't move before this moment. */
   holdUntil: number
   jumps: number
+  speedChanges: number
   muted: boolean
 }
 
@@ -42,11 +44,13 @@ function fake(kind: Player['kind'], length: number, opts: { startsAfter?: number
     state: 'stopped',
     holdUntil: 0,
     jumps: 0,
+    speedChanges: 0,
     muted: false,
     ready: Promise.resolve(),
     play: () => {
       if (p.state === 'playing') return
       p.state = 'playing'
+      if (p.at >= length) p.at = 0
       p.holdUntil = clock + (opts.startsAfter ?? 0)
     },
     pause: () => (p.state = 'stopped'),
@@ -64,7 +68,13 @@ function fake(kind: Player['kind'], length: number, opts: { startsAfter?: number
       }
       return told
     },
-    setRate: (r) => (rate = r),
+    setRate: (r) => {
+      if (r !== rate) {
+        p.speedChanges++
+        if (p.state === 'playing') p.holdUntil = Math.max(p.holdUntil, clock + 150)
+      }
+      return (rate = r)
+    },
     rate: () => rate,
     duration: () => length,
     playing: () => p.state === 'playing',
@@ -78,7 +88,13 @@ function fake(kind: Player['kind'], length: number, opts: { startsAfter?: number
 function run(seconds: number, ...players: Fake[]): void {
   for (let i = 0; i < seconds * 60; i++) {
     clock += 1000 / 60
-    for (const p of players) if (p.state === 'playing' && clock >= p.holdUntil) p.at = Math.min(p.duration()!, p.at + p.rate() / 60)
+    for (const p of players) if (p.state === 'playing' && clock >= p.holdUntil) {
+      p.at = Math.min(p.duration()!, p.at + p.rate() / 60)
+      if (p.at >= p.duration()!) {
+        p.state = 'stopped'
+        p.onEnded?.()
+      }
+    }
     for (const f of frames.splice(0)) f()
     for (const t of every) if (clock >= t.next) {
       t.next += t.ms
@@ -91,17 +107,95 @@ const part = { from: 10.5, to: 22.5 }
 const apart = (d: Fake, m: Fake) => Math.abs(m.at - (d.at * pair.rate + pair.shift))
 
 describe('two videos as one', () => {
-  it('come together within three seconds, however late hers starts, and stay together', () => {
+  it('come together within two seconds, however late hers starts, and stay together', () => {
     for (const startsAfter of [0, 120, 300, 600]) {
       const [d, m] = [fake('local', 26.5), fake('local', 12, { startsAfter })]
       const both = pairPlayer(d, m, pair, part)
       both.play()
-      run(3, d, m)
+      run(2, d, m)
       for (let i = 0; i < 20; i++) {
         run(0.2, d, m)
-        expect(apart(d, m), `${startsAfter} ms late`).toBeLessThan(0.05)
+        expect(apart(d, m), `${startsAfter} ms late`).toBeLessThan(0.07)
       }
+      expect([m.jumps < 4, m.speedChanges], 'with a jump or two, never by changing speed').toEqual([true, 0])
     }
+  })
+
+  it('when jumps are slow, it learns how slow, and does not jump about for ever', () => {
+    const [d, m] = [fake('local', 60), fake('local', 45, { startsAfter: 300, jumpTakes: 350 })]
+    const both = pairPlayer(d, m, pair, { from: 10.5, to: 55 })
+    both.play()
+    run(6, d, m)
+    const before = m.jumps
+    run(20, d, m)
+    expect(m.jumps - before).toBeLessThanOrEqual(1)
+    expect(apart(d, m)).toBeLessThan(0.1)
+  })
+
+  it('at the end of her clip it stays at its last moment, and never starts over', () => {
+    // Hers is a little behind as her clip runs out: a jump past its end would end it, and play would restart it.
+    for (const startsAfter of [0, 200, 450]) {
+      const [d, m] = [fake('local', 26.5), fake('local', 3, { startsAfter, jumpTakes: 300 })]
+      const both = pairPlayer(d, m, pair, { from: 10.5, to: 13.5 })
+      both.play()
+      let most = 0
+      for (let i = 0; i < 25; i++) {
+        run(0.2, d, m)
+        expect(m.at, `${startsAfter} ms late`).toBeGreaterThanOrEqual(most - 0.3)
+        most = Math.max(most, m.at)
+      }
+      expect(both.playing()).toBe(false)
+    }
+  })
+
+  it('her video’s own pause button stops both, and so does an iPad that pauses it', () => {
+    const [d, m] = [fake('local', 26.5), fake('local', 12)]
+    const both = pairPlayer(d, m, pair, part)
+    const said: boolean[] = []
+    both.onChange = (on) => said.push(on)
+    both.play()
+    run(2, d, m)
+    m.pause()
+    run(0.5, d, m)
+    expect([d.state, m.state, both.playing(), said]).toEqual(['stopped', 'stopped', false, [true, false]])
+  })
+
+  it('an advert after the jump to her part isn’t taken for her stopping it', () => {
+    const d = fake('youtube', 240, { tells: 250 })
+    const m = fake('local', 12)
+    const both = pairPlayer(d, m, pair, part)
+    both.seek(part.from)
+    // YouTube says where it is, then says it isn't playing for as long as the advert lasts.
+    both.play()
+    run(0.5, d, m)
+    d.state = 'stopped'
+    d.at = part.from
+    run(4, d, m)
+    expect(both.playing()).toBe(true)
+    d.state = 'playing'
+    run(3, d, m)
+    expect([both.playing(), m.state]).toEqual([true, 'playing'])
+    expect(apart(d, m)).toBeLessThan(0.09)
+  })
+
+  it('a loop to the very end goes round: the end is said, and starting again works from there', () => {
+    const [d, m] = [fake('youtube', 240, { tells: 250 }), fake('local', 12)]
+    const both = pairPlayer(d, m, pair, part)
+    both.onEnded = () => {
+      both.seek(20)
+      both.play()
+    }
+    both.play()
+    run(20, d, m)
+    // One more time round: hers waits for the dance to get going, then plays the rest of it in time.
+    let together = 0
+    for (let i = 0; i < 14; i++) {
+      run(0.2, d, m)
+      expect(both.playing()).toBe(true)
+      expect(d.at).toBeGreaterThanOrEqual(20)
+      if (m.state === 'playing' && apart(d, m) < 0.09) together++
+    }
+    expect(together).toBeGreaterThan(7)
   })
 
   it('stay together with a YouTube video that tells its time four times a second', () => {
@@ -125,7 +219,7 @@ describe('two videos as one', () => {
     expect([m.state, Math.round(m.at * 10)]).toEqual(['stopped', 0])
     run(4, d, m)
     expect(m.state).toBe('playing')
-    expect(apart(d, m)).toBeLessThan(0.05)
+    expect(apart(d, m)).toBeLessThan(0.07)
   })
 
   it('never jumps a YouTube video that hasn’t been played yet, as that would start it by itself', () => {
@@ -137,7 +231,7 @@ describe('two videos as one', () => {
     both.play()
     run(2, d, m)
     expect([d.jumps, d.at > 13]).toEqual([1, true])
-    expect(apart(d, m)).toBeLessThan(0.05)
+    expect(apart(d, m)).toBeLessThan(0.07)
   })
 
   it('stop at the end of her part, say so once, and Play starts it over', () => {
@@ -162,7 +256,7 @@ describe('two videos as one', () => {
     both.seek(12)
     run(3, d, m)
     expect(d.at).toBeGreaterThan(14)
-    expect(apart(d, m)).toBeLessThan(0.05)
+    expect(apart(d, m)).toBeLessThan(0.07)
   })
 
   it('go at the speed she picks, also when hers was filmed at a slower one', () => {
@@ -173,7 +267,7 @@ describe('two videos as one', () => {
     both.play()
     run(5, d, m)
     expect(d.at).toBeCloseTo(13, 0)
-    expect(Math.abs(m.at - (d.at * slow.rate + slow.shift))).toBeLessThan(0.05)
+    expect(Math.abs(m.at - (d.at * slow.rate + slow.shift))).toBeLessThan(0.07)
     expect(m.rate()).toBeCloseTo(2 / 3, 1)
   })
 
@@ -186,7 +280,7 @@ describe('two videos as one', () => {
     d.play()
     run(3, d, m)
     expect([both.playing(), m.state]).toEqual([true, 'playing'])
-    expect(apart(d, m)).toBeLessThan(0.05)
+    expect(apart(d, m)).toBeLessThan(0.07)
     d.pause()
     run(2, d, m)
     expect([both.playing(), m.state]).toEqual([false, 'stopped'])

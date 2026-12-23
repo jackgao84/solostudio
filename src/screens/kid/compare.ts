@@ -26,6 +26,12 @@ import { kidScreen, topbar } from './common'
 const T = KID_COPY.inTime
 /** One nudge moves her video this much (seconds). */
 const NUDGE_S = 0.1
+/** A video on the iPad gets this long to load before she is offered another try; a busy one can take a while. */
+const LOAD_MS = 20_000
+/** YouTube is told to be quiet this long before hers is heard: an iPad plays one video with sound at a time. */
+const QUIET_MS = 300
+
+const pause = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms))
 
 export const compareScreen: Screen = (root, { params }) => {
   const id = params.clip
@@ -44,6 +50,8 @@ export const compareScreen: Screen = (root, { params }) => {
 
   let gone = false
   let clip: MediaMeta | null = null
+  /** The section her video is of; null for the whole routine. */
+  let section: string | null = null
   let mine: Player | null = null
   let demo: Player | null = null
   let ref: Reference | null = null
@@ -71,26 +79,28 @@ export const compareScreen: Screen = (root, { params }) => {
   const keepPair = (r: Reference, p: Pair) => note({ pairs: { ...clip?.pairs, [demoKey(r)]: p } })
 
   /** Where her video belongs beside this demo, looking it up first and listening only when it must. */
-  async function findPair(r: Reference): Promise<Pair | null> {
+  async function findPair(r: Reference, here: () => boolean): Promise<Pair | null> {
     if (!clip) return null
     const kept = clip.pairs?.[demoKey(r)]
     if (kept) return kept
-    const section = clip.group === 'run' ? null : clip.group.replace(/^section:/, '')
     const blob = async (mediaId: string) => (await (await media()).get(mediaId))?.blob
     let heard: Awaited<ReturnType<typeof hear>> = null
     if (clip.lined?.track !== trackKey(save()) && save().track.mediaId) {
       say(T.listening)
       const b = await blob(clip.id)
-      heard = b ? await hear(b) : null
+      heard = b && here() ? await hear(b) : null
+      if (!here()) return null
       const s = section ? sectionById(section) : null
       const line = heard && (await onTrack(save(), heard, s ? spanOf(s.track) : null))
       if (line) await note({ lined: line })
+      if (!here()) return null
     }
     const where = clipLine(save(), clip)
     let demoWhere = demoLine(save(), r, section)
     if (!demoWhere && r.kind === 'local' && save().track.mediaId) {
       say(T.listening)
       demoWhere = (await hearDemo(save(), r))?.line ?? null
+      if (!here()) return null
     }
     if (where && demoWhere) return pairOf(demoWhere, where)
     if (r.kind !== 'local' || !r.mediaId) return null
@@ -98,7 +108,7 @@ export const compareScreen: Screen = (root, { params }) => {
     const a = await blob(r.mediaId)
     const b = heard ? null : await blob(clip.id)
     const [demoHeard, mineHeard] = [a ? await hear(a) : null, heard ?? (b ? await hear(b) : null)]
-    const found = demoHeard && mineHeard ? await onDemo(demoHeard, mineHeard) : null
+    const found = demoHeard && mineHeard && here() ? await onDemo(demoHeard, mineHeard) : null
     if (found) await keepPair(r, found)
     return found
   }
@@ -112,6 +122,33 @@ export const compareScreen: Screen = (root, { params }) => {
   const flipper = () =>
     toggle(T.flip, !!myBox.querySelector('video.is-mirrored'), (on) => setMirrored(myBox, on))
 
+  /** Her video by itself, with its own sound: there is no demo, or it can't be played now. */
+  const showMine = () => {
+    if (!mine) return
+    clearControls()
+    mine.setMuted(false)
+    showControls(mine, [h('div', { class: 'row' }, flipper())])
+  }
+
+  /** Whose sound is heard. The one going quiet goes first, or an iPad pauses it when the other is heard. */
+  let sounds = 0
+  function hearHers(hers: boolean): void {
+    const my = ++sounds
+    const [d, m] = [demo, mine]
+    if (!d || !m) return
+    if (!hers) {
+      m.setMuted(true)
+      d.setMuted(false)
+      return
+    }
+    d.setMuted(true)
+    const now = () => {
+      if (!gone && my === sounds && d === demo) m.setMuted(false)
+    }
+    if (d.kind === 'youtube') window.setTimeout(now, QUIET_MS)
+    else now()
+  }
+
   function together(r: Reference, p: Pair): boolean {
     if (!demo || !mine) return false
     const part = sharedPart(p, demo.duration(), mine.duration())
@@ -121,8 +158,7 @@ export const compareScreen: Screen = (root, { params }) => {
     let now = p
     const both = pairPlayer(demo, mine, p, part, { joins: true })
     pair = both
-    mine.setMuted(true)
-    demo.setMuted(false)
+    hearHers(false)
     both.seek(part.from)
     const nudges = h('div', { class: 'row nudge-mine', hidden: true })
     const nudge = (by: number) => {
@@ -132,35 +168,29 @@ export const compareScreen: Screen = (root, { params }) => {
       now = next
       both.setPair(next, where)
       void keepPair(r, next)
-      learnDemo(r, next)
+      learn(r, next)
     }
     nudges.append(button(T.sooner, () => nudge(NUDGE_S)), button(T.later, () => nudge(-NUDGE_S)), button(T.matchAgain, () => matchUp(r), { variant: 'quiet' }))
     const fix = button(T.notInTime, () => {
       nudges.hidden = !nudges.hidden
     }, { variant: 'quiet' })
-    showControls(both, [
-      h(
-        'div',
-        { class: 'row' },
-        toggle(T.hearMine, false, (on) => {
-          mine?.setMuted(!on)
-          demo?.setMuted(on)
-        }),
-        flipper(),
-        fix,
-      ),
-      nudges,
-    ])
+    showControls(both, [h('div', { class: 'row' }, toggle(T.hearMine, false, hearHers), flipper(), fix), nudges])
     return true
   }
 
-  /** A demo she matched by hand is known from now on, so her next video needs no matching. */
-  function learnDemo(r: Reference, p: Pair): void {
+  /**
+   * What a match by hand says about where each video is in the song. When the demo's place is known and
+   * hers was only a guess by hand, hers is put right; otherwise the demo's is kept, so her next video
+   * needs no matching. A place the app heard is never changed by hand: that was about this one video.
+   */
+  function learn(r: Reference, p: Pair): void {
     const where = clip && clipLine(save(), clip)
-    if (!where) return
+    const demoWhere = demoLine(save(), r, section)
+    if (demoWhere && (!where || where.by === 'hand')) return void note({ lined: clipFromPair(p, demoWhere, 'hand') })
+    if (!where || (demoWhere && demoWhere.by !== 'hand')) return
     update((d) => {
       const x = d.refs.find((x) => x.id === r.id && demoKey(x) === demoKey(r))
-      if (x && (x.lined?.by === 'hand' || !demoLine(d, x, null))) x.lined = lineFromPair(p, where, 'hand')
+      if (x) x.lined = lineFromPair(p, where, 'hand')
     })
   }
 
@@ -178,23 +208,27 @@ export const compareScreen: Screen = (root, { params }) => {
     box.append(row)
     const step = (player: Player, how: string, onNow: () => void) => {
       words.textContent = how
+      const from = player.time()
       const play = button(KID_COPY.practice.play, () => {
         if (player.playing()) player.pause()
         else player.play()
       })
-      const now = button(T.now, onNow, { variant: 'primary', class: 'btn--big' })
+      // Only once the video has played: a tap before that would match the two very starts.
+      const now = button(T.now, onNow, { variant: 'primary', class: 'btn--big', disabled: true })
       const tick = window.setInterval(() => {
         const w = player.playing() ? KID_COPY.practice.pause : KID_COPY.practice.play
         if (play.textContent !== w) play.textContent = w
-      }, 150)
+        if (now.disabled && player.playing() && player.time() !== from) now.disabled = false
+      }, 100)
       stopControls = () => window.clearInterval(tick)
       row.replaceChildren(play, now)
     }
+    sounds++
+    m.pause()
     m.setMuted(false)
     d.setMuted(false)
     d.setRate(1)
     m.setRate(1)
-    m.pause()
     step(d, T.matchDemo, () => {
       at = d.time()
       d.pause()
@@ -204,49 +238,91 @@ export const compareScreen: Screen = (root, { params }) => {
       step(m, T.matchMine, () => {
         const t = m.time()
         m.pause()
-        const where = clip && clipLine(save(), clip)
-        const rate = 1 / (where?.speed ?? 1)
+        // At the speed the music runs in each, when that is known.
+        const rate = (demoLine(save(), r, section)?.speed ?? 1) / ((clip && clipLine(save(), clip)?.speed) ?? 1)
         const p = { shift: t - at * rate, rate }
         void keepPair(r, p)
-        learnDemo(r, p)
-        const demoWhere = demoLine(save(), r, null)
-        if (clip && !where && demoWhere) void note({ lined: clipFromPair(p, demoWhere, 'hand') })
+        learn(r, p)
         if (!together(r, p)) matchUp(r)
       })
     })
     controls.replaceChildren(box)
   }
 
+  /** A file that never loaded: say so, and let her ask for it again. */
+  function notLoaded(again: () => unknown): void {
+    clearControls()
+    say(KID_COPY.practice.videoNotLoaded)
+    controls.replaceChildren(
+      h('div', { class: 'row' }, button(KID_COPY.practice.tryAgain, () => {
+        if (mine?.duration() == null) openMine()
+        void again()
+      }, { variant: 'primary' })),
+    )
+  }
+
+  function openMine(): void {
+    mine?.destroy()
+    mine = localVideoPlayer(myBox, id, !clip?.added && save().settings.mirrorClips)
+  }
+
+  /** Whether a video is there to be played. YouTube's own player says when it can't load. */
+  const loaded = (p: Player): Promise<boolean> => {
+    const ok = p.ready.then(() => p.kind === 'youtube' || p.duration() != null, () => false)
+    return p.kind === 'youtube' ? ok : Promise.race([ok, pause(LOAD_MS).then(() => false)])
+  }
+
   async function show(r: Reference): Promise<void> {
     const my = ++turn
+    const here = () => !gone && my === turn
     clearControls()
+    mine?.pause()
     demo?.destroy()
     demoBox.replaceChildren()
     ref = r
     demoTitle.textContent = videoName({ role: r.role, ref: r })
-    say(T.listening)
+    say(T.loading)
     // Hers the same way round as the demo, so the same arm is on the same side.
     setMirrored(myBox, r.kind === 'local' ? r.mirror : r.alreadyMirrored)
     const d = referencePlayer(demoBox, r)
     demo = d
-    const p = await findPair(r)
-    await Promise.all([d.ready, mine!.ready]).catch(() => undefined)
-    if (gone || my !== turn) return
-    if (p && together(r, p)) return
-    matchUp(r)
-    say(T.notFound)
+    const p = await findPair(r, here).catch((err: unknown) => {
+      console.warn('[solostudio] finding the place failed', err)
+      return null
+    })
+    while (here()) {
+      say(T.loading)
+      const tried = d.ready
+      const [demoIn, mineIn] = await Promise.all([loaded(d), loaded(mine!)])
+      if (!here()) return
+      if (!mineIn || (!demoIn && d.kind === 'local')) return notLoaded(() => show(r))
+      if (demoIn) {
+        if (p && together(r, p)) return
+        matchUp(r)
+        return say(r.kind === 'local' ? T.notFound : T.matchFirst)
+      }
+      // YouTube can't play now, and its box says why: her video by itself, until Try again brings it back.
+      say('')
+      showMine()
+      while (here() && d.ready === tried) await pause(300)
+      if (here()) {
+        clearControls()
+        mine?.pause()
+      }
+    }
   }
 
   void (async () => {
     clip = await (await media()).meta(id)
     if (gone) return
     if (!clip || clip.kind !== 'clip') return go('/clips')
-    const section = clip.group === 'run' ? null : sectionById(clip.group.replace(/^section:/, ''))
-    title.textContent = section?.name ?? KID_COPY.clips.whole
+    const s = clip.group === 'run' ? null : sectionById(clip.group.replace(/^section:/, ''))
+    section = s?.id ?? null
+    title.textContent = s?.name ?? KID_COPY.clips.whole
     const demos = demoChoices(save())
-    mine = localVideoPlayer(myBox, id, !clip.added && save().settings.mirrorClips)
+    openMine()
     if (demos.length) {
-      const known = demos.find((r) => clip?.pairs?.[demoKey(r)] || demoLine(save(), r, section?.id ?? null))
+      const known = demos.find((r) => clip?.pairs?.[demoKey(r)] || demoLine(save(), r, section))
       const first = demos.find((r) => r.kind === 'local') ?? known ?? demos[0]
       if (demos.length > 1) {
         const names = demos.map((r) => videoName({ role: r.role, ref: r })).map((n, i, all) => (all.indexOf(n) === i ? n : `${n} (${all.slice(0, i + 1).filter((x) => x === n).length})`))
@@ -261,13 +337,18 @@ export const compareScreen: Screen = (root, { params }) => {
     } else {
       demoPane.remove()
       panes.classList.add('is-alone')
-      say(T.noDemo)
-      await mine.ready.catch(() => undefined)
-      if (!gone) showControls(mine, [h('div', { class: 'row' }, flipper())])
+      const alone = async (): Promise<void> => {
+        say(T.noDemo)
+        const ok = await loaded(mine!)
+        if (gone) return
+        if (ok) showMine()
+        else notLoaded(alone)
+      }
+      void alone()
     }
     // A video from Photos hasn't been thought about yet; one she filmed here was, straight after.
     if (clip.added && !clip.thought) {
-      const target = section?.id ?? 'run'
+      const target = section ?? 'run'
       after.replaceChildren(
         reflectView((r) => {
           update((d) => {

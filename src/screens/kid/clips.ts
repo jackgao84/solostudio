@@ -42,8 +42,8 @@ function videoLength(f: Blob): Promise<number | null> {
   })
 }
 
-/** A clip of a section in another song has nothing here to be in time with. */
-const inThisSong = (c: MediaMeta) => c.group === 'run' || save().sections.some((s) => `section:${s.id}` === c.group)
+/** A clip of another song has nothing here to be in time with. (Which song an older run-through was of wasn't kept.) */
+const inThisSong = (c: MediaMeta) => c.group === 'run' ? !c.song || c.song === save().songId : save().sections.some((s) => `section:${s.id}` === c.group)
 
 export const clipsScreen: Screen = (root) => {
   const el = kidScreen(root, 'clips', topbar(), h('h1', null, C.title), h('p', { class: 'note' }, C.keepNote))

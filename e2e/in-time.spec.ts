@@ -244,3 +244,46 @@ test('a section she films in the app plays in time with the demo, with nothing t
   await expect(page.locator('.match-up')).toBeHidden()
   await expect(page.locator('.reflect'), 'she said what went well right after filming').toHaveCount(0)
 })
+
+test('a video the browser never starts on is asked for again; one that won’t load says so, with Try again', async ({ page }) => {
+  test.setTimeout(120_000)
+  // WebKit now and then never begins on a video it was given: no metadata, no error. Here, on purpose.
+  await page.addInitScript(() => {
+    const src = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src')!
+    const w = window as unknown as { __dropLoads: number }
+    w.__dropLoads = 0
+    Object.defineProperty(HTMLMediaElement.prototype, 'src', {
+      ...src,
+      set(this: HTMLMediaElement, url: string) {
+        if (w.__dropLoads > 0 && this.closest('.demo-pane')) w.__dropLoads--
+        else src.set!.call(this, url)
+      },
+    })
+  })
+  const drop = (n: number) => page.evaluate((n) => ((window as unknown as { __dropLoads: number }).__dropLoads = n), n)
+  await seedSave(page, songSave())
+  await page.goto('./#/today')
+  await holdGate(page)
+  await addTrack(page)
+  await addDemo(page)
+  await expect(page.locator('.add-local .form-status')).toContainText('3 sections', { timeout: 30_000 })
+  await toClips(page)
+  await addMine(page)
+  const watch = page.locator('.clip-row').getByRole('button', { name: 'Watch in time' })
+  await expect(watch).toBeVisible({ timeout: 20_000 })
+  await drop(1)
+  await tap(watch)
+  const play = page.getByRole('button', { name: 'Play', exact: true })
+  await expect(play).toBeEnabled({ timeout: 15_000 })
+  await tap(play)
+  await expect.poll(() => apart(page), { timeout: 15_000, intervals: [100] }).toBeLessThan(0.12)
+  await toClips(page)
+  await drop(99)
+  await tap(watch)
+  await expect(page.locator('.compare-status')).toContainText('didn’t load', { timeout: 30_000 })
+  await expect(play).toHaveCount(0)
+  await drop(0)
+  await tap(page.getByRole('button', { name: 'Try again' }))
+  await expect(play).toBeEnabled({ timeout: 15_000 })
+  await expect(page.locator('.compare-status')).toBeHidden()
+})

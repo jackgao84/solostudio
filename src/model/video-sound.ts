@@ -20,7 +20,12 @@ export interface VideoSound {
   aac: Uint8Array<ArrayBuffer>
   /** Seconds of the decoded sound that come before the video's own time 0. */
   lead: number
+  /** Its samples a second, before any extras (HE-AAC) double them. */
+  rate: number
 }
+
+/** An AAC encoder's run-up before the sound itself, in samples: what Safari takes when a file doesn't say. */
+export const RUN_UP = 2112
 
 /** The index of even a very long video is far smaller than this. */
 const MAX_INDEX = 64 * 1024 * 1024
@@ -192,11 +197,12 @@ export async function videoSound(file: FileBytes, maxSeconds = Infinity): Promis
     // The edit list says how much sound comes before the video's own start (the encoder's run-up), or
     // how long the video runs before its sound.
     const scale = d.getUint32(mdhd.from + (d.getUint8(mdhd.from) === 1 ? 20 : 12)) || RATES[cfg.rateIndex]
-    let lead = 0
+    let lead = RUN_UP / RATES[cfg.rateIndex]
     const elst = inside(d, inside(d, trak, 'edts'), 'elst')
     if (elst) {
       const wide = d.getUint8(elst.from) === 1
       const entries = d.getUint32(elst.from + 4)
+      lead = 0
       for (let i = 0; i < entries; i++) {
         const e = elst.from + 8 + i * (wide ? 20 : 12)
         const length = wide ? d.getUint32(e) * 2 ** 32 + d.getUint32(e + 4) : d.getUint32(e)
@@ -208,7 +214,7 @@ export async function videoSound(file: FileBytes, maxSeconds = Infinity): Promis
         }
       }
     }
-    return { aac: out === total ? aac : aac.slice(0, out), lead }
+    return { aac: out === total ? aac : aac.slice(0, out), lead, rate: RATES[cfg.rateIndex] }
   }
   return null
 }
