@@ -3,11 +3,13 @@
  * Each item opens its own screen with ?session=1; that screen says the item's cue between reps, and
  * calls sessionNext() when she taps I did it or Next. A block is marked done as she leaves its last
  * item. At the end: a spoken "that's today's practice done", and back to Today.
+ *
+ * Version 1.13: leaving part way keeps her place, so the big button carries on at the section she left.
  */
 import { say } from '../audio/voice'
 import { KID_COPY } from '../content/kid'
 import { todayPlan } from '../model/today'
-import { cueFor, routeFor, sessionItems, type SessionItem } from '../model/session'
+import { cueFor, resumeAt, routeFor, sessionItems, type SessionItem } from '../model/session'
 import { isShowDay } from '../model/showday'
 import { getActiveBlock, go, save, setActiveBlock, today, update } from './ctx'
 
@@ -26,10 +28,20 @@ export function todaysItems(): SessionItem[] {
   return day ? sessionItems(save(), day, today()) : []
 }
 
+/** The item she was on when she left today's session, if she did. */
+function leftOff(): SessionItem | null {
+  return running?.date === today() ? (running.items[running.index] ?? null) : null
+}
+
+/** Today's practice has begun: a step is done, or she left in the middle of one (1.13). */
+export function begunToday(): boolean {
+  return !!leftOff() || !!save().days[today()]?.done.length
+}
+
 export function startSession(): boolean {
   const items = todaysItems()
   if (!items.length) return false
-  running = { date: today(), items, index: 0 }
+  running = { date: today(), items, index: resumeAt(items, leftOff()) }
   enter()
   return true
 }

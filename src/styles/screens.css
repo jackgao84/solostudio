@@ -2258,6 +2258,65 @@ html[data-theme='mint'] {
   }
 }
 
+/* One button for the day (version 1.13): as wide as the page, saying what comes first. */
+.home-top .today__start .btn--primary {
+  max-width: none;
+  min-height: 132px;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.start-line {
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.today__start:has(> .btn--primary:only-child),
+.today__start:has(> .today-done) {
+  max-width: none;
+}
+
+.today-done {
+  flex: 1;
+  padding: 20px 24px;
+  border: 2px solid var(--lime);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+}
+
+.today-done h2,
+.today-done p {
+  margin: 0;
+}
+
+.today-done p {
+  margin-top: 6px;
+}
+
+/* The step the button opens. */
+.today-lessons .block.is-next {
+  border-color: var(--pink);
+}
+
+.today-lessons .block.is-next .block__n {
+  background: var(--pink);
+  color: #1b1b1b;
+}
+
+.home-more {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.home-more[hidden] {
+  display: none;
+}
+
+.home-more h2 {
+  margin: 4px 0 0;
+}
+
 /* The other pages: one row, a picture over each name. */
 .home-nav {
   display: grid;
