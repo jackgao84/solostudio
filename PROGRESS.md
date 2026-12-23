@@ -7,8 +7,13 @@
 
 ## Status
 
-- **Version 1.12.0 is built on branch `one-page-setup`, not live:** song setup on one page, with a
-  karaoke video that fits (see "Version 1.12" below). It waits for the owner's OK.
+- **Version 1.12.0 is live (2026-12-24), build 722ac28**, pull request 8 with the owner's OK: song setup
+  on one page, with a karaoke video that fits (see "Version 1.12" below). Merged after GitHub's iPad
+  checks (run 51389574082) passed 312/312. The live site was checked in WebKit at iPad size, both ways
+  up: the version line; an older save unchanged; one cache of 370 files (361 clips); two real songs named
+  and filled in from lrclib.net, then lined up and dated on the one page to "All set"; the warning for a
+  karaoke video that doesn't fit. YouTube's search and video lengths were stand-ins, as no key may be
+  typed here: the owner's first new song on the iPad is their first real try.
 - **Version 1.11.0 is live (2026-12-23), build 19cea08**, pull request 7 with the owner's OK: a new song
   sets itself up, and searching for one video (see "Version 1.11" below). Merged after GitHub's iPad
   checks (run 51360057482) passed 304/304; the WebKit download stalled once and the job was rerun. The
@@ -160,7 +165,7 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.12 (on branch `one-page-setup`, not live)
+## Version 1.12 (live 2026-12-24)
 
 The owner (2026-12-23): make everything simpler and more automated. Song setup first; her side next.
 
