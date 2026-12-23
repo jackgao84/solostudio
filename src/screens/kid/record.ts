@@ -164,7 +164,7 @@ export const recordScreen: Screen = (root, { params }) => {
   }
 
   async function keep(blob: Blob): Promise<void> {
-    const deleted = await keepClip(blob, isRun ? 'run' : section!.id)
+    const { deleted } = await keepClip(blob, isRun ? 'run' : section!.id)
     const notice = deleted ? (isRun ? R.deletedRun : fill(R.deletedOne, { section: section!.name })) : null
     if (!gone) reviewView(blob, notice)
   }

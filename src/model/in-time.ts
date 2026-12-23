@@ -39,6 +39,12 @@ export function lineFromPair(p: Pair, clip: SongLine, by: SongLine['by']): SongL
   return { at: clip.at + p.shift * clip.speed, speed: p.rate * clip.speed, by, track: clip.track }
 }
 
+/** Her video's line, when the demo's is known and the two have been matched to each other. */
+export function clipFromPair(p: Pair, demo: SongLine, by: SongLine['by']): SongLine {
+  const speed = demo.speed / p.rate
+  return { at: demo.at - p.shift * speed, speed, by, track: demo.track }
+}
+
 /** Less than this in common is nothing to watch (seconds). */
 const MIN_SHARED = 1
 
@@ -61,7 +67,7 @@ function fromMarks(track: Span, video: Span, key: string): SongLine {
 /** Where a demo is in the song: its own line, else its marks on this section, else on the nearest marked one. */
 export function demoLine(d: Pick<SaveData, 'track' | 'sections'>, ref: Reference, sectionId: string | null): SongLine | null {
   const key = trackKey(d)
-  if (ref.lined) return ref.lined.track === key ? ref.lined : null
+  if (ref.lined?.track === key) return ref.lined
   const marked = orderSections(d.sections).filter((s) => spanOf(s.track) && spanOf(s.refs[ref.id]))
   if (!marked.length) return null
   const all = orderSections(d.sections).map((s) => s.id)

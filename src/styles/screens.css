@@ -738,6 +738,28 @@
   align-items: start;
 }
 
+.side-by-side.is-alone {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 720px;
+}
+
+/* In time (1.14): the two videos the same height, whichever way up hers was filmed. */
+.my-pane .local-video,
+.demo-pane .local-video {
+  object-fit: contain;
+}
+
+.compare-status:empty,
+.compare-status[hidden],
+.nudge-mine[hidden],
+.clip-added[hidden] {
+  display: none;
+}
+
+.match-up__how {
+  max-width: 46ch;
+}
+
 .pane-title {
   margin: 0 0 6px;
   color: var(--muted);

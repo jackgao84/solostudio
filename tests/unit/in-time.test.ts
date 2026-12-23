@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { clipLine, demoChoices, demoLine, demoKey, follow, lineFromPair, pairOf, partOf, sharedPart, songAt, timeOf, trackKey, type SongLine } from '../../src/model/in-time'
+import { clipFromPair, clipLine, demoChoices, demoLine, demoKey, follow, lineFromPair, pairOf, partOf, sharedPart, songAt, timeOf, trackKey, type SongLine } from '../../src/model/in-time'
 import { placeBySound, soundPrint } from '../../src/model/sound-match'
 import { aacSeconds, videoSound, type FileBytes } from '../../src/model/video-sound'
 import { swapVideo } from '../../src/model/refs'
@@ -118,6 +118,8 @@ describe('two videos of the same song', () => {
       const p = pairOf(demo, clip)
       for (const t of [3, 12, 20.25]) expect(songAt(clip, t * p.rate + p.shift)).toBeCloseTo(songAt(demo, t), 6)
       expect(lineFromPair(p, clip, 'hand').at).toBeCloseTo(demo.at, 6)
+      expect(clipFromPair(p, demo, 'hand').at).toBeCloseTo(clip.at, 6)
+      expect(clipFromPair(p, demo, 'hand').speed).toBeCloseTo(clip.speed, 6)
       expect(lineFromPair(p, clip, 'hand').speed).toBeCloseTo(demo.speed, 6)
     }
     expect(timeOf(demo, 0)).toBe(2.5)

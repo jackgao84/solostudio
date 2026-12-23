@@ -12,8 +12,6 @@ export function localVideoPlayer(container: HTMLElement, mediaId: string, mirror
   container.append(v)
   let url: string | null = null
   let gone = false
-  let ended: (() => void) | null = null
-  v.addEventListener('ended', () => ended?.())
   const ready = (async () => {
     const rec = await (await media()).get(mediaId)
     if (!rec) throw new Error('video missing')
@@ -27,10 +25,30 @@ export function localVideoPlayer(container: HTMLElement, mediaId: string, mirror
     })
   })()
   ready.catch(() => undefined)
+  return elementPlayer(v, ready, () => {
+    gone = true
+    release(v, url)
+    url = null
+    v.remove()
+  })
+}
+
+export function setMirrored(container: HTMLElement, mirror: boolean): void {
+  container.querySelector('video.local-video')?.classList.toggle('is-mirrored', mirror)
+}
+
+/** Any <video> on the page as a player (version 1.14: her own clip too). */
+export function elementPlayer(v: HTMLVideoElement, ready: Promise<void>, destroy: () => void): Player {
+  let ended: (() => void) | null = null
+  v.addEventListener('ended', () => ended?.())
   return {
     kind: 'local',
     ready,
-    play: () => void v.play().catch((err: unknown) => console.warn('[solostudio] video play failed', err)),
+    play: () =>
+      void v.play().catch((err: unknown) => {
+        // Paused again before it had started: nothing went wrong.
+        if (!(err instanceof DOMException && err.name === 'AbortError')) console.warn('[solostudio] video play failed', err)
+      }),
     pause: () => v.pause(),
     seek: (t) => {
       v.currentTime = Math.max(0, t)
@@ -53,15 +71,6 @@ export function localVideoPlayer(container: HTMLElement, mediaId: string, mirror
     set onEnded(fn) {
       ended = fn
     },
-    destroy: () => {
-      gone = true
-      release(v, url)
-      url = null
-      v.remove()
-    },
+    destroy,
   }
-}
-
-export function setMirrored(container: HTMLElement, mirror: boolean): void {
-  container.querySelector('video.local-video')?.classList.toggle('is-mirrored', mirror)
 }

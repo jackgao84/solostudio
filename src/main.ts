@@ -29,6 +29,7 @@ import { myStageScreen } from './screens/kid/mystage'
 import { applyTheme } from './ui/theme'
 import { recordScreen } from './screens/kid/record'
 import { clipsScreen } from './screens/kid/clips'
+import { compareScreen } from './screens/kid/compare'
 import { lessonScreen, lessonsScreen } from './screens/kid/lessons'
 import { moveScreen, movesScreen } from './screens/kid/moves'
 import { grownupsHome } from './screens/grownups/home'
@@ -102,6 +103,7 @@ const routes: [string, Screen][] = [
   ['/drill/:kind', drillScreen],
   ['/record/:target', recordScreen],
   ['/clips', clipsScreen],
+  ['/compare/:clip', compareScreen],
   ['/sounds', soundsScreen],
   ['/tour', tourScreen],
   ['/my-stage', myStageScreen],

@@ -17,6 +17,7 @@ import { videoWords } from '../../model/find-videos'
 import { addYouTubeVideo, canRemove, removeVideo, renameVideo, swapVideo } from '../../model/refs'
 import { videoName } from '../../model/room'
 import { followKaraoke } from '../../model/setup'
+import { hearDemo } from '../../media/hear-song'
 import { media, newMediaId } from '../../storage/media'
 import { VIDEO_NAME_MAX, type Marks, type Reference } from '../../storage/schema'
 import { button, confirmButton, filePick, toggle } from '../../ui/components'
@@ -28,6 +29,7 @@ import { findAnother, videoSearch } from './video-search'
 
 const nameOf = (r: Reference) => videoName({ role: r.role, ref: r })
 const newRefId = () => `ref-added-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+const MARK_IT = 'Added. Mark the sections on it in Sections, and switch Mirror on to show it mirrored.'
 const SWAPPED = 'Saved. Its marks were cleared: tap the section starts on it again.'
 
 export const refsScreen: Screen = (root) => {
@@ -186,7 +188,13 @@ export const refsScreen: Screen = (root) => {
       })
       localLabel.value = ''
       draw()
-      addStatus.replaceChildren(savedNote('Added. Mark the sections on it in Sections, and switch Mirror on to show it mirrored.'))
+      const ref = save().refs.find((r) => r.mediaId === mediaId)!
+      if (!save().track.mediaId) return addStatus.replaceChildren(savedNote(MARK_IT))
+      addStatus.replaceChildren(h('p', { class: 'note', role: 'status' }, 'Added. Listening for her song in it…'))
+      const found = await hearDemo(save(), ref)
+      if (!addStatus.isConnected) return
+      draw()
+      addStatus.replaceChildren(savedNote(!found ? MARK_IT : `Added, and in time with her track${found.marked ? `: ${found.marked === 1 ? '1 section is' : `${found.marked} sections are`} marked on it for you` : ''}. Switch Mirror on to show it mirrored.`))
     } catch (err) {
       console.warn('[solostudio] video load failed', err)
       addStatus.replaceChildren(h('p', { class: 'import-error' }, 'That video could not be stored.'))
@@ -202,7 +210,7 @@ export const refsScreen: Screen = (root) => {
     h('section', { class: 'card stack find-video-card' }, h('h2', null, 'Find a video'), h('p', { class: 'note' }, 'Search YouTube for a tutorial, a slower version or anything else. Start with the song’s name.'), finder.el),
     list,
     addYouTube,
-    h('section', { class: 'card stack' }, h('h2', null, 'Add a local video'), h('p', { class: 'note' }, 'For example a teacher’s demo filmed on this iPad. It stays on the iPad.'), field('Name', localLabel), h('div', { class: 'row' }, pick), addStatus),
+    h('section', { class: 'card stack add-local' }, h('h2', null, 'Add a local video'), h('p', { class: 'note' }, 'For example a teacher’s demo from Photos. It stays on the iPad. If her track is playing in it, the app marks her sections on it, and her own videos play in time with it.'), field('Name', localLabel), h('div', { class: 'row' }, pick), addStatus),
   )
   return () => {
     finder.destroy()
