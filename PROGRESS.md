@@ -7,8 +7,12 @@
 
 ## Status
 
-- **Version 1.13.0 is built on branch `one-button-day`, not live:** one button starts her day (see
-  "Version 1.13" below). It waits for the owner's OK.
+- **Version 1.13.0 is live (2026-12-24), build cbdc0c3**, pull request 9 with the owner's OK: one button
+  starts her day (see "Version 1.13" below). Merged after GitHub's iPad checks (run 51408241934) all
+  passed; the WebKit download stalled twice and the job was rerun each time. The live site was checked in
+  WebKit at iPad size, both ways up: the version line; an older save unchanged; one cache of 370 files
+  (361 clips); Start says what comes first and how long, More holds the rest, Carry on opens the section
+  she left, a finished day says so; a real song from lrclib.net to "All set" (one way up).
 - **Version 1.12.0 is live (2026-12-24), build 722ac28**, pull request 8 with the owner's OK: song setup
   on one page, with a karaoke video that fits (see "Version 1.12" below). Merged after GitHub's iPad
   checks (run 51389574082) passed 312/312. The live site was checked in WebKit at iPad size, both ways
@@ -167,7 +171,7 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.13 (on branch `one-button-day`, not live)
+## Version 1.13 (live 2026-12-24)
 
 The owner (2026-12-23, "Yes, start"): her side the same way as setup: she opens the app and taps one
 button to start the day's practice. Home had about two dozen things to tap; Start was one of them.
