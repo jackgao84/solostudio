@@ -27,7 +27,8 @@ export function listeningRun(opts: { autoStart?: boolean } = {}): { el: HTMLElem
   let gone = false
   let state: 'idle' | 'settling' | 'playing' | 'paused' | 'done' = 'idle'
 
-  const playBtn = button(L.play, () => void toggle(), { variant: 'primary', class: 'btn--huge' })
+  // Play waits for her track (1.13): a tap before it has loaded would be lost.
+  const playBtn = button(L.play, () => void toggle(), { variant: 'primary', class: 'btn--huge', disabled: true })
   const el = h('section', { class: 'listen stack' }, panel, playerArea, h('div', { class: 'answer main-actions' }, playBtn))
 
   const label = () => (playBtn.textContent = state === 'settling' || state === 'playing' ? KID_COPY.practice.pause : L.play)
@@ -78,6 +79,7 @@ export function listeningRun(opts: { autoStart?: boolean } = {}): { el: HTMLElem
     src = await trackSource(playerArea, save())
     if (gone) return src?.player.destroy()
     playerArea.hidden = !src?.standIn
+    playBtn.disabled = !src
     if (!src) panel.replaceChildren(h('p', { class: 'note' }, KID_COPY.practice.needsTrack))
     else if (opts.autoStart) timer = window.setTimeout(() => state === 'idle' && void toggle(), AUTO_START_MS)
   })()
