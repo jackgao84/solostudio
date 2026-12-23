@@ -7,6 +7,8 @@
 
 ## Status
 
+- **Version 1.11.0 is built on branch `easy-setup`, not live:** a new song sets itself up, and searching
+  for one video (see "Version 1.11" below). It waits for the owner's OK.
 - **Version 1.10.0 is live (2026-12-23), build c877886**, pull request 6 with the owner's OK: the coach
   reads the moves aloud, and stops the moment a video is started (see "Version 1.10" below). Merged
   after GitHub's iPad checks (run 51136222298) passed 278/278 and the same 278 had passed on this Mac.
@@ -150,6 +152,34 @@
     (Playwright's WebKit drops overrides on the navigator objects ~2 s after load); the offline and
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
+
+## Version 1.11 (on branch `easy-setup`, not live)
+
+The owner (2026-12-23): can setup be automatic, with the karaoke video, the words and the sections found
+for each song; and yes to searching for videos. Checks first for each part. Save version stays 7.
+
+- **Searching for one video:** `searchVideos` in `src/model/find-videos.ts`, the screen part in
+  `src/screens/grownups/video-search.ts`: Find a video on Videos, Find another on each YouTube video,
+  lesson and move. The key form is shared (`youtube-key-form.ts`).
+- **Words, times and sections:** `src/model/find-words.ts` asks lrclib.net (free, no key), picks the best
+  version and splits it where the gaps and repeats are; a block that comes back is the chorus. It gives
+  up after 12 seconds. Nothing found, or no answer: the song is made as before. `src/model/romanize.ts`
+  writes Korean the way it sounds. The names are a good guess, not a fact: the grown-ups can rename them.
+- **The karaoke video as her music:** `track.playAlong` (optional). `hasMusic` in `src/model/setup.ts` is
+  what counts as having music now, not `mediaId`. Her own file always wins. It is only chosen by itself
+  when words were found; otherwise setup offers **Use the karaoke video**.
+- **One tap:** `wizard.lineUp` (optional) says the times haven't been lined up with this music. `lineUp`
+  moves every section and line together. The tap works only while the song itself plays, so not during a
+  YouTube advert. She can practise before it is done, but the words will then be early or late.
+- **The coach** says the numbered names (Chorus 2, Verse 3): 19 new clips, 184 characters; 361 in all.
+- **Existing checks changed, with the owner's OK (2026-12-23):** `tests/unit/lyrics.test.ts` (lrclib.net
+  allowed, from `find-words.ts` only) and `e2e/helpers.ts` (its stand-in answer, and the off-site watcher).
+- **New checks:** `video-search`, `auto-setup` (e2e); `video-search`, `find-words`, `romanize` (unit).
+
+- D54. The app may ask lrclib.net for a song's words, only when a grown-up adds or fills in a song. It gets
+  the song and singer typed and nothing about her. No lyrics in this repo, checks included: placeholders.
+- D55. YouTube's audio is never downloaded: the karaoke video plays in YouTube's own player, so it needs the
+  internet and may show adverts. A file is still best for the show.
 
 ## Version 1.10: the coach reads the moves
 

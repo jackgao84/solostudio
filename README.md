@@ -83,7 +83,12 @@ headset mic while dancing, at a showcase and again at a talent show.
 - **Find videos** (1.8): on Songs, type a song and its singer; the app searches YouTube for each
   kind of video (only ones that can play inside the app, strict safe search) using the grown-ups'
   own free YouTube key, kept on the iPad only. Pick from up to three of each, or None, and add the
-  song. The only search address the app ever calls, and only when a grown-up taps Find videos.
+  song. Only when a grown-up asks for it.
+- **A song that sets itself up** (1.11): type the song and its singer, and its words come too, with
+  their times, from lrclib.net (a free lyrics site), split into named sections; the karaoke video found
+  is her music until a file is loaded. One tap as the first words start lines everything up. Korean
+  lines are written the way they sound. **Find a video** and **Find another** search YouTube for one
+  video at a time: for a song she has, a lesson or a move.
 - **A routine type per child** (1.6): Rap and dance (as before), or Dance only, which leaves out the
   rap and rap-and-dance ladders, the drills, the voice lessons and the word quizzes, and plans dance,
   run-throughs and a family show instead.
@@ -98,7 +103,7 @@ headset mic while dancing, at a showcase and again at a talent show.
   Showtime routine, backup).
 
 No lyrics, song audio, photos or logos are in this repo: a grown-up types the lines and loads the
-audio on the iPad, and they stay there (the checks make their own tones and clicks). YouTube videos play only through YouTube's own player (youtube-nocookie.com); Find videos (1.8) calls YouTube's search with the grown-ups' own key, only when they tap it. Her track,
+audio on the iPad, and they stay there (the checks make their own tones and clicks). YouTube videos play only through YouTube's own player (youtube-nocookie.com); the video searches call YouTube's with the grown-ups' own key, and the words are looked up on lrclib.net (it gets the song and singer typed, nothing about her; the words stay on the iPad), only when a grown-up adds or fills in a song. Her track,
 videos and clips stay on the iPad; nothing is uploaded and there are no accounts or analytics.
 
 ## Put it on an iPad
