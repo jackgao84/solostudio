@@ -11,7 +11,7 @@ import { hear, hearDemo, onDemo, onTrack } from '../../media/hear-song'
 import { localVideoPlayer, setMirrored } from '../../media/local-video'
 import { pairPlayer, type PairPlayer } from '../../media/pair-player'
 import type { Player } from '../../media/player'
-import { clipFromPair, clipLine, demoChoices, demoKey, demoLine, lineFromPair, pairOf, sharedPart, type Pair } from '../../model/in-time'
+import { clipFromPair, clipLine, demoChoices, demoKey, demoLine, lineFromPair, pairOf, sharedPart, trackKey, type Pair } from '../../model/in-time'
 import { videoName } from '../../model/room'
 import { spanOf } from '../../model/timing'
 import { media, type MediaMeta } from '../../storage/media'
@@ -78,7 +78,7 @@ export const compareScreen: Screen = (root, { params }) => {
     const section = clip.group === 'run' ? null : clip.group.replace(/^section:/, '')
     const blob = async (mediaId: string) => (await (await media()).get(mediaId))?.blob
     let heard: Awaited<ReturnType<typeof hear>> = null
-    if (!clip.lined && save().track.mediaId) {
+    if (clip.lined?.track !== trackKey(save()) && save().track.mediaId) {
       say(T.listening)
       const b = await blob(clip.id)
       heard = b ? await hear(b) : null
@@ -249,7 +249,7 @@ export const compareScreen: Screen = (root, { params }) => {
       const known = demos.find((r) => clip?.pairs?.[demoKey(r)] || demoLine(save(), r, section?.id ?? null))
       const first = demos.find((r) => r.kind === 'local') ?? known ?? demos[0]
       if (demos.length > 1) {
-        const names = demos.map((r) => videoName({ role: r.role, ref: r }))
+        const names = demos.map((r) => videoName({ role: r.role, ref: r })).map((n, i, all) => (all.indexOf(n) === i ? n : `${n} (${all.slice(0, i + 1).filter((x) => x === n).length})`))
         const group = chips(T.watchWith, names, (name) => {
           const r = demos[names.indexOf(name)]
           if (r !== ref) void show(r)

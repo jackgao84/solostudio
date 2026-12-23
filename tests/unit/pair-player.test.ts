@@ -128,6 +128,18 @@ describe('two videos as one', () => {
     expect(apart(d, m)).toBeLessThan(0.05)
   })
 
+  it('never jumps a YouTube video that hasn’t been played yet, as that would start it by itself', () => {
+    const [d, m] = [fake('youtube', 240), fake('local', 12)]
+    const both = pairPlayer(d, m, pair, part, { joins: true })
+    both.seek(12)
+    run(1, d, m)
+    expect([d.jumps, m.at, both.time()]).toEqual([0, 1.5, 12])
+    both.play()
+    run(2, d, m)
+    expect([d.jumps, d.at > 13]).toEqual([1, true])
+    expect(apart(d, m)).toBeLessThan(0.05)
+  })
+
   it('stop at the end of her part, say so once, and Play starts it over', () => {
     const [d, m] = [fake('local', 26.5), fake('local', 12)]
     const both = pairPlayer(d, m, pair, part)

@@ -34,6 +34,9 @@ export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPar
   let jumpedAt = -Infinity
   let judged = true
   let stoppedAt = -Infinity
+  /** YouTube plays by itself when told to jump before its first play, so the jump waits for that. */
+  let fresh = demo.kind === 'youtube' && !demo.playing()
+  let startAt: number | null = null
 
   const place = (t: number) => mine.seek(Math.max(0, t * pair.rate + pair.shift))
 
@@ -84,6 +87,9 @@ export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPar
   }
 
   const start = () => {
+    if (startAt != null) demo.seek(startAt)
+    startAt = null
+    fresh = false
     on = true
     last = -1
     moved = false
@@ -95,7 +101,8 @@ export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPar
   }
   const watch = opts.joins
     ? window.setInterval(() => {
-        if (!on && demo.playing() && performance.now() - stoppedAt > OWN_BUTTON_MS) start()
+        if (on || !demo.playing() || performance.now() - stoppedAt <= OWN_BUTTON_MS) return
+        start()
       }, 250)
     : 0
 
@@ -104,23 +111,24 @@ export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPar
     ready: Promise.all([demo.ready, mine.ready]).then(() => undefined),
     play: () => {
       if (on) return
-      const t = demo.time()
-      if (t < part.from - 0.05 || t > part.to - 0.1) {
-        demo.seek(part.from)
-        place(part.from)
-      }
+      const t = player.time()
+      if (t < part.from - 0.05 || t > part.to - 0.1) player.seek(part.from)
       start()
     },
     pause: stop,
     seek: (t) => {
       const to = Math.max(part.from, Math.min(part.to, t))
-      demo.seek(to)
       place(to)
+      if (fresh) {
+        startAt = to
+        return
+      }
+      demo.seek(to)
       last = -1
       moved = false
       jumpedAt = performance.now()
     },
-    time: () => demo.time(),
+    time: () => startAt ?? demo.time(),
     setRate: (r) => {
       speed = demo.setRate(r)
       mine.setRate(speed * pair.rate)
@@ -140,7 +148,7 @@ export function pairPlayer(demo: Player, mine: Player, firstPair: Pair, firstPar
       pair = p
       part = where
       jumpedAt = -Infinity
-      if (!on) place(Math.max(part.from, Math.min(part.to, demo.time())))
+      if (!on) place(Math.max(part.from, Math.min(part.to, player.time())))
     },
     destroy: () => {
       if (watch) window.clearInterval(watch)
