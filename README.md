@@ -35,6 +35,9 @@ headset mic while dancing, at a showcase and again at a talent show.
   performing), each just before the first lesson that needs it, with a Rap, a Dance and a Together
   lesson for every section, each holding that ladder's rungs and its stage lights. Each puts her own
   teachers first.
+- **One button for the day** (1.13): she taps Start today's practice and the app takes her through it.
+  The button says what comes first and how long, then Carry on part way through; everything else on
+  her home page is behind More.
 - **A coach's voice** (1.2): every lesson, cue and count-in is said in one warm recorded voice
   (ElevenLabs, recorded once by `npm run voice` and kept in the repo as small MP3s that work
   offline), word for word what's on screen; she can pause, replay or skip, and a grown-up can turn

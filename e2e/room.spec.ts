@@ -8,13 +8,13 @@
  *    then repeats with the count-in (5, 6, 7, 8 said while nothing plays).
  *  - She names and saves a loop as one of her parts, picks it later, and ticks "I did it" on it at
  *    50, 75 and 100% speed. Her parts are hers to rename or delete.
- *  - Home has a big Practice room button next to Start today's practice.
+ *  - Home has a big Practice room button, one tap away behind More (version 1.13; beside Start before).
  */
 import type { Page } from '@playwright/test'
 import { COUNT_IN_WORDS } from '../src/model/countin'
 import { defaultSave, type MyPart } from '../src/storage/schema'
 import { WAIT_FOR_GROWNUP } from '../tests/fixtures/grownup-words'
-import { assertYouTubeRules, checkScreen, expect, expectRoute, holdGate, loadTrack, readSave, seedSave, setUpSave, tap, trackAudio, typeInto, ytPlayers } from './helpers'
+import { assertYouTubeRules, checkScreen, expect, expectRoute, holdGate, loadTrack, openMore, readSave, seedSave, setUpSave, tap, trackAudio, typeInto, ytPlayers } from './helpers'
 import { nothingSpokenOverMedia, spoken, test } from './voice'
 
 const BIG_PX = 88
@@ -234,18 +234,17 @@ test('her parts are hers to rename or delete', async ({ page }) => {
   await expect.poll(async () => (await readSave(page)).parts.map((p) => p.name)).toEqual(['Big spin'])
 })
 
-test('home has a big Practice room button next to Start today’s practice', async ({ page }) => {
+test('home has a big Practice room button, one tap away behind More', async ({ page }) => {
   const save = setUpSave()
   save.tour.seen = true
   await seedSave(page, save)
   await page.goto('./#/today')
-  const start = page.locator('.home-top .today__start')
-  const go = start.getByRole('button', { name: 'Start today’s practice' })
-  const room = start.getByRole('button', { name: 'Practice room', exact: true })
-  await onScreenAndBig(page, 'home', ['Start today’s practice', 'Practice room'])
-  const a = (await go.boundingBox())!
-  const b = (await room.boundingBox())!
-  expect(Math.abs(a.y - b.y), 'side by side').toBeLessThan(4)
+  await onScreenAndBig(page, 'home', ['Start today’s practice'])
+  const room = page.locator('.home-more').getByRole('button', { name: 'Practice room', exact: true })
+  await expect(room).toBeHidden()
+  await openMore(page)
+  await expect(room).toBeInViewport({ ratio: 1 })
+  expect((await room.boundingBox())!.height).toBeGreaterThanOrEqual(BIG_PX)
   await checkScreen(page, 'kid', 'home with the practice room')
   await tap(room)
   await expectRoute(page, '/room')

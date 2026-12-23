@@ -5,7 +5,7 @@
  */
 import { KID_COPY } from '../src/content/kid'
 import { MOVES, MOVE_GROUPS } from '../src/content/moves'
-import { assertYouTubeRules, checkScreen, expect, expectRoute, holdGate, readSave, seedSave, setUpSave, tap, test } from './helpers'
+import { assertYouTubeRules, checkScreen, expect, expectRoute, holdGate, openMore, readSave, seedSave, setUpSave, tap, test } from './helpers'
 
 const M = KID_COPY.moves
 
@@ -18,6 +18,7 @@ function ready() {
 test('from her home to a move: steps, a video she can slow down, and a tick that stays', async ({ page }) => {
   await seedSave(page, ready())
   await page.goto('./#/today')
+  await openMore(page)
   await tap(page.getByRole('button', { name: KID_COPY.nav.moves, exact: true }))
   await expectRoute(page, '/moves')
   for (const g of MOVE_GROUPS) await expect(page.getByRole('heading', { name: g.title, exact: true })).toBeVisible()

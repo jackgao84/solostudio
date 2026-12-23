@@ -9,13 +9,17 @@
  * Version 1.9: tidier, so an ordinary day fits on one screen. Today is one slim row a step, and a tap
  * anywhere on it opens it; the arrows come with "Change the order"; her path shows the next few
  * lessons until she asks for all of it; the other pages are one row of buttons with pictures.
+ *
+ * Version 1.13: one button for the day. Home is the big button (what comes first and how long; Carry on
+ * part way through, at the place she left), the D-day, today's steps and More. The practice room, her
+ * path, the other pages and Change the order wait behind More; once today is done they are simply there.
  */
 import { go, save, sectionsInOrder, today, update } from '../../app/ctx'
-import { startSession, todaysItems } from '../../app/session'
+import { begunToday, startSession, todaysItems } from '../../app/session'
 import { LESSONS } from '../../content/lessons'
 import { todayPlan } from '../../model/today'
 import { lessonPathView } from '../../ui/path'
-import type { SessionItem } from '../../model/session'
+import { aheadToday, type SessionItem } from '../../model/session'
 import { gateButton } from '../../app/gate'
 import { askAgain, hasPicker, me } from '../../app/profiles'
 import type { Screen } from '../../app/router'
@@ -25,7 +29,8 @@ import { KID_COPY } from '../../content/kid'
 import { LADDER_COPY } from '../../content/ladders'
 import { daysBetween } from '../../model/dates'
 import { ddayLabel } from '../../model/stage'
-import { PINNED_TYPES, applyOrder, moveBlock, type Block } from '../../model/plan'
+import { stepById } from '../../model/ladders'
+import { PINNED_TYPES, applyOrder, moveBlock, type Block, type PlanDay } from '../../model/plan'
 import { dueItems } from '../../model/progress'
 import { laddersFor, routineIn } from '../../model/routine-type'
 import { button } from '../../ui/components'
@@ -38,6 +43,9 @@ import { afterShowView, nextShowView } from './aftershow'
 
 const T = KID_COPY.today
 const H = KID_COPY.home
+
+/** More stays open while she looks around, and is folded again once she practises. */
+let moreOpen = false
 
 function countdownText(days: number, show: string): string {
   if (days <= 0) return fill(T.countdownToday, { show })
@@ -112,6 +120,8 @@ export const todayScreen: Screen = (root) => {
   const day = todayPlan(d, t)
   /** What this part of her plan is for: shown with the whole path. */
   let about: string | null = null
+  /** What More shows and hides (1.13); null on a day with no practice left, when it is all there. */
+  let folds: ((open: boolean) => void)[] | null = null
   // From the day after the show (version 1.5): what she did to get there, her thoughts, the next show.
   if (homeMode(d, t) === 'afterShow') {
     top.append(h('div', { class: 'today__start' }, button(KID_COPY.room.open, () => go('/room'), { class: 'btn--huge room-go' })), head, ...afterShowView())
@@ -124,16 +134,10 @@ export const todayScreen: Screen = (root) => {
     } else if (day) headText.append(h('p', { class: 'note' }, H.noDates))
     if (day && d.show) headText.append(h('p', { class: 'phase' }, PHASE_COPY[day.phase].name))
     // One main action: the guided session through today's lessons.
-    // Beside it (version 1.3), the practice room: any video or her track, her own loops and parts.
     const items = todaysItems()
-    top.append(
-      h(
-        'div',
-        { class: 'today__start' },
-        items.length ? button(T.startPractice, () => startSession(), { variant: 'primary', class: 'btn--huge' }) : null,
-        button(KID_COPY.room.open, () => go('/room'), { class: 'btn--huge room-go' }),
-      ),
-    )
+    // Version 1.13: the practice room is behind More, and the button says what comes first.
+    if (items.length) folds = []
+    top.append(h('div', { class: 'today__start' }, items.length && day ? startButton(day, items) : doneCard()))
     top.append(head)
     if (day) top.append(blocksList(day.blocks, items))
     if (!d.tour.seen && day) below.append(tourCard())
@@ -143,30 +147,65 @@ export const todayScreen: Screen = (root) => {
       if (day?.light && day.phase !== 'showDay') below.append(h('p', { class: 'light-day' }, T.lightDay))
       if (day && d.show) about = d.routine === 'dance' ? DANCE_PHASE_ABOUT[day.phase] : PHASE_COPY[day.phase].about
     }
-    const checks = checksList()
+    const checks = checksList(items)
     if (checks) below.append(checks)
   }
-  below.append(lessonPathView(save(), about))
-
-  below.append(
-    h(
-      'nav',
-      { class: 'home-nav' },
-      place('mic', KID_COPY.nav.showtime, '/showtime'),
-      place('list', KID_COPY.nav.sections, '/sections'),
-      place('book', KID_COPY.nav.lessons, '/lessons'),
-      place('dancer', KID_COPY.nav.moves, '/moves'),
-      place('film', KID_COPY.nav.clips, '/clips'),
-      // Version 1.6: her song library, once a grown-up has added a second song.
-      d.songs.length ? place('notes', KID_COPY.songs.nav, '/songs') : null,
-      place('sound', KID_COPY.nav.sounds, '/sounds'),
-    ),
-    h('div', { class: 'row' }, gateButton()),
+  const pages = h(
+    'nav',
+    { class: 'home-nav' },
+    place('mic', KID_COPY.nav.showtime, '/showtime'),
+    place('list', KID_COPY.nav.sections, '/sections'),
+    place('book', KID_COPY.nav.lessons, '/lessons'),
+    place('dancer', KID_COPY.nav.moves, '/moves'),
+    place('film', KID_COPY.nav.clips, '/clips'),
+    // Version 1.6: her song library, once a grown-up has added a second song.
+    d.songs.length ? place('notes', KID_COPY.songs.nav, '/songs') : null,
+    place('sound', KID_COPY.nav.sounds, '/sounds'),
   )
+  const path = lessonPathView(save(), about)
+  if (homeMode(d, t) === 'afterShow') {
+    below.append(path, pages, h('div', { class: 'row' }, gateButton()))
+    return () => stopUpdates()
+  }
+  const rest = h('section', { class: 'home-more', id: 'home-more' }, folds ? null : h('h2', null, T.moreAfter), button(KID_COPY.room.open, () => go('/room'), { class: 'btn--huge room-go' }), path, pages)
+  if (folds) {
+    const more = button('', () => {
+      moreOpen = !moreOpen
+      draw()
+      if (moreOpen) rest.scrollIntoView({ block: 'nearest' })
+    }, { class: 'more-btn' })
+    more.setAttribute('aria-controls', 'home-more')
+    const draw = () => {
+      more.textContent = moreOpen ? T.less : T.more
+      more.setAttribute('aria-expanded', moreOpen ? 'true' : 'false')
+      rest.hidden = !moreOpen
+      for (const f of folds!) f(moreOpen)
+    }
+    draw()
+    below.append(h('div', { class: 'row' }, more, gateButton()), rest)
+  } else below.append(rest, h('div', { class: 'row' }, gateButton()))
   return () => stopUpdates()
 
   function place(pic: IconName, name: string, path: string): HTMLButtonElement {
     return button([icon(pic), h('span', null, name)], () => go(path), { variant: 'quiet', class: 'home-nav__btn' })
+  }
+
+  /** The one button (1.13): what comes first, or next, and about how long. */
+  function startButton(day: PlanDay, items: SessionItem[]): HTMLButtonElement {
+    const begun = begunToday()
+    const name = begun ? T.carryOn : T.startPractice
+    const ahead = aheadToday(save(), day, items)
+    const line = ahead ? h('span', { class: 'start-line', id: 'start-line' }, fill(begun ? T.aheadLeft : T.ahead, ahead)) : null
+    const b = button([h('span', null, name), line], () => {
+      moreOpen = false
+      startSession()
+    }, { variant: 'primary', class: 'btn--huge', label: name })
+    if (line) b.setAttribute('aria-describedby', 'start-line')
+    return b
+  }
+
+  function doneCard(): HTMLElement {
+    return h('div', { class: 'today-done', role: 'status' }, h('h2', null, T.allDone), h('p', null, T.allDoneRest))
   }
 
   function tourCard(): HTMLElement {
@@ -192,9 +231,10 @@ export const todayScreen: Screen = (root) => {
     return card
   }
 
-  function checksList(): HTMLElement | null {
+  /** Checks that are due and that today's practice doesn't already cover (1.13). */
+  function checksList(session: SessionItem[]): HTMLElement | null {
     const names = new Map(sectionsInOrder().map((s) => [s.id, s.name]))
-    const items = dueItems(save().progress, sectionsInOrder().map((s) => s.id), t, laddersFor(routineIn(save()))).filter((i) => names.has(i.sectionId))
+    const items = dueItems(save().progress, sectionsInOrder().map((s) => s.id), t, laddersFor(routineIn(save()))).filter((i) => names.has(i.sectionId) && !session.some((x) => x.kind === 'practice' && x.sectionId === i.sectionId && stepById(x.stepId)?.ladder === i.ladder))
     if (!items.length) return null
     return h(
       'section',
@@ -219,23 +259,31 @@ export const todayScreen: Screen = (root) => {
       note.hidden = true
       draw()
     }, { variant: 'quiet', class: 'order-btn' })
-    const wrap = h('section', { class: 'today__blocks today-lessons' }, h('div', { class: 'home-head' }, h('h2', null, H.todayTitle), movable ? order : null))
+    const wrap = h('section', { class: 'today__blocks today-lessons' }, h('div', { class: 'home-head' }, h('h2', null, H.todayTitle), movable && items.length ? order : null))
     // Skill lessons due today, by the block they come just before.
     const skillsBefore = new Map<string, string[]>()
     for (const i of items) if (i.kind === 'lesson') skillsBefore.set(i.before, [...(skillsBefore.get(i.before) ?? []), i.lessonId])
     const note = h('p', { class: 'move-note', role: 'status', hidden: true })
     const list = h('ol', { class: 'blocks' })
-    const allDone = h('p', { class: 'note', hidden: true }, T.allDone)
-    wrap.append(note, list, allDone)
+    wrap.append(note, list)
+    // Moving steps comes with More (1.13), and stops when it is folded.
+    folds?.push((open) => {
+      order.hidden = !open
+      if (open || !moving) return
+      moving = false
+      note.hidden = true
+      draw()
+    })
     const names = new Map([...save().sections.map((s) => [s.id, s.name] as const), ...save().parts.map((p) => [p.id, p.name] as const)])
     const draw = () => {
       const state = save().days[t] ?? { order: [], done: [] }
       const blocks = applyOrder(planned, state.order)
       let n = 0
+      /** The step the big button opens. */
+      const nextId = blocks.find((b) => !state.done.includes(b.id))?.id
       order.textContent = moving ? T.orderDone : T.changeOrder
       wrap.classList.toggle('is-moving', moving)
       list.replaceChildren(...blocks.flatMap((b) => [...(skillsBefore.get(b.id) ?? []).map(skillRow), blockRow(b)]))
-      allDone.hidden = !blocks.every((b) => state.done.includes(b.id))
 
       /** One step of today: the whole row is its button. */
       function rowButton(label: string, path: string, info: Child[], side: Child): HTMLButtonElement {
@@ -265,7 +313,7 @@ export const todayScreen: Screen = (root) => {
             : null
         return h(
           'li',
-          { class: `block${done ? ' is-done' : ''}`, 'data-block-id': b.id, 'data-type': b.type, 'data-drill': b.drill },
+          { class: `block${done ? ' is-done' : ''}${b.id === nextId && begunToday() ? ' is-next' : ''}`, 'data-block-id': b.id, 'data-type': b.type, 'data-drill': b.drill },
           rowButton(
             fill(T.startLabel, { title }),
             `/block/${b.id}`,
@@ -291,6 +339,8 @@ export const todayScreen: Screen = (root) => {
         day.order = r.blocks.map((b) => b.id)
       })
       draw()
+      // The big button says what is next now (1.13).
+      top.querySelector('.today__start')?.replaceChildren(startButton(day!, todaysItems()))
     }
     draw()
     return wrap

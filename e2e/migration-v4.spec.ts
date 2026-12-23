@@ -8,7 +8,7 @@ import { DEFAULT_REFS } from '../src/content/references'
 import { addDays } from '../src/model/dates'
 import { KEYS } from '../src/storage/keys'
 import { v3Save } from '../tests/fixtures/v3-save'
-import { checkScreen, expect, expectRoute, holdGate, readSave, tap, test, today, ytPlayers } from './helpers'
+import { checkScreen, expect, expectRoute, holdGate, openMore, readSave, tap, test, today, ytPlayers } from './helpers'
 
 /** Version 1.4 adds the two karaoke videos after the videos already there. */
 const KARAOKE_REFS = DEFAULT_REFS.filter((r) => r.role === 'voiceGuide' || r.role === 'karaoke')
@@ -22,6 +22,7 @@ test('a save from version 1.2 carries over when the app updates', async ({ page 
   await page.goto('./#/today')
   await expectRoute(page, '/today')
   await expect(page.getByRole('button', { name: 'Start today’s practice' })).toBeVisible()
+  await openMore(page)
   await expect(page.getByRole('button', { name: 'Practice room', exact: true })).toBeVisible()
   await expect(page.locator('.dday')).toHaveText('D-20')
   await expect(page.locator('.lesson-path')).toBeVisible()

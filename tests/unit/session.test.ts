@@ -9,9 +9,10 @@
 import { describe, expect, it } from 'vitest'
 import { BLOCK_COPY, DRILL_COPY } from '../../src/content/blocks'
 import { KID_COPY } from '../../src/content/kid'
+import { LESSONS } from '../../src/content/lessons'
 import { addDays } from '../../src/model/dates'
 import { planDay, planInputFrom, type Block, type PlanDay } from '../../src/model/plan'
-import { cueFor, sessionItems } from '../../src/model/session'
+import { aheadToday, cueFor, resumeAt, sessionItems, type SessionItem } from '../../src/model/session'
 import { SKILL_LESSON_IDS, defaultSave, emptyProgress, type SaveData } from '../../src/storage/schema'
 
 const TODAY = '2031-03-03'
@@ -108,5 +109,44 @@ describe('what the iPad says before each item', () => {
   it('uses the words in src/content', () => {
     expect(KID_COPY.cues.nextStep).toBe('Next: {section}, {ladder}, {speed}% speed')
     expect(KID_COPY.cues.nextBlock).toBe('Next: {block}')
+  })
+})
+
+describe('one button for the day (1.13)', () => {
+  it('says what comes first and how long the rest of today is', () => {
+    const d = save(30)
+    const day = today(d)
+    expect(aheadToday(d, day, sessionItems(d, day, TODAY))).toEqual({ what: BLOCK_COPY.warmup.title, minutes: day.minutes })
+    const i = day.blocks.findIndex((b) => b.type === 'dance')
+    d.days[TODAY] = { order: [], done: day.blocks.slice(0, i).map((b) => b.id) }
+    const left = day.blocks.slice(i)
+    const names = left[0].sectionIds.map((id) => d.sections.find((s) => s.id === id)!.name)
+    expect(aheadToday(d, day, sessionItems(d, day, TODAY))).toEqual({ what: [BLOCK_COPY.dance.title, ...names].join(', '), minutes: left.reduce((n, b) => n + b.minutes, 0) })
+  })
+
+  it('counts a skill lesson that comes first, and is nothing once today is done', () => {
+    const d = save(30)
+    d.lessons.done = []
+    const day = today(d)
+    d.days[TODAY] = { order: [], done: [day.blocks[0].id] }
+    const items = sessionItems(d, day, TODAY)
+    const lessons = items.flatMap((i) => (i.kind === 'lesson' ? [LESSONS.find((l) => l.id === i.lessonId)!] : []))
+    const ahead = aheadToday(d, day, items)!
+    expect(ahead.what).toBe(lessons[0].title)
+    expect(ahead.minutes).toBe(day.minutes - day.blocks[0].minutes + lessons.reduce((n, l) => n + l.minutes, 0))
+    d.days[TODAY] = { order: [], done: day.blocks.map((b) => b.id) }
+    expect(aheadToday(d, day, sessionItems(d, day, TODAY))).toBeNull()
+  })
+
+  it('carries on at the section she left, only while that step is still the next one', () => {
+    const p = (blockId: string, sectionId: string, stepId = 'dance-watch'): SessionItem => ({ kind: 'practice', blockId, sectionId, stepId, check: false })
+    const items = [p('b1', 's1'), p('b1', 's2'), p('b2', 's3')]
+    expect(resumeAt(items, null)).toBe(0)
+    expect(resumeAt(items, p('b1', 's2'))).toBe(1)
+    // She ticked a rung there since: the same section, on its next rung.
+    expect(resumeAt(items, p('b1', 's2', 'dance-slow'))).toBe(1)
+    // That step isn't next any more, or the section has gone.
+    expect(resumeAt(items, p('b2', 's3'))).toBe(0)
+    expect(resumeAt(items, p('b1', 's9'))).toBe(0)
   })
 })

@@ -18,6 +18,7 @@ import {
   expect,
   expectRoute,
   holdGate,
+  openMore,
   press,
   readSave,
   routeOf,
@@ -256,6 +257,7 @@ test('from first launch to Showtime', async ({ page }) => {
   await expect.poll(async () => (await wakeLock(page)).active).toBe(0)
 
   // 13. Showtime: her whole track from the top, no video, no pause; a slip gets "keep going".
+  await openMore(page)
   await tap(page.getByRole('button', { name: 'Showtime' }))
   await expectRoute(page, '/showtime')
   await expect(page.getByRole('switch', { name: 'Show the words' })).toBeVisible()

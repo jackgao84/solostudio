@@ -12,7 +12,7 @@ import type { Page } from '@playwright/test'
 import { COUNT_IN_WORDS } from '../src/model/countin'
 import { planDay, planInputFrom } from '../src/model/plan'
 import { cueFor, sessionItems } from '../src/model/session'
-import { checkScreen, expect, expectRoute, readSave, seedSave, setUpSave, tap, today } from './helpers'
+import { checkScreen, expect, expectRoute, openMore, readSave, seedSave, setUpSave, tap, today } from './helpers'
 import { nothingSpokenOverMedia, sounds, spoken, test, words } from './voice'
 
 /** Main buttons she taps from a step away. */
@@ -124,6 +124,7 @@ test('spoken cues and sound effects each have their own volume and mute', async 
   save.tour.seen = true
   await seedSave(page, save)
   await page.goto('./#/today')
+  await openMore(page)
   await tap(page.getByRole('button', { name: 'Sounds' }))
   await expectRoute(page, '/sounds')
   await checkScreen(page, 'kid', 'sounds')

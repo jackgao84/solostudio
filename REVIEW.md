@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 711 lines in 33 groups
+- 719 lines in 33 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -56,7 +56,7 @@ The buttons for getting around, and the "new version" button on Today.
 - New version: tap to update <sub>`kid.nav.newVersion`</sub>
 - Sounds <sub>`kid.nav.sounds`</sub>
 
-## 5. Today (34)
+## 5. Today (41)
 
 Her day: the countdown, the phase, the blocks, moving blocks, checks that are due.
 
@@ -80,7 +80,6 @@ Her day: the countdown, the phase, the blocks, moving blocks, checks that are du
 - That would be too long without water. Try moving a different block. <sub>`kid.today.moveWater`</sub>
 - Done <sub>`kid.today.doneMark`</sub>
 - Headset mic or headband on <sub>`kid.today.headset`</sub>
-- That’s today’s practice done. Have some water and rest your voice. <sub>`kid.today.allDone`</sub>
 - The show has happened! When there’s a next one, a grown-up can set it up. <sub>`kid.today.showOver`</sub>
 - Back for a quick check today <sub>`kid.today.checksTitle`</sub>
 - {section}: {ladder} <sub>`kid.today.checkLine`</sub>
@@ -88,6 +87,14 @@ Her day: the countdown, the phase, the blocks, moving blocks, checks that are du
 - A note from a grown-up <sub>`kid.today.noteTitle`</sub>
 - Got it <sub>`kid.today.noteGotIt`</sub>
 - Start today’s practice <sub>`kid.today.startPractice`</sub>
+- Carry on <sub>`kid.today.carryOn`</sub>
+- First: {what} · about {minutes} minutes <sub>`kid.today.ahead`</sub>
+- Next: {what} · about {minutes} minutes left <sub>`kid.today.aheadLeft`</sub>
+- That’s today’s practice done! <sub>`kid.today.allDone`</sub>
+- Have some water and rest your voice. <sub>`kid.today.allDoneRest`</sub>
+- More <sub>`kid.today.more`</sub>
+- Show less <sub>`kid.today.less`</sub>
+- Want to do more? <sub>`kid.today.moreAfter`</sub>
 - D-{days} <sub>`kid.today.dday`</sub>
 - D-DAY <sub>`kid.today.ddayToday`</sub>
 - New here? <sub>`kid.today.tourTitle`</sub>
@@ -197,12 +204,13 @@ The names of the plan’s phases and the day’s blocks.
 - Jump back in <sub>`drill.rejoin.title`</sub>
 - If the music stops or skips, keep going and pick it back up. <sub>`drill.rejoin.how`</sub>
 
-## 9. Inside a block (15)
+## 9. Inside a block (16)
 
 The screen for one block: the gentle timer and what to practise.
 
 - About {minutes} minutes <sub>`kid.block.about`</sub>
 - That’s the time for this block. Finish what you’re doing, then tap All done. <sub>`kid.block.timeUp`</sub>
+- That’s the time for this block. Finish what you’re doing, then tap Next. <sub>`kid.block.timeUpNext`</sub>
 - Pick a part to practise: <sub>`kid.block.pick`</sub>
 - {section}: {step} <sub>`kid.block.stepLine`</sub>
 - {section}: quick check <sub>`kid.block.checkLine`</sub>

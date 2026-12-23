@@ -3,7 +3,7 @@
  * the lyrics hidden while she imagines performing it, eyes closed. A cue says to close her eyes before
  * the music and to open them after it; nothing is said while it plays. Not on other days.
  */
-import { checkScreen, expect, expectRoute, holdGate, loadTrack, seedSave, setUpSave, tap } from './helpers'
+import { checkScreen, expect, expectRoute, holdGate, holdTrack, loadTrack, releaseTrack, seedSave, setUpSave, tap } from './helpers'
 import { nothingSpokenOverMedia, test, words } from './voice'
 
 test('a light day has a listening run: eyes closed, no words on screen, her whole track', async ({ page }) => {
@@ -39,4 +39,22 @@ test('no listening run on an ordinary day', async ({ page }) => {
   await page.goto('./#/today')
   await expect(page.locator('.block').first()).toBeVisible()
   await expect(page.locator('.block[data-type="listen"]')).toHaveCount(0)
+})
+
+test('Play your track waits for her track, so a tap is never lost while it loads', async ({ page }) => {
+  test.setTimeout(90_000)
+  await seedSave(page, setUpSave({ lightToday: true }))
+  await page.goto('./#/today')
+  await holdGate(page)
+  await loadTrack(page, 10)
+  await tap(page.getByRole('button', { name: 'Back to practice' }))
+  await holdTrack(page)
+  await tap(page.locator('.block[data-type="listen"]').getByRole('button', { name: /^Start/ }))
+  await expectRoute(page, /^\/block\/.+-listen$/)
+  const play = page.getByRole('button', { name: 'Play your track' })
+  await expect(play, 'her track is still loading').toBeDisabled()
+  expect(await releaseTrack(page), 'her track was held').toBeGreaterThan(0)
+  await expect(play).toBeEnabled()
+  await tap(play)
+  await expect.poll(() => words(page)).toEqual([expect.stringMatching(/close your eyes/i)])
 })

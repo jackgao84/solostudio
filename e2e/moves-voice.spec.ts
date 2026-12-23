@@ -9,7 +9,7 @@ import type { Page } from '@playwright/test'
 import { KID_COPY } from '../src/content/kid'
 import { MOVES } from '../src/content/moves'
 import { moveScript } from '../src/content/narration'
-import { checkScreen, expect, expectRoute, seedSave, setUpSave, tap, ytPlayers } from './helpers'
+import { checkScreen, expect, expectRoute, openMore, seedSave, setUpSave, tap, ytPlayers } from './helpers'
 import { nothingSpokenOverMedia, spoken, test } from './voice'
 
 const N = KID_COPY.narrator
@@ -22,6 +22,7 @@ async function open(page: Page, id: string, on = true) {
   save.narration.on = on
   await seedSave(page, save)
   await page.goto('./#/today')
+  await openMore(page)
   await tap(page.getByRole('button', { name: KID_COPY.nav.moves, exact: true }))
   await tap(page.locator(`.move-card[data-move="${id}"]`))
   await expectRoute(page, `/move/${id}`)

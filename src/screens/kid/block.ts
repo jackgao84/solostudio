@@ -40,7 +40,7 @@ export const blockScreen: Screen = (root, { params, query }) => {
   const copy = blockCopy(block)
   const el = kidScreen(root, 'block', topbar(timer?.el ?? null), h('h1', null, copy.title), h('p', { class: 'note' }, copy.how))
   if (block.headset) el.append(h('p', { class: 'headset-note' }, B.headsetOn))
-  const timeUp = h('p', { class: 'note', hidden: true }, B.timeUp)
+  const timeUp = h('p', { class: 'note', hidden: true }, inSession ? B.timeUpNext : B.timeUp)
   el.append(timeUp)
   const watchTime = window.setInterval(() => {
     if (timer?.el.classList.contains('is-over')) timeUp.hidden = false

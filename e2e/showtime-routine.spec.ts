@@ -11,7 +11,7 @@
 import type { Page } from '@playwright/test'
 import { AUDIENCE_SOUNDS } from '../src/audio/audience'
 import { COUNT_IN_WORDS } from '../src/model/countin'
-import { checkScreen, expect, holdGate, loadTrack, readSave, seedSave, setUpSave, tap } from './helpers'
+import { checkScreen, expect, holdGate, loadTrack, openMore, readSave, seedSave, setUpSave, tap } from './helpers'
 import { nothingSpokenOverMedia, sounds, test, words } from './voice'
 
 const TRACK_SECONDS = 10
@@ -37,6 +37,7 @@ async function ready(page: Page, opts: { audience?: boolean } = {}): Promise<voi
   await holdGate(page)
   await loadTrack(page, TRACK_SECONDS)
   await tap(page.getByRole('button', { name: 'Back to practice' }))
+  await openMore(page)
   await tap(page.getByRole('button', { name: 'Showtime' }))
 }
 

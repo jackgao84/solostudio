@@ -9,7 +9,7 @@
  * on the mirrored follow-along with the hint on making a loop. A rap block opens the practice room on
  * the listen-and-read video.
  */
-import { BLOCK_COPY, DRILL_COPY } from '../content/blocks'
+import { BLOCK_COPY, DRILL_COPY, blockCopy } from '../content/blocks'
 import { KID_COPY } from '../content/kid'
 import { LADDER_COPY } from '../content/ladders'
 import { LESSONS } from '../content/lessons'
@@ -98,6 +98,32 @@ export function sessionItems(save: SaveData, day: PlanDay, today: string): Sessi
     }
   }
   return out
+}
+
+/** What comes first in the rest of today, and about how long the rest is (1.13). Null when today is done. */
+export function aheadToday(save: SaveData, day: PlanDay, items: readonly SessionItem[]): { what: string; minutes: number } | null {
+  const first = items[0]
+  if (!first) return null
+  const lessonOf = (i: SessionItem) => (i.kind === 'lesson' ? LESSONS.find((l) => l.id === i.lessonId) : undefined)
+  const left = new Set(items.map((i) => i.blockId))
+  const minutes = day.blocks.reduce((n, b) => n + (left.has(b.id) ? b.minutes : 0), 0) + items.reduce((n, i) => n + (lessonOf(i)?.minutes ?? 0), 0)
+  const lesson = lessonOf(first)
+  if (lesson) return { what: lesson.title, minutes }
+  const block = day.blocks.find((b) => b.id === first.blockId)
+  if (!block) return null
+  const names = [...block.sectionIds.map((id) => save.sections.find((s) => s.id === id)?.name), ...(block.partIds ?? []).map((id) => save.parts.find((p) => p.id === id)?.name)]
+  return { what: [blockCopy(block).title, ...names.filter(Boolean)].join(', '), minutes }
+}
+
+/** Where to carry on (1.13): the item she left, if its step is still the next one, else that step's start. */
+export function resumeAt(items: readonly SessionItem[], left: SessionItem | null): number {
+  if (!left || items[0]?.blockId !== left.blockId) return 0
+  const at = items.findIndex(
+    (i) =>
+      i.blockId === left.blockId &&
+      ((i.kind === 'practice' && left.kind === 'practice' && i.sectionId === left.sectionId) || (i.kind === 'room' && left.kind === 'room' && i.partId === left.partId)),
+  )
+  return Math.max(0, at)
 }
 
 /** What a practice block opens in the practice room when there are no grown-up sections. */
