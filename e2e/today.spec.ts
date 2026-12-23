@@ -6,7 +6,7 @@
 import { PHASE_COPY } from '../src/content/blocks'
 import { addDays } from '../src/model/dates'
 import { moveBlock, planDay, planInputFrom } from '../src/model/plan'
-import { checkScreen, expect, expectRoute, holdGate, readSave, seedSave, setUpSave, tap, test, today, typeInto, wakeLock } from './helpers'
+import { checkScreen, expect, expectRoute, holdGate, openMore, readSave, seedSave, setUpSave, tap, test, today, typeInto, wakeLock } from './helpers'
 
 const order = (page: import('@playwright/test').Page) => page.locator('.block').evaluateAll((els) => els.map((e) => e.getAttribute('data-block-id')))
 
@@ -25,6 +25,7 @@ test('the middle phase: headset reminders, her own order, and the voice rule', a
   await checkScreen(page, 'kid', 'today (middle phase)')
 
   // The arrows come with Change the order.
+  await openMore(page)
   await tap(page.getByRole('button', { name: 'Change the order' }))
   const candidates = day.blocks.flatMap((b) => ([-1, 1] as const).map((dir) => ({ b, dir, r: moveBlock(day.blocks, b.id, dir) })))
   const refused = candidates.find((c) => !c.r.ok && (c.r.reason === 'voice' || c.r.reason === 'water'))

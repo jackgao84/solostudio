@@ -1,14 +1,14 @@
 /**
  * A tidier home (version 1.9), on an iPad:
- *  - on an ordinary day, Start, today's steps, her next lessons and every other page are on one
- *    screen, with no scrolling;
+ *  - on an ordinary day, Start, today's steps and More are on one screen, with no scrolling (version
+ *    1.13: her next lessons and every other page are behind More);
  *  - today is one slim row a step, numbered, and a tap anywhere on a row opens it;
  *  - moving steps is behind "Change the order"; the rows are clear of arrows until then;
  *  - her path shows the next few lessons; the rest, and the finished ones, open with one tap.
  */
 import { KID_COPY } from '../src/content/kid'
 import { isDone, lessonPath, pathKey } from '../src/model/path'
-import { checkScreen, expect, expectRoute, seedSave, setUpSave, tap, test } from './helpers'
+import { checkScreen, expect, expectRoute, openMore, seedSave, setUpSave, tap, test } from './helpers'
 
 const H = KID_COPY.home
 const T = KID_COPY.today
@@ -24,7 +24,7 @@ test('an ordinary day fits on one screen, from Start to the last button', async 
   await page.goto('./#/today')
   await expect(page.locator('.block').first()).toBeVisible()
   const vh = page.viewportSize()!.height
-  for (const name of [T.startPractice, KID_COPY.room.open, KID_COPY.nav.showtime, KID_COPY.nav.sections, KID_COPY.nav.lessons, KID_COPY.nav.clips, KID_COPY.nav.sounds]) {
+  for (const name of [T.startPractice, T.more]) {
     const b = page.getByRole('button', { name, exact: true })
     await expect(b, name).toBeVisible()
     const box = (await b.boundingBox())!
@@ -34,6 +34,8 @@ test('an ordinary day fits on one screen, from Start to the last button', async 
     const box = (await b.boundingBox())!
     expect(box.y + box.height, 'every step of today is on screen').toBeLessThanOrEqual(vh)
   }
+  await openMore(page)
+  for (const name of [KID_COPY.room.open, KID_COPY.nav.showtime, KID_COPY.nav.sections, KID_COPY.nav.lessons, KID_COPY.nav.clips, KID_COPY.nav.sounds]) await expect(page.getByRole('button', { name, exact: true }), name).toBeVisible()
   await checkScreen(page, 'kid', 'a tidier home')
 })
 
@@ -57,6 +59,7 @@ test('the arrows come with Change the order, and go again after', async ({ page 
   await page.goto('./#/today')
   await expect(page.locator('.block').first()).toBeVisible()
   await expect(page.locator('.block .move')).toHaveCount(0)
+  await openMore(page)
   await tap(page.getByRole('button', { name: T.changeOrder }))
   await expect(page.locator('.block .move').first()).toBeVisible()
   await checkScreen(page, 'kid', 'changing the order')
@@ -72,6 +75,7 @@ test('her path shows the next four lessons; one tap shows them all, and one fold
   const open = path.filter((i) => !isDone(save, i)).map(pathKey)
   expect(open.length).toBeGreaterThan(4)
   const shown = page.locator('.path-item:visible')
+  await openMore(page)
   await expect(shown).toHaveCount(4)
   expect(await shown.evaluateAll((els) => els.map((e) => e.getAttribute('data-key')))).toEqual(open.slice(0, 4))
   await expect(page.locator('details.path-done')).toBeHidden()

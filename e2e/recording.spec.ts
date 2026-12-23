@@ -4,7 +4,7 @@
  * work on, clips kept on the iPad (newest 3 per section and 3 run-throughs, and she's told when an
  * older one goes), and the camera switched off when she leaves.
  */
-import { assertYouTubeRules, checkScreen, expect, expectRoute, holdGate, loadTrack, readMedia, readSave, seedSave, setUpSave, tap, test, trackAudio } from './helpers'
+import { assertYouTubeRules, checkScreen, expect, expectRoute, holdGate, loadTrack, openMore, readMedia, readSave, seedSave, setUpSave, tap, test, trackAudio } from './helpers'
 
 async function recordOnce(page: import('@playwright/test').Page, ms: number): Promise<void> {
   await tap(page.getByRole('button', { name: 'Record' }))
@@ -73,6 +73,7 @@ test('record a section beside the reference, keep the newest 3, and say when one
   await tap(page.getByRole('button', { name: 'Today' }))
   await expectRoute(page, '/today')
   await expect.poll(() => page.evaluate(() => (window as unknown as { __camera: { stopped: number } }).__camera.stopped)).toBeGreaterThan(0)
+  await openMore(page)
   await tap(page.getByRole('button', { name: 'My clips' }))
   await expectRoute(page, '/clips')
   await expect(page.locator('.clip-row')).toHaveCount(3)

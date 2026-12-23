@@ -9,7 +9,7 @@ import { addDays } from '../src/model/dates'
 import { KEYS } from '../src/storage/keys'
 import { emptyGuide, type Reference } from '../src/storage/schema'
 import { v4Save } from '../tests/fixtures/v4-save'
-import { checkScreen, expect, expectRoute, readSave, tap, test, today, ytPlayers } from './helpers'
+import { checkScreen, expect, expectRoute, openMore, readSave, tap, test, today, ytPlayers } from './helpers'
 
 test('a save from version 1.3 carries over when the app updates', async ({ page }) => {
   const v4 = v4Save({ showDate: addDays(today(), 20), startDate: addDays(today(), -5), trackMediaId: null })
@@ -32,6 +32,7 @@ test('a save from version 1.3 carries over when the app updates', async ({ page 
   expect(await page.evaluate((k) => localStorage.getItem(k), KEYS.backup)).toBe(text)
 
   // The practice room: her parts, and both karaoke videos by their names.
+  await openMore(page)
   await tap(page.getByRole('button', { name: 'Practice room', exact: true }))
   await expectRoute(page, '/room')
   await expect(page.locator('.my-part')).toHaveCount(2)

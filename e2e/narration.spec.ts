@@ -16,7 +16,7 @@ import { stepById } from '../src/model/ladders'
 import { planDay, planInputFrom } from '../src/model/plan'
 import { cueFor, sessionItems } from '../src/model/session'
 import { fill } from '../src/ui/dom'
-import { checkScreen, expect, expectRoute, holdGate, readSave, seedSave, setUpSave, tap, today } from './helpers'
+import { checkScreen, expect, expectRoute, holdGate, openMore, readSave, seedSave, setUpSave, tap, today } from './helpers'
 import { nothingSpokenOverMedia, spoken, test } from './voice'
 
 const clipsSaid = async (page: import('@playwright/test').Page) => (await spoken(page)).filter((u) => u.clip).map((u) => u.text)
@@ -28,6 +28,7 @@ test('a lesson is read aloud in the coach’s voice, word for word, and she can 
   save.lessons.done = []
   await seedSave(page, save)
   await page.goto('./#/today')
+  await openMore(page)
   await tap(page.getByRole('button', { name: 'Lessons', exact: true }))
   await tap(page.locator('.lesson-card[data-lesson="counting"]'))
   await expectRoute(page, '/lesson/counting')
@@ -104,6 +105,7 @@ test('a grown-up can turn narration off: the lesson is then text only', async ({
   await tap(page.getByRole('button', { name: 'Done' }))
   await tap(page.getByRole('button', { name: 'Back to practice' }))
 
+  await openMore(page)
   await tap(page.getByRole('button', { name: 'Lessons', exact: true }))
   await tap(page.locator('.lesson-card[data-lesson="breathing"]'))
   await expectRoute(page, '/lesson/breathing')

@@ -16,7 +16,7 @@ import { COUNT_IN_WORDS } from '../src/model/countin'
 import { isDone, lessonPath, pathKey } from '../src/model/path'
 import { SKILL_LESSON_IDS, defaultSave, type MyPart, type SaveData } from '../src/storage/schema'
 import { WAIT_FOR_GROWNUP } from '../tests/fixtures/grownup-words'
-import { assertYouTubeRules, checkScreen, expect, expectRoute, readSave, seedSave, setUpSave, tap, ytPlayers } from './helpers'
+import { assertYouTubeRules, checkScreen, expect, expectRoute, openMore, readSave, seedSave, setUpSave, tap, ytPlayers } from './helpers'
 import { nothingSpokenOverMedia, spoken, test } from './voice'
 
 function part(id: string, name: string, from: number, over: Partial<MyPart> = {}): MyPart {
@@ -48,6 +48,7 @@ test('with no grown-up sections, her follow-along parts are the dance lessons on
   await expect(page.locator('.lesson-path .path-item')).toHaveCount(path.length)
   await expect(page.locator('.path-item[data-key="part:a"]')).toContainText('Spin')
   await expect(page.locator('.path-item[data-key="part:a"] .lamp')).toHaveCount(3)
+  await openMore(page)
   await page.locator('.lesson-path').scrollIntoViewIfNeeded()
   await checkScreen(page, 'kid', 'home with her parts on the path')
 
@@ -168,6 +169,7 @@ test('grown-up sections, once they exist, work as now: her parts stay in the pra
   await expect(page.locator('.lesson-path .path-item')).toHaveCount(lessonPath(without).length)
   await expect(page.locator('.lesson-path [data-key^="part:"]')).toHaveCount(0)
   await expect(page.locator('.today-lessons .block[data-type="dance"]').first()).toContainText('Verse 1')
+  await openMore(page)
   await tap(page.getByRole('button', { name: 'Practice room', exact: true }))
   await expect(page.locator('.my-part')).toHaveCount(1)
 })

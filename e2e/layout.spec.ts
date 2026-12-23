@@ -6,7 +6,7 @@
  */
 import { DEFAULT_FACE_LAB_URL, DEFAULT_UP_ANYWAY_URL } from '../src/storage/schema'
 import { LESSON_IDS } from '../src/content/lessons'
-import { assertYouTubeRules, checkScreen, expect, expectRoute, holdGate, seedSave, setUpSave, tap, test, typeInto } from './helpers'
+import { assertYouTubeRules, checkScreen, expect, expectRoute, holdGate, openMore, seedSave, setUpSave, tap, test, typeInto } from './helpers'
 
 test('her screens', async ({ page }) => {
   test.setTimeout(150_000)
@@ -98,6 +98,7 @@ test('the grown-ups’ screens', async ({ page }) => {
 test('lessons put her teachers first and link to Face Lab and Up Anyway', async ({ page }) => {
   await seedSave(page, setUpSave())
   await page.goto('./#/today')
+  await openMore(page)
   await tap(page.getByRole('button', { name: 'Lessons' }))
   await expectRoute(page, '/lessons')
   await expect(page.locator('.lesson-card')).toHaveCount(LESSON_IDS.length)

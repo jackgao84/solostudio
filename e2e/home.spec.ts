@@ -15,7 +15,7 @@ import { LADDERS } from '../src/model/ladders'
 import { isDone, lessonPath, pathKey } from '../src/model/path'
 import { tickStep } from '../src/model/progress'
 import { emptyProgress } from '../src/storage/schema'
-import { checkScreen, expect, expectRoute, press, readSave, seedSave, setUpSave, tap, today } from './helpers'
+import { checkScreen, expect, expectRoute, openMore, press, readSave, seedSave, setUpSave, tap, today } from './helpers'
 import { spoken, test } from './voice'
 
 test('the top of home is Start, the D-day and today’s lessons; the path sits below', async ({ page }) => {
@@ -35,6 +35,7 @@ test('the top of home is Start, the D-day and today’s lessons; the path sits b
   await expect(top.locator(':scope > *').nth(2)).toHaveClass(/today-lessons/)
   await expect(top.locator('.dday')).toHaveText('D-30')
   await expect(top.locator('.block').first()).toBeVisible()
+  await openMore(page)
   const topBox = (await top.boundingBox())!
   const pathBox = (await page.locator('.lesson-path').boundingBox())!
   expect(pathBox.y).toBeGreaterThanOrEqual(topBox.y + topBox.height - 1)
@@ -65,6 +66,7 @@ test('a section lesson: its intro read aloud, its video with no marks, its rungs
   for (const s of save.sections) s.refs = {}
   await seedSave(page, save)
   await page.goto('./#/today')
+  await openMore(page)
   await tap(page.locator('.path-item[data-key="section:sec-2:dance"]').getByRole('button').first())
   await expectRoute(page, '/learn/sec-2/dance')
   await expect.poll(async () => (await spoken(page)).filter((u) => u.clip).map((u) => u.text)[0], { timeout: 15_000 }).toBe(SECTION_LESSON_COPY.dance.intro[0])

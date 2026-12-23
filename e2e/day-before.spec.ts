@@ -37,7 +37,7 @@ test('the walk-on in the guided session: said first, then the walk and the openi
   save.days[t] = { order: [], done: [`${t}-0-warmup`, `${t}-1-runthrough`] }
   await seedSave(page, save)
   await page.goto('./#/today')
-  await tap(page.getByRole('button', { name: KID_COPY.today.startPractice }))
+  await tap(page.getByRole('button', { name: KID_COPY.today.carryOn }))
   await expectRoute(page, `/block/${t}-2-walkon`)
   await expect(page.getByRole('heading', { name: BLOCK_COPY.walkon.title })).toBeVisible()
   await expect.poll(() => words(page)).toContain(`Next: ${BLOCK_COPY.walkon.title}`)
@@ -106,7 +106,7 @@ test('the walk-on as the last thing in the session: "That’s today’s practice
   save.days[t] = { order: [], done: [`${t}-0-warmup`, `${t}-1-runthrough`, `${t}-3-listen`, `${t}-4-cooldown`] }
   await seedSave(page, save)
   await page.goto('./#/today')
-  await tap(page.getByRole('button', { name: KID_COPY.today.startPractice }))
+  await tap(page.getByRole('button', { name: KID_COPY.today.carryOn }))
   await expectRoute(page, `/block/${t}-2-walkon`)
   await expect(page.locator('.routine-done')).toHaveText(KID_COPY.showtime.walkOnDone, { timeout: 15_000 })
   await tap(page.getByRole('button', { name: KID_COPY.session.next }))

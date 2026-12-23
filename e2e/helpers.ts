@@ -344,6 +344,14 @@ export async function holdGate(page: Page): Promise<void> {
   await expectRoute(page, '/grownups')
 }
 
+/** On her home: everything but today's practice is behind More (1.13). */
+export async function openMore(page: Page): Promise<void> {
+  const more = page.locator('.more-btn')
+  await expect(more).toBeVisible()
+  if ((await more.getAttribute('aria-expanded')) !== 'true') await tap(more)
+  await expect(page.locator('.home-more')).toBeVisible()
+}
+
 /** Tap a field and type into it (not for rap lines: use typeLyric / typeLines). */
 export async function typeInto(field: Locator, text: string): Promise<void> {
   await tap(field)
