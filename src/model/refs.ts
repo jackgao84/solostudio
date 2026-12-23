@@ -41,6 +41,7 @@ export function swapVideo(d: Pick<SaveData, 'refs' | 'sections'>, refId: string,
   const ref = d.refs.find((r) => r.id === refId)
   if (!ref || ref.youtubeId === youtubeId) return false
   ref.youtubeId = youtubeId
+  delete ref.lined
   for (const s of d.sections) delete s.refs[refId]
   return true
 }

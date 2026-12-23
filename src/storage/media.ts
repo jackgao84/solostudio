@@ -6,7 +6,9 @@
  * Safari stores Blobs directly. Where a browser can't (private browsing, some test browsers), the
  * bytes are stored as an ArrayBuffer instead; either way a Blob comes back out.
  */
+import type { Pair } from '../model/in-time'
 import { MEDIA_DB, MEDIA_STORE, META_STORE } from './keys'
+import type { SongLine } from './schema'
 
 /** 'guide' (1.4): the guide file as loaded; 'mix': her track and the guide in one four-channel file. */
 export type MediaKind = 'track' | 'video' | 'clip' | 'guide' | 'mix'
@@ -22,6 +24,14 @@ export interface MediaMeta {
   group: string
   /** Clips (version 1.6): the child who filmed it. Older clips have none and belong to the first child. */
   owner?: string
+  /** Clips (version 1.14): a video added from Photos, not filmed in the app. */
+  added?: true
+  /** Clips (version 1.14): where it is in the song. */
+  lined?: SongLine
+  /** Clips (version 1.14): matched to one demo directly, by what demo it is. */
+  pairs?: Record<string, Pair>
+  /** Clips (version 1.14): she has said what went well in it. */
+  thought?: true
 }
 
 export interface MediaRecord extends MediaMeta {
@@ -100,7 +110,20 @@ export class MediaDb {
   }
 
   async put(rec: MediaRecord): Promise<void> {
-    const meta: MediaMeta = { id: rec.id, kind: rec.kind, name: rec.name, type: rec.type, size: rec.size, createdAt: rec.createdAt, group: rec.group, ...(rec.owner ? { owner: rec.owner } : {}) }
+    const meta: MediaMeta = {
+      id: rec.id,
+      kind: rec.kind,
+      name: rec.name,
+      type: rec.type,
+      size: rec.size,
+      createdAt: rec.createdAt,
+      group: rec.group,
+      ...(rec.owner ? { owner: rec.owner } : {}),
+      ...(rec.added ? { added: rec.added } : {}),
+      ...(rec.lined ? { lined: rec.lined } : {}),
+      ...(rec.pairs ? { pairs: rec.pairs } : {}),
+      ...(rec.thought ? { thought: rec.thought } : {}),
+    }
     if (this.blobsWork) {
       try {
         await this.write(meta, { id: rec.id, type: rec.type, blob: rec.blob })
@@ -119,6 +142,23 @@ export class MediaDb {
     if (!bytes || !meta) return null
     const blob = bytes.blob instanceof Blob ? bytes.blob : new Blob(bytes.buffer ? [bytes.buffer] : [], { type: bytes.type })
     return { ...meta, blob: blob.type === meta.type ? blob : new Blob([blob], { type: meta.type }) }
+  }
+
+  /** One record without its bytes. */
+  async meta(id: string): Promise<MediaMeta | null> {
+    const tx = this.db.transaction(META_STORE, 'readonly')
+    return ((await req(tx.objectStore(META_STORE).get(id))) as MediaMeta | undefined) ?? null
+  }
+
+  /** Change what is known about a record; its bytes aren't touched. False when it is gone. */
+  async note(id: string, change: Partial<Pick<MediaMeta, 'group' | 'name' | 'lined' | 'pairs' | 'thought'>>): Promise<boolean> {
+    const tx = this.db.transaction(META_STORE, 'readwrite')
+    const finished = done(tx)
+    const store = tx.objectStore(META_STORE)
+    const old = (await req(store.get(id))) as MediaMeta | undefined
+    if (old) store.put({ ...old, ...change })
+    await finished
+    return !!old
   }
 
   async has(id: string): Promise<boolean> {

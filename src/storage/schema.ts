@@ -74,6 +74,18 @@ export interface Reference {
   alreadyMirrored: boolean
   /** A local video shown mirrored. */
   mirror: boolean
+  /** Where it is in the song, once the app has heard it or it has been matched by hand (version 1.14). */
+  lined?: SongLine
+}
+
+/** Where a video is in the song (version 1.14): the song's time at the video's own time 0, and its speed. */
+export interface SongLine {
+  at: number
+  speed: number
+  /** The app started the music itself, heard it, was shown it by taps, or read it off the section marks. */
+  by: 'start' | 'sound' | 'hand' | 'marks'
+  /** What `at` is measured on: her track's file, or the video standing in for it. */
+  track: string
 }
 
 export interface Track {
