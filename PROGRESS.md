@@ -186,7 +186,12 @@ button to start the day's practice. Home had about two dozen things to tap; Star
   `home-tidy`, what must fit on one screen is Start, today's steps and More, no longer the pages behind
   it; in `room`, the practice room is big and one tap away, no longer beside Start (that was 1.3's brief;
   the owner chose More).
-- **New checks:** `one-button-day` (e2e), and more in `session` (unit).
+- **A lost tap, there since 1.1:** on a light day, Play your track did nothing if tapped before her track
+  had loaded. The full run caught it, and the live code did the same (2 of 16 when repeated). Play now
+  waits for her track, as Showtime's Start does (`listen.ts`).
+- **Every iPad check on this Mac (2026-12-24): 327 of 328,** the one being that lost tap; with the fix it
+  and its new check passed 32 of 32, and the checks that go through a day's steps passed again.
+- **New checks:** `one-button-day` (e2e), one in `listening` (e2e), and more in `session` (unit).
 
 - D57. Next stays her tap, even when a step's time is up: the timer is gentle and moves nothing on by itself
   (as in the first brief).
