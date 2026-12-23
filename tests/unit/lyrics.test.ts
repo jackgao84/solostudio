@@ -7,9 +7,11 @@
  *  - every line in tests, e2e checks and fixtures is a placeholder such as "Line 3 of Verse 1";
  *  - the app never fetches anything: no fetch/XHR/beacons/sockets outside the service worker (except,
  *    since 1.2, src/audio/narration.ts loading the app's own recorded clips from its own voice/
- *    folder, and since 1.8, src/model/find-videos.ts searching the YouTube Data API with the grown-ups'
- *    own key when they tap Find videos), and the only web addresses in the app are YouTube's player,
- *    the YouTube watch link, the family apps and that one search address.
+ *    folder, since 1.8, src/model/find-videos.ts searching the YouTube Data API with the grown-ups'
+ *    own key when they tap Find videos, and since 1.11, src/model/find-words.ts looking a song's words
+ *    up on lrclib.net when a grown-up adds a song or asks for them: the owner allowed that one site),
+ *    and the only web addresses in the app are YouTube's player, the YouTube watch link, the family
+ *    apps and those two search addresses. The words found stay on the iPad, as typed ones do.
  */
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -88,7 +90,7 @@ describe('no lyrics in the repo', () => {
     expect(hits).toEqual([])
   })
 
-  it('never fetches lyrics or anything else: no network calls in the app outside the service worker', () => {
+  it('fetches nothing but its own voice clips, YouTube’s search and the words lookup: no other network calls in the app', () => {
     const hits: string[] = []
     const NET = /\bfetch\s*\(|XMLHttpRequest|sendBeacon|new\s+WebSocket|new\s+EventSource/
     for (const f of files.filter((f) => f.startsWith('src/') && f !== 'src/sw/sw-template.js')) {
@@ -110,6 +112,15 @@ describe('no lyrics in the repo', () => {
         if (calls.length !== 1 || !api || hosts.some((x) => x !== 'www.googleapis.com') || /XMLHttpRequest|sendBeacon|new\s+WebSocket|new\s+EventSource/.test(text)) hits.push(f)
         continue
       }
+      if (f === 'src/model/find-words.ts') {
+        // The third exception (1.11): a song's words, one search address, only when a grown-up asks.
+        const text = read(f)
+        const calls = text.match(/\bfetch\s*\(/g) ?? []
+        const api = /export const WORDS_API = 'https:\/\/lrclib\.net\/api\/search'/.test(text)
+        const hosts = [...text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1])
+        if (calls.length !== 1 || !api || hosts.some((x) => x !== 'lrclib.net') || /XMLHttpRequest|sendBeacon|new\s+WebSocket|new\s+EventSource/.test(text)) hits.push(f)
+        continue
+      }
       if (NET.test(read(f))) hits.push(f)
     }
     expect(hits).toEqual([])
@@ -121,6 +132,7 @@ describe('no lyrics in the repo', () => {
     for (const f of files.filter((f) => f.startsWith('src/') || f.startsWith('public/') || f === 'index.html')) {
       for (const m of read(f).matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {
         if (f === 'src/model/find-videos.ts' && m[1] === 'www.googleapis.com') continue // Find videos (1.8)
+        if (f === 'src/model/find-words.ts' && m[1] === 'lrclib.net') continue // A song's words (1.11)
         if (!allowed.has(m[1].toLowerCase())) hits.push(`${f}: ${m[0]}`)
       }
     }
