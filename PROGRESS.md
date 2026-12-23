@@ -7,6 +7,8 @@
 
 ## Status
 
+- **Version 1.12.0 is built on branch `one-page-setup`, not live:** song setup on one page, with a
+  karaoke video that fits (see "Version 1.12" below). It waits for the owner's OK.
 - **Version 1.11.0 is live (2026-12-23), build 19cea08**, pull request 7 with the owner's OK: a new song
   sets itself up, and searching for one video (see "Version 1.11" below). Merged after GitHub's iPad
   checks (run 51360057482) passed 304/304; the WebKit download stalled once and the job was rerun. The
@@ -157,6 +159,30 @@
     (Playwright's WebKit drops overrides on the navigator objects ~2 s after load); the offline and
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
+
+## Version 1.12 (on branch `one-page-setup`, not live)
+
+The owner (2026-12-23): make everything simpler and more automated. Song setup first; her side next.
+
+- **A karaoke video that fits:** 1.11 picked by title only, so the words could start right and drift.
+  `bestKaraoke` in `src/model/find-videos.ts` looks at ten karaoke videos instead of three (the same one
+  search), asks YouTube how long each is (`addLengths`, one more request, a hundredth of a search) and
+  puts first the one as long as the song the words came from. Measured on YouTube for five well-known
+  songs: the same recording is within about 8 seconds, the big karaoke channels add 20 to 27 seconds of
+  title cards (still the same cut), and piano, live and other-language versions say so in their titles.
+  If none fits, the page says by how much, before the tap.
+- **One page:** when words were found, New song holds what is left: the tap (`line-up.ts`, shared with
+  setup), a section or two to hear, the show date (`setShow`), the words, and the videos folded away
+  unless one needs a look. With no words found it leads on to setup as before.
+- **The song's name** is the lyrics site's own when that is just what was typed without the singer.
+- **Existing checks changed, with the owner's OK (2026-12-23):** `e2e/helpers.ts` (the off-site watcher
+  also allows YouTube's `/videos`); `auto-setup.spec.ts`, two checks (the tap is on the New song page, and
+  the folded list is opened first; nothing dropped); `youtube.spec.ts` marking a local video (waits for
+  the video's own clock, not two seconds of real time).
+- **New checks:** `one-page-setup` (e2e), `karaoke-fit` (unit), and more in `find-words` and `song-setup`.
+
+- D56. The one tap stays: YouTube's player gives an app no sound, so it can't hear where the words start. A
+  loaded file could be listened to; not tried.
 
 ## Version 1.11 (live 2026-12-23)
 
