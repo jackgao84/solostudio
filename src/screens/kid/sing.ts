@@ -8,6 +8,7 @@ import type { Screen } from '../../app/router'
 import { KID_COPY } from '../../content/kid'
 import { copyTune, HOME, nextHome, TUNES } from '../../model/copy-tune'
 import { usesVoice, routineIn } from '../../model/routine-type'
+import { spanOf } from '../../model/timing'
 import { inHerOctave, tuned } from '../../model/tunes-kept'
 import { button } from '../../ui/components'
 import { h } from '../../ui/dom'
@@ -58,12 +59,14 @@ export const singPartScreen: Screen = (root, ctx) => {
   const lines = tuned(section)
   if (!lines.length) return singRecordScreen(root, ctx)
   const record = () => go(`/sing/${section.id}/record`)
-  const el = kidScreen(root, 'sing-lines', topbar(button(S.title, () => go('/sing')), button(S.record, record)), h('h1', null, section.name), h('p', { class: 'note' }, S.lineHow))
+  // Only when there is something to sing it with.
+  const music = (!!save().track.mediaId || !!save().track.standInYoutubeId) && !!spanOf(section.track)
+  const el = kidScreen(root, 'sing-lines', topbar(button(S.title, () => go('/sing')), music ? button(S.record, record) : null), h('h1', null, section.name), h('p', { class: 'note' }, S.lineHow))
   return singTurns(el, {
     total: lines.length,
     item: (n) => ({ notes: inHerOctave(lines[n].tune!.notes), line: lines[n] }),
     heard: () => undefined,
     count: KID_COPY.quiz.lineOf,
-    end: { words: S.lastLine, go: { name: S.record, to: record } },
+    end: music ? { words: S.lastLine, go: { name: S.record, to: record } } : { words: S.lastLineOnly, go: null },
   })
 }

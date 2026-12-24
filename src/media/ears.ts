@@ -77,8 +77,8 @@ export async function openEars(signal: AbortSignal, lost: () => void): Promise<E
     signal.throwIfAborted()
     const track = stream.getAudioTracks()[0]
     if (!track) throw new Error('no sound in what was given')
-    await loadTap(c)
-    await c.resume()
+    // While a call or Siri has the iPad's sound, it may not start at all.
+    await Promise.race([loadTap(c).then(() => c.resume()), new Promise<never>((_, no) => window.setTimeout(() => no(new Error('the sound did not start')), START_MS))])
     signal.throwIfAborted()
 
     const source = c.createMediaStreamSource(stream)
@@ -118,6 +118,8 @@ export async function openEars(signal: AbortSignal, lost: () => void): Promise<E
     const mute = () => (muted = window.setTimeout(() => track.muted && gone(), LOOK_MS))
     track.addEventListener('ended', gone)
     track.addEventListener('mute', mute)
+    // Given to us silenced already.
+    if (track.muted) mute()
     document.addEventListener('visibilitychange', hidden)
     undo = () => {
       window.clearInterval(watch)

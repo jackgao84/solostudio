@@ -163,9 +163,33 @@ test('record my voice with her track: it stops by itself, plays back, and is in 
   await checkScreen(page, 'kid', 'Hear it back')
   await inReach(page, 'Record again')
 
-  // Nobody can tell how late these headphones are, so she can move her voice; her choice is kept.
-  await tap(page.getByRole('button', { name: 'My voice sooner' }))
+  // Nobody can tell how late these headphones are, so she can move her voice; her choice is kept. Every tap counts,
+  // however quick, and nothing moves under her finger or says anything untrue.
+  const sooner = page.getByRole('button', { name: 'My voice sooner' })
+  await tap(sooner)
   expect(await page.evaluate(() => localStorage.getItem('solostudio:sing-late'))).toBe('0.1')
+  await expect(page.getByRole('switch', { name: 'Studio sound' })).toBeVisible({ timeout: 30_000 })
+  const seen = await page.evaluate(async () => {
+    const button = [...document.querySelectorAll('button')].find((b) => b.textContent === 'My voice sooner')!
+    const places = new Set<number>()
+    let gone = false
+    const look = () => {
+      places.add(Math.round(button.getBoundingClientRect().top))
+      gone ||= !button.isConnected || !!document.body.innerText.match(/isn’t on this iPad|couldn’t be opened/)
+    }
+    for (let i = 0; i < 3; i++) {
+      button.click()
+      look()
+      await new Promise((r) => setTimeout(r, 80))
+    }
+    for (let i = 0; i < 40; i++) {
+      look()
+      await new Promise((r) => setTimeout(r, 50))
+    }
+    return { places: places.size, gone }
+  })
+  expect(seen).toEqual({ places: 1, gone: false })
+  expect(await page.evaluate(() => localStorage.getItem('solostudio:sing-late'))).toBe('0.22')
   await expect(page.getByRole('button', { name: 'Hear it back' })).toBeEnabled({ timeout: 30_000 })
   await tap(page.getByRole('button', { name: 'Hear it back' }))
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
@@ -218,6 +242,89 @@ test('record my voice with a video for her music, stop early, and leave half way
   await page.waitForTimeout(1500)
   expect((await readMedia(page)).filter((m) => m.kind === 'take')).toHaveLength(1)
   await expectRoute(page, '/today')
+})
+
+test('her music doesn’t load: no recording without it, and it is there again when it does', async ({ page, context }) => {
+  test.setTimeout(120_000)
+  let blocked = true
+  await context.route('https://www.youtube.com/iframe_api', (r) => (blocked ? r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }) : r.fallback()))
+  await page.clock.install()
+  await seedSave(page, setUpSave())
+  await page.goto('./#/sing/sec-1/record')
+  await page.clock.runFor(30_000)
+  await expect(page.locator('.yt-error')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Record my voice' })).toHaveCount(0)
+  await checkScreen(page, 'kid', 'Record my voice, her video didn’t load')
+  blocked = false
+  await page.clock.resume()
+  await tap(page.getByRole('button', { name: 'Try again' }))
+  await expect(page.getByRole('button', { name: 'Record my voice' })).toBeVisible({ timeout: 15_000 })
+})
+
+test('what she has sung is kept: when the iPad takes the microphone, and when it can’t be mixed', async ({ page }) => {
+  test.setTimeout(120_000)
+  // Heard as it is when the part of the app that mixes doesn't load. What each sound that is started lasts, in seconds.
+  await page.addInitScript(() => {
+    const w = window as unknown as { Worker: typeof Worker; __lasts: number[] }
+    const Real = w.Worker
+    w.Worker = class extends Real {
+      constructor(url: string | URL, o?: WorkerOptions) {
+        super(String(url).includes('studio') ? 'data:text/javascript,throw new Error("no")' : url, o)
+      }
+    }
+    w.__lasts = []
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, ...at: [number?, number?, number?]) {
+      w.__lasts.push(this.buffer?.duration ?? 0)
+      return start.apply(this, at)
+    }
+  })
+  await seedSave(page, setUpSave())
+  await page.goto('./#/sing/sec-1/record')
+  await tap(page.getByRole('button', { name: 'Record my voice' }))
+  await expect(page.locator('.rec-dot')).toBeVisible({ timeout: 15_000 })
+  await page.waitForTimeout(3000)
+  await loseMic(page)
+  await expectRoute(page, /^\/sing\/back\/take-/)
+  const [take] = (await readMedia(page)).filter((m) => m.kind === 'take') as { size: number; sung?: { on: string; musicAt: number } }[]
+  expect(take.sung!.on).toMatch(/^yt:/)
+  await expect(page.getByRole('button', { name: 'Hear it back' })).toBeEnabled({ timeout: 30_000 })
+  await expect(page.getByText(/isn’t on this iPad|couldn’t be opened/)).toHaveCount(0)
+  // With a video for her music there is nothing to hear before it began: the count-in is left out.
+  await page.evaluate(() => void ((window as unknown as { __lasts: number[] }).__lasts.length = 0))
+  await tap(page.getByRole('button', { name: 'Hear it back' }))
+  const [lasts] = await page.evaluate(() => (window as unknown as { __lasts: number[] }).__lasts)
+  const whole = (take.size - 44) / 2 / 48_000
+  expect(take.sung!.musicAt).toBeGreaterThan(2)
+  expect(lasts).toBeLessThan(whole * 1.1 - take.sung!.musicAt + 0.5)
+})
+
+test('a recording of another song says which, and has that song’s music', async ({ page }) => {
+  test.setTimeout(150_000)
+  await seedSave(page, setUpSave())
+  await page.goto('./#/today')
+  await holdGate(page)
+  await loadTrack(page, 20)
+  await page.goto('./#/sing/sec-1/record')
+  await tap(page.getByRole('button', { name: 'Record my voice' }))
+  await expect(page.locator('.rec-dot')).toBeVisible({ timeout: 15_000 })
+  await page.waitForTimeout(2500)
+  await tap(page.getByRole('button', { name: 'Stop' }))
+  await expectRoute(page, /^\/sing\/back\/take-/)
+  // She is on another song now.
+  const d = await readSave(page)
+  const { track, refs, sections, tempo, guide, progress, parts, wizard } = d
+  const song = { id: d.songId, name: 'First song', track, refs, sections, tempo, guide, progress, parts, wizard, teacherNotes: {}, createdAt: '2031-03-03T10:00:00.000Z' }
+  const other = { ...d, songId: 'song-2', songs: [...d.songs, song], sections: [], track: { mediaId: null, fileName: '', duration: null, standInYoutubeId: '' } }
+  await page.evaluate((v) => localStorage.setItem('solostudio:save', v), JSON.stringify(other))
+  await page.reload()
+  await page.goto('./#/clips')
+  await expect(page.getByRole('heading', { name: 'First song: Verse 1' })).toBeVisible()
+  await tap(page.locator('.clip-row[data-kind="take"]').getByRole('button', { name: 'Hear it back' }))
+  await expect(page.getByText(/^First song · Verse 1 · /)).toBeVisible()
+  // Mixed with the music it was sung to, so it can be moved.
+  await expect(page.getByRole('button', { name: 'My voice sooner' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Record again' })).toHaveCount(0)
 })
 
 test('a dance-only routine has no Sing', async ({ page }) => {

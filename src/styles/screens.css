@@ -3214,6 +3214,15 @@ html[data-theme='mint'] {
   background: var(--panel);
   overflow: hidden;
 }
+/* Her line has to stand out from this theme's boxes and arrows. */
+html[data-theme='sunset'] .tune {
+  --cyan: #45e3ff;
+}
+@media (orientation: landscape) and (max-height: 780px) {
+  .tune {
+    height: 160px;
+  }
+}
 .tune__svg {
   display: block;
 }
@@ -3296,8 +3305,12 @@ html[data-theme='mint'] {
 .sing-back > * {
   margin: 0;
 }
-.sing-back > :empty {
+.sing-back > :empty:not([role='status']) {
   display: none;
+}
+/* Always there, so nothing below it moves while her voice is made ready. */
+.sing-back > [role='status'] {
+  min-height: 1.6em;
 }
 .sing-bar {
   height: 10px;

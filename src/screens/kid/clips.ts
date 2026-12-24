@@ -167,7 +167,8 @@ export const clipsScreen: Screen = (root) => {
     // Something to compare: a dance that is a file on the iPad, or two videos of one part (version 1.15).
     const here = clips.filter(inThisSong)
     if (here.length && (demoChoices(save()).some((r) => r.kind === 'local' && r.synced) || new Set(here.map((c) => c.group)).size < here.length)) getReady()
-    const names = new Map(save().sections.map((s) => [`section:${s.id}`, s.name]))
+    // A part of another song says which: two songs may both have a Verse 1.
+    const names = new Map<string, string>([...save().songs.flatMap((o) => o.sections.map((s) => [`section:${s.id}`, `${o.name}: ${s.name}`] as const)), ...save().sections.map((s) => [`section:${s.id}`, s.name] as const)])
     const groups = [...new Set([...clips, ...takes].map((c) => c.group))].sort((a, b) => (a === 'run' ? 1 : b === 'run' ? -1 : 0))
     list.replaceChildren(
       ...groups.map((g) =>

@@ -14,6 +14,7 @@ import { hearBackSoon } from '../../media/studio'
 import type { BackOut } from '../../model/studio'
 import { tuneMusic } from '../../model/tunes-kept'
 import { media, type MediaRecord, type Sung } from '../../storage/media'
+import type { SaveData, Song } from '../../storage/schema'
 import { readSingLate, writeSingLate } from '../../storage/sing-late'
 import { button, toggle } from '../../ui/components'
 import { fill, h } from '../../ui/dom'
@@ -30,7 +31,7 @@ export const singBackScreen: Screen = (root, { params }) => {
   let player: SoundPlayer | null = null
   let jobs: (() => void)[] = []
   let frame = 0
-  /** The two versions, as each is ready. */
+  /** The two versions, as each is ready. While her voice is being moved, the ones from before stay until then. */
   const made: { plain: BackOut | null; studio: BackOut | null } = { plain: null, studio: null }
   let studioOn = true
 
@@ -59,12 +60,15 @@ export const singBackScreen: Screen = (root, { params }) => {
     draw()
   }
 
+  /** The song it is of: she may be on another one now. */
+  const songOf = (rec: MediaRecord): SaveData | Song => save().songs.find((o) => o.id === rec.song) ?? save()
+
   async function open(rec: MediaRecord, sung: Sung): Promise<void> {
     const c = audioContext()
     if (!c) return
     // Read the same way as her track, so both are at the iPad's own rate, whatever it was when she sang.
     const take = await decode(c, await rec.blob.arrayBuffer())
-    const d = save()
+    const d = songOf(rec)
     const music = d.track.mediaId && sung.on === tuneMusic(d) ? await partMusic(d.track.mediaId, sung.from, sung.from + sung.seconds) : null
     if (!gone) work(take.getChannelData(0), take.sampleRate, music, sung)
   }
@@ -72,27 +76,43 @@ export const singBackScreen: Screen = (root, { params }) => {
   function work(take: Float32Array, rate: number, music: PartMusic | null, sung: Sung): void {
     for (const j of jobs) j()
     jobs = []
-    made.plain = made.studio = null
+    state.textContent = S.mixing
+    // With only a video for her music there is nothing to hear before it began: not the count-in, nor an advert.
+    const began = music ? 0 : Math.round(sung.musicAt * rate)
     const ask = (studio: boolean) => {
       const job = hearBackSoon({ take, rate, music: music?.channels ?? null, musicAt: sung.musicAt, late: sung.late ?? readSingLate(), nudge: 0, quiet: sung.quiet, lead: sung.lead, studio })
       jobs.push(job.stop)
       job.done.then(
         (out) => {
           if (gone) return
-          made[studio ? 'studio' : 'plain'] = out
+          made[studio ? 'studio' : 'plain'] = { ...out, channels: out.channels.map((c) => c.subarray(began)) }
           use = () => sound(rate)
-          use()
-          controls(() => work(take, rate, music, sung), sung)
-          if (studio) return
+          if (studio) {
+            state.textContent = ''
+            use()
+            return controls(() => work(take, rate, music, sung), sung)
+          }
+          // Her voice is being moved: what she hears changes once, when it is all ready.
+          if (!made.studio) {
+            state.textContent = ''
+            use()
+          }
           // Heard over the speaker it is certain, and a better start than a guess for the times it can't be heard. Never
           // over what she has set by hand: headphones are often later than the speaker.
           if (out.by === 'heard' && readSingLate() === null) writeSingLate(out.late)
           ask(true)
         },
         (err: unknown) => {
-          if (gone) return
+          // Ended by a newer one: nothing is wrong.
+          if (gone || !jobs.includes(job.stop)) return
           console.warn('[solostudio] her recording was not mixed', err)
-          if (!studio) state.textContent = S.gone
+          state.textContent = ''
+          if (studio) made.studio = null
+          // It can't be mixed, but it is all there: she hears it as it is.
+          else made.plain ??= { channels: [take.subarray(Math.round(sung.musicAt * rate))], late: 0, by: 'guess', musicInTake: false, withTrack: false, touched: false }
+          use = () => sound(rate)
+          use()
+          controls(() => work(take, rate, music, sung), sung)
         },
       )
     }
@@ -107,19 +127,25 @@ export const singBackScreen: Screen = (root, { params }) => {
     if (player) player.swap(out.channels)
     else player = soundPlayer(out.channels, rate, ended)
     play.disabled = false
-    state.textContent = ''
   }
 
-  /** Only what does something for this recording. */
+  /** Only what does something for this recording. Drawn again only when it changes, so nothing goes from under her finger. */
+  let shown = ''
   function controls(again: () => void, sung: Sung): void {
     const { plain, studio } = made
     if (!plain) return
+    const late = () => sung.late ?? plain.late
+    const now = JSON.stringify([studio?.touched, studio?.musicInTake, plain.withTrack && plain.by !== 'heard'])
+    if (now === shown) return
+    shown = now
     const move = (by: number) => {
-      sung.late = Math.max(0, plain.late + by)
+      sung.late = Math.round(Math.max(0, late() + by) * 1000) / 1000
+      later.disabled = sung.late <= 0
       writeSingLate(sung.late)
       void media().then((db) => db.note(params.id, { sung }))
       again()
     }
+    const later = button(S.later, () => move(-NUDGE), { disabled: late() <= 0 })
     extra.replaceChildren(
       studio?.touched
         ? toggle(S.studio, studioOn, (on) => {
@@ -130,7 +156,7 @@ export const singBackScreen: Screen = (root, { params }) => {
           studio?.musicInTake
           ? h('p', { class: 'note' }, S.studioNeeds)
           : '',
-      plain.withTrack && plain.by !== 'heard' ? h('div', { class: 'row' }, h('span', { class: 'note' }, S.notInTime), button(S.sooner, () => move(NUDGE)), button(S.later, () => move(-NUDGE))) : '',
+      plain.withTrack && plain.by !== 'heard' ? h('div', { class: 'row' }, h('span', { class: 'note' }, S.notInTime), button(S.sooner, () => move(NUDGE)), later) : '',
     )
   }
 
@@ -141,13 +167,16 @@ export const singBackScreen: Screen = (root, { params }) => {
       el.append(h('p', { class: 'note' }, S.gone))
       return
     }
-    const section = save().sections.find((s) => `section:${s.id}` === rec.group)
+    const own = songOf(rec)
+    const part = own.sections.find((s) => `section:${s.id}` === rec.group)
+    // Only a part of the song she is on can be recorded again from here.
+    const section = own === save() ? part : undefined
     const room = takeNotice()
     el.append(
       h(
         'div',
         { class: 'stack sing-back' },
-        h('p', { class: 'note' }, [section?.name, whenOf(rec)].filter(Boolean).join(' · ')),
+        h('p', { class: 'note' }, [section ? '' : 'name' in own ? own.name : '', part?.name, whenOf(rec)].filter(Boolean).join(' · ')),
         h('div', { class: 'row' }, play),
         h('div', { class: 'sing-bar', 'aria-hidden': 'true' }, bar),
         state,
@@ -160,7 +189,7 @@ export const singBackScreen: Screen = (root, { params }) => {
     await open(rec, rec.sung)
   })().catch((err: unknown) => {
     console.warn('[solostudio] her recording could not be opened', err)
-    if (!gone) state.textContent = S.gone
+    if (!gone) state.textContent = S.notNow
   })
 
   return () => {

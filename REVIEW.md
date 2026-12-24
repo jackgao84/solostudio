@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 812 lines in 36 groups
+- 817 lines in 36 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -417,7 +417,7 @@ Start today’s practice: the buttons she taps between reps.
 - Next <sub>`kid.session.next`</sub>
 - Part {n} of {total} <sub>`kid.session.progress`</sub>
 
-## 17. Sing (54)
+## 17. Sing (59)
 
 Version 1.16. Copy the tune and Line by line: soft tones, then her turn, and always one line of words after it. At most two places are pointed out, with the way the tune goes (higher or lower) and never how well she did. When the app isn’t sure, it says one of the lines that claim nothing. Then recording her voice with the music, and hearing it back. {section} is a section’s name.
 
@@ -437,6 +437,7 @@ Version 1.16. Copy the tune and Line by line: soft tones, then her turn, and alw
 - Start again <sub>`kid.sing.startAgain`</sub>
 - Listen <sub>`kid.sing.listen`</sub>
 - Listen… <sub>`kid.sing.listening`</sub>
+- Wait for “Your turn”, then sing. <sub>`kid.sing.waitTurn`</sub>
 - Your turn <sub>`kid.sing.yourTurn`</sub>
 - Again <sub>`kid.sing.again`</sub>
 - Next <sub>`kid.sing.next`</sub>
@@ -447,22 +448,25 @@ Version 1.16. Copy the tune and Line by line: soft tones, then her turn, and alw
 - Follow the arrows and try those bits again. <sub>`kid.sing.places`</sub>
 - That’s the shape of the tune. Start a little higher this time. <sub>`kid.sing.startHigher`</sub>
 - That’s the shape of the tune. Start a little lower this time. <sub>`kid.sing.startLower`</sub>
-- Listen to this bit once more, then try it. <sub>`kid.sing.onceMore`</sub>
+- Listen once more, then try it. <sub>`kid.sing.onceMore`</sub>
 - Sing it again, or go on to the next one. <sub>`kid.sing.unsure`</sub>
 - The iPad didn’t catch that one. Come a bit closer and try again. <sub>`kid.sing.unheard`</sub>
 - These are the app’s guesses. Your teacher’s ears come first. <sub>`kid.sing.guesses`</sub>
 - Have some water and rest your voice. <sub>`kid.sing.rest`</sub>
 - That was the last tune. Go again, or sing your song. <sub>`kid.sing.lastTune`</sub>
 - That was the last line. Now try it with the music. <sub>`kid.sing.lastLine`</sub>
+- That was the last line. <sub>`kid.sing.lastLineOnly`</sub>
 - Go again <sub>`kid.sing.goAgain`</sub>
 - Record my voice <sub>`kid.sing.record`</sub>
 - Sing or rap it with the music. It stops by itself. <sub>`kid.sing.recordHow`</sub>
 - With headphones on, the iPad records just your voice. <sub>`kid.sing.headphones`</sub>
+- This part is long. It records the first two minutes. <sub>`kid.sing.longPart`</sub>
 - A grown-up needs to add your music before you can sing with it. <sub>`kid.sing.needsMusic`</sub>
 - A grown-up needs to mark where this part starts before you can sing it with the music. <sub>`kid.sing.needsPlace`</sub>
 - Getting your music ready… <sub>`kid.sing.gettingReady`</sub>
 - Stop <sub>`kid.sing.stop`</sub>
 - Nothing was recorded that time. Try again. <sub>`kid.sing.nothing`</sub>
+- Your recording couldn’t be kept. The iPad may be full: ask a grown-up. <sub>`kid.sing.cantKeep`</sub>
 - Hear it back <sub>`kid.sing.hearBack`</sub>
 - Pause <sub>`kid.sing.pause`</sub>
 - Getting your voice ready… <sub>`kid.sing.mixing`</sub>
@@ -475,6 +479,7 @@ Version 1.16. Copy the tune and Line by line: soft tones, then her turn, and alw
 - My voice sooner <sub>`kid.sing.sooner`</sub>
 - My voice later <sub>`kid.sing.later`</sub>
 - That recording isn’t on this iPad any more. <sub>`kid.sing.gone`</sub>
+- Your recording couldn’t be opened just now. Try again later. <sub>`kid.sing.notNow`</sub>
 
 ## 18. Sounds (10)
 

@@ -106,6 +106,7 @@ export function singTurns(el: HTMLElement, o: SingTurns): () => void {
     ears?.to(null)
     view.playhead(null)
     view.dot(null)
+    now.classList.remove('is-hers')
   }
 
   const open = () => {
@@ -122,6 +123,8 @@ export function singTurns(el: HTMLElement, o: SingTurns): () => void {
       try {
         ears = await openEars(left.signal, () => {
           ears = null
+          // Between two turns nobody was listening: what she was told stays, and the next one asks again.
+          if (row.childElementCount) return
           quiet()
           say(S.micStopped)
           row.replaceChildren(big(S.startAgain, () => void begin()))
@@ -139,7 +142,7 @@ export function singTurns(el: HTMLElement, o: SingTurns): () => void {
   function listen(): void {
     quiet()
     view.show(item.notes)
-    say(S.listening)
+    say(S.listening, S.waitTurn)
     row.replaceChildren()
     tones = playTones(item.notes, () => {
       const ended = tones ? tones.length : 0
@@ -189,14 +192,13 @@ export function singTurns(el: HTMLElement, o: SingTurns): () => void {
 
   function done(all: readonly Heard[]): void {
     quiet()
-    now.classList.remove('is-hers')
     const before = told.get(n) ?? []
     const t = softened(tell(all, item.notes), before)
     told.set(n, [...before, t])
     o.heard(all)
     view.sung(t.line, t.marks)
     say(wordsFor(t), ...(t.way || t.kind === 'places' ? [S.guesses] : []), ...(timeToRest(who, Date.now()) ? [S.rest] : []))
-    const again = (first: boolean) => button(S.again, listen, first ? { variant: 'primary', class: 'btn--big' } : { class: 'btn--big' })
+    const again = (first: boolean) => button(S.again, () => void begin(), first ? { variant: 'primary', class: 'btn--big' } : { class: 'btn--big' })
     const next = (first: boolean) => button(S.next, onward, first ? { variant: 'primary', class: 'btn--big' } : { class: 'btn--big' })
     // The bigger button is what helps next; both are always there.
     row.replaceChildren(...(t.kind === 'sang' ? [next(true), again(false)] : [again(true), next(false)]))
