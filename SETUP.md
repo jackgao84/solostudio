@@ -193,6 +193,27 @@ never undoes anything she ticked.
 - For the best match, have the music playing out loud while filming, for at least ten seconds.
 - She keeps the newest three videos of each part, as before; the originals stay in Photos.
 
+### Moments to watch again (version 1.15)
+
+There is nothing to set up. While the two videos play in **Watch in time**, the app follows both dancers. When
+they stop, she may see one to three buttons, such as **Watch the arms**. A tap plays that moment slowly in
+both videos, round and round. The buttons are guesses. They never say what is different or how well she did,
+and when the app isn't sure she sees nothing.
+
+- **The dance has to be a video on the iPad.** An app can't see YouTube's picture. With a YouTube dance she
+  gets **Watch it with my other video** once they have played, which compares two of her own.
+- **It works best with one dancer in each video, the dance video too:** head to feet in the picture, no mirror
+  behind them, plain light, the camera standing still and within about four metres. A studio demo with a
+  mirror or other dancers in it will usually give nothing.
+- **Expect one moment, or none.** With the made-up dancers it was tested on, it found about half of the
+  clear differences, and it leaves out small ones on purpose.
+- **Videos** in the grown-ups' area says what came of the last look, and why when it found nothing.
+- **It needs about 20 MB on the iPad**, fetched once by itself the first time there is something to compare,
+  and iPadOS 17 or later. After that it works offline.
+- **No picture leaves the iPad.** The tracker is Google's, with its usage reporting taken out, and it
+  runs where it can't reach the internet. Google's own notes don't say it was tested on children.
+- **Try it yourself first**, with one of her videos, before she uses it.
+
 ## Her home page
 
 She opens the app and taps one thing (version 1.13): **Start today's practice**. The button says what
@@ -357,6 +378,10 @@ These can't be checked anywhere else:
 - **Her video in time** (1.14): add a real practice video and a real demo from Photos. Check the app
   names the right part, the two stay together through a chorus at 100% and 50%, **Hear my video** swaps
   the sound without stopping either, and each plays with the ring/silent switch both ways. A long video takes a few seconds to listen to.
+- **Moments to watch again** (1.15): play her video beside a demo from Photos to the end, twice. Check that the
+  two still play smoothly and stay together, that the iPad doesn't get hot or close the page, and what
+  **Videos** says about the last look. If a moment is offered, check there is something to see there. If it
+  points at nothing, or says the iPad couldn't keep up, the app still needs work before she uses this.
 - **The camera records**: allow the camera when asked. Her clips stay on the iPad. A recording
   always runs at least a second; if one ever comes out empty she sees "Nothing was recorded that time"
   and nothing is kept (it should never happen with the real camera).

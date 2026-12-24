@@ -2,7 +2,8 @@
 # It only tests: it never deploys, and main is published only by deploy.yml.
 #
 # Every spec runs, split across two machines, because neither WebKit build suits all of them:
-# - Linux WebKit has no MediaRecorder, so the specs that record run on macOS.
+# - Linux WebKit has no MediaRecorder, so the specs that record run on macOS. So do the two with the
+#   body tracker (moments), which needs WebGL in a worker.
 # - The macOS machine's audio clock is unreliable (Showtime never reaches its end, the beat
 #   check times out), so everything else runs on Linux.
 name: iPad checks
@@ -17,7 +18,7 @@ permissions:
 env:
   RECORDING_SPECS: >-
     e2e/countin-everywhere.spec.ts e2e/filming.spec.ts e2e/guide.spec.ts
-    e2e/in-time-filming.spec.ts e2e/recording.spec.ts e2e/short-recording.spec.ts e2e/youtube.spec.ts
+    e2e/in-time-filming.spec.ts e2e/moments.spec.ts e2e/moments-offline.spec.ts e2e/recording.spec.ts e2e/short-recording.spec.ts e2e/youtube.spec.ts
 
 jobs:
   e2e:

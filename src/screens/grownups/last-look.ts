@@ -31,8 +31,9 @@ export async function lastLook(): Promise<string> {
   const last = all.sort((a, b) => b.when - a.when)[0]
   if (last) {
     const when = new Date(last.when).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
-    const n = last.list.length
-    return `Last look, ${when}: ${last.why === 'found' ? `it picked out ${n} ${n === 1 ? 'moment' : 'moments'}.` : WHY[last.why]}`
+    const n = last.list.filter((m) => !m.known).length
+    const found = n ? `it picked out ${n} ${n === 1 ? 'moment' : 'moments'}.` : 'what stood out is how she dances it in her other videos too, so it said nothing.'
+    return `Last look, ${when}: ${last.why === 'found' ? found : WHY[last.why]}`
   }
   if (!(await onIpad().catch(() => false))) return 'What the app needs for this isn’t on the iPad yet (20 MB, once). It is fetched by itself from My clips, when there is something to compare and the iPad is online.'
   return ''

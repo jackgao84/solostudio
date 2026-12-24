@@ -7,6 +7,9 @@
 
 ## Status
 
+- **Version 1.15.0 is built, not live** (branch `moments`, 2026-12-24): moments to watch again (see "Version
+  1.15" below). It waits for the owner's OK to push, and for one existing check (see "Waiting for the
+  owner" there). The steadier voice check of 1.14 goes out with it.
 - **Version 1.14.0 is live (2026-12-24), build 058e631**, pull request 10 with the owner's OK: her video in
   time with the demo (see "Version 1.14" below). Merged after GitHub's iPad checks (run 51496990828) passed
   344/344, the recording job on its second try (see "Checks" there). The live site was checked in WebKit at
@@ -177,6 +180,59 @@
     (Playwright's WebKit drops overrides on the navigator objects ~2 s after load); the offline and
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
+
+## Version 1.15: moments to watch again (built 2026-12-24, not live)
+
+The owner (2026-12-24, "Go for the next major update") chose to have the app point out moments, with no
+scores, and "some of each" for where the dance is: a demo on the iPad, or only YouTube. The downloads were
+approved one by one: `@mediapipe/tasks-vision` 1.5.0, the light and full pose models, and two public-domain
+films to test with (the full model and the films are not in the repo).
+
+- **What she sees:** Watch in time as it was. While the two play the app watches along and says nothing about
+  it. When they stop there may be one to three buttons (**Watch the arms**, **the legs**, **when the moves
+  start**); a tap plays that moment at half speed in both, round and round. When it isn't sure there is
+  nothing to see, and **Videos** tells the grown-ups why (`src/screens/grownups/last-look.ts`).
+- **With the dance only on YouTube** it still opens first, as the app can't see YouTube's picture. Once they
+  have played, **Watch it with my other video** puts another of her own videos of that part beside it
+  (`nearest`: the newest before this one), and the same thing works between the two.
+- **The tracker** (`vite-body-tracker.ts`, `src/media/body-*.ts`): Google's MediaPipe pose landmarker, light
+  model, on the processor, in a worker of its own. 20 MB, not in the service worker's list: fetched once,
+  quietly, from My clips or Watch in time when there is something to compare, and kept in the database
+  `solostudio:body`. Its usage reporting is cut out when the app is built (the build stops if that no longer
+  fits), and the worker closes every way out to the network before the tracker starts (`body-seal.ts`).
+- **Watching along** (`src/media/watch-along.ts`): up to ten looks a second of each video while it plays, each
+  picture both as it is and flipped: where the two answers differ, it isn't believed. It stops by itself if a
+  look usually takes over 200 ms, and if the page died twice in a row while it was on, this version leaves
+  that iPad alone.
+- **Finding them** (`src/model/moments.ts`): how high a hand is from its shoulder and a foot from its hip, in
+  body lengths, over 1.2 seconds. It has to stand out from how the two usually compare, go one way, and be
+  alike just before and just after. It is no difference when she stands and waits while the dance goes on,
+  when left and right swap for a while (a turn), or when two other videos of hers have it too (her own way).
+  A teacher filmed from behind works. "When the moves start" is offered only when both places in the song
+  are known by sound.
+- **Measured, with made-up dancers only.** Drawn dancers seen by the real tracker, nothing planted: silent for
+  60 pairs of 60, and for one old film against itself, 16 of 16. One clear change planted: found in 49 of 100
+  pairs, always the right one, nothing else said. With simulated bodies, 100 pairs each: nothing planted, 2
+  false buttons; a rough tracker, 1; another dance or standing still, 0. She waits first and stops early: 0 of
+  120; left and right swapped for 2 to 4 seconds: 2 of 360. Looking less often makes it say less, not
+  something else: the test film's moment is found every time at 8 to 9 looks a second, almost always at 6, in
+  about a third at 5, never under 4. Deciding takes 20 ms for 12 seconds of dance and 0.25 s for three
+  minutes, on this Mac.
+- **Three designs, a judge and an attack (2026-12-24)** came before the build. The attack ran the rule on cases
+  nobody had tried and found the two worst faults, both fixed with checks: a button on 117 of 120 pairs when
+  she waits before she dances and stops early, and on up to 67 of 120 when the tracker takes left for right.
+- **Not tried:** a real iPad (speed, heat, memory), a child, a real room, loose clothes, long hair over the
+  arms, real iPhone videos of a dance. Google's notes don't mention tests on children.
+- **New checks:** unit `moments`, `moments-kept`, `body-files`; WebKit `moments` and `moments-offline` (the
+  real tracker on two films of a drawn dancer; `tests/fixtures/make-dance-video.mjs` makes them). Both run on
+  GitHub's Mac, with the recording specs.
+- **Waiting for the owner:** the check in `tests/unit/lyrics.test.ts` that lists every file allowed to use the network
+  fails on `src/media/body-files.ts`, as it should: that file fetches the tracker's two files from the app's
+  own address. It needs one more named exception, and no existing check is changed without the owner's OK.
+
+- D60. The app watches along while she plays them, and never says that it does.
+- D61. Silence beats a guess: when it isn't sure she sees nothing, and the grown-ups can see why.
+- D62. A button names a part of the body and plays the place. It never says what is different, or whose is right.
 
 ## Version 1.14 (live 2026-12-24)
 

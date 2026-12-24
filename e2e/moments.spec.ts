@@ -35,8 +35,9 @@ async function playThrough(page: Page): Promise<void> {
   const play = page.getByRole('button', { name: 'Play', exact: true })
   await expect(play).toBeEnabled({ timeout: LOADS })
   await tap(play)
-  await expect.poll(async () => (await videosOnPage(page)).playing).toBe(true)
-  await expect.poll(async () => (await videosOnPage(page)).playing, { timeout: 40_000, intervals: [500] }).toBe(false)
+  // By the button: hers alone may stop for a moment, to let the other catch up.
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
+  await expect(play).toBeVisible({ timeout: 60_000 })
 }
 async function withTeacher(page: Page): Promise<void> {
   await seedSave(page, songSave())
