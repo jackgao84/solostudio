@@ -17,11 +17,10 @@ const MANY = Array.from({ length: 40 }, (_, i) => i + 1)
 const teacher = (seed: number, how: Partial<Seen> = {}) => looksOf(routine(seed, COUNTS), {}, { seconds: SECONDS, seed, ...how })
 
 /** A child's body, another camera, and as uneven as anyone. */
-function hers(seed: number, change: How['change'] = () => null, how: Partial<Seen> = {}, late: How['late'] = () => 0): Track {
+function hers(seed: number, change: How['change'] = () => null, how: Partial<Seen> = {}, late: How['late'] = () => 0, dance = routine(seed, COUNTS)): Track {
   const r = seeded(seed + 4000)
   for (let i = 0; i < 5; i++) r()
   const by = (most: number) => (r() * 2 - 1) * most
-  const dance = routine(seed, COUNTS)
   const uneven = dance.map(() => ({ t: by(0.07), la: by(10), ra: by(10), le: by(12), re: by(12), ll: by(4), rl: by(4) }))
   const own: How = {
     size: 0.9 + r() * 0.1,
@@ -40,6 +39,11 @@ const other = (seed: number, part: 'arms' | 'legs', from: number, to: number): H
   const d = routine(seed, COUNTS).slice(from, to)
   const up = d.reduce((n, p) => n + p.la, 0) / d.length > 90
   return (i) => (i < from || i >= to ? null : part === 'arms' ? { la: up ? 10 : 172, le: 0 } : { ll: 95, lk: 0, rl: 4, rk: 0 })
+}
+/** Points nobody can see for a while. */
+const without = (t: Track, points: number[], from: number, to: number): Track => {
+  const hide = (p: Points | null) => p && p.map((q, j) => (points.includes(j) ? [q[0], q[1], 0.2] : q))
+  return { ...t, looks: t.looks.map((l) => (l.t >= from && l.t < to ? { t: l.t, at: hide(l.at), again: hide(l.again) } : l)) }
 }
 /** The same dancer filmed from behind: left and right change places in the picture, and stay left and right. */
 const behind = (t: Track): Track => {
@@ -126,9 +130,19 @@ describe('what the app may point out', () => {
     expect(said((s) => (i) => (i < 10 ? restless(s)(i) : null))).toBeLessThanOrEqual(1)
   })
 
-  it('nor when she stops for a few seconds in the middle', () => {
-    expect(said(() => (i) => (i >= 12 && i < 18 ? STANDING : null)), '3 seconds').toBeLessThanOrEqual(2)
-    expect(said(() => (i) => (i >= 12 && i < 22 ? STANDING : null)), '5 seconds').toBeLessThanOrEqual(1)
+  // Two of her own videos: then the one beside hers is the one that may wait, or stop early.
+  it.each([3, 6])('nor when the other of her two videos waits %i seconds, or stops that much early', (seconds) => {
+    const older = (s: number, on: (i: number) => boolean) => findMoments(hers(s + 500, (i) => (on(i) ? STANDING : null), {}, () => 0, routine(s, COUNTS)), hers(s), SAME, WHOLE).moments.length
+    expect(MANY.filter((s) => older(s, (i) => i < seconds * 2)), 'waits').toEqual([])
+    expect(MANY.filter((s) => older(s, (i) => i >= 32 - seconds * 2)), 'stops').toEqual([])
+  })
+
+  it('nor when she waits in a slow dance, that holds each pose for a second', () => {
+    const slow = (s: number) => { const d = routine(s, COUNTS); return d.map((_, i) => d[i >> 1]) }
+    const waits = (s: number, counts: number) => findMoments(looksOf(slow(s), {}, { seconds: SECONDS, seed: s }), hers(s, (i) => (i < counts ? STANDING : null), {}, () => 0, slow(s)), SAME, WHOLE).moments.length
+    expect(MANY.filter((s) => waits(s, 0)), 'the same dance').toEqual([])
+    expect(MANY.filter((s) => waits(s, 6)).length, 'waits 3 seconds').toBeLessThanOrEqual(1)
+    expect(MANY.filter((s) => waits(s, 8)).length, 'waits 4 seconds').toBeLessThanOrEqual(1)
   })
 
   it.each([2, 4])('a turn the tracker gets wrong for %i seconds, left for right or a back for a front, is no difference', (seconds) => {
@@ -145,18 +159,44 @@ describe('what the app may point out', () => {
     ]
     expect(left.length, 'left for right').toBeLessThanOrEqual(1)
     expect(back.length, 'a back for a front').toBeLessThanOrEqual(3)
+    // And one of her arms can't be seen then, behind her or out of the picture.
+    const armless = (back: boolean) => MANY.filter((s) => findMoments(teacher(s), without(swap(hers(s), 6, 6 + seconds, back), s % 2 ? [13, 15] : [14, 16], 6, 6 + seconds), SAME, WHOLE).moments.length)
+    expect(armless(false).length, 'left for right, with an arm out of sight').toBeLessThanOrEqual(1)
+    expect(armless(true).length, 'a back for a front, with an arm out of sight').toBeLessThanOrEqual(3)
   })
 
-  // What a turn looks like when the tracker gets it wrong, but for the legs; and the most ordinary mix-up there is.
-  it.each([['out to the side', 90], ['up and out', 135], ['straight up', 170]] as const)('she lifts the other arm, %s: found, and by name', (_, arm) => {
-    const [from, to] = [12, 16]
-    const lifts = (right: boolean) => (right ? { la: 10, le: 0, ra: arm, re: 0 } : { la: arm, le: 0, ra: 10, re: 0 })
-    const all = MANY.map((s) => {
-      const d = routine(s, COUNTS).map((p, i) => (i >= from && i < to ? { ...p, ...lifts(false) } : p))
-      return findMoments(looksOf(d, {}, { seconds: SECONDS, seed: s }), looksOf(d, { change: (i) => (i >= from && i < to ? lifts(true) : null) }, { seconds: SECONDS, seed: s + 9000, body: { h: 1.28 } }), SAME, WHOLE)
+  /** A dance with the left arm up for some counts, and hers with something else then. */
+  const instead = (s: number, from: number, to: number, dance: Partial<Pose>, she: Partial<Pose>, all: Partial<Pose> = {}) => {
+    const d = routine(s, COUNTS).map((p, i) => ({ ...p, ...all, ...(i >= from && i < to ? dance : {}) }))
+    return [looksOf(d, {}, { seconds: SECONDS, seed: s }), hers(s, (i) => (i >= from && i < to ? she : null), {}, () => 0, d)] as const
+  }
+  const arms = (found: Found[], from: number, to: number) => {
+    expect(found.flatMap((f) => f.moments.filter((m) => m.to < from || m.from > to)), 'and nothing else').toEqual([])
+    return found.filter((f) => near(f, from, to).some((m) => m.part === 'arms')).length
+  }
+
+  // What a turn looks like when the tracker gets it wrong; and the most ordinary mix-up there is.
+  it.each([['out to the side', 90], ['up and out', 135], ['straight up', 170]] as const)('she lifts the other arm, %s: found, and by name', (_, up) => {
+    const [one, other] = [{ la: up, le: 0, ra: 10, re: 0 }, { la: 10, le: 0, ra: up, re: 0 }]
+    expect(arms(MANY.map((s) => findMoments(...instead(s, 12, 16, one, other), SAME, WHOLE)), 6, 8)).toBeGreaterThanOrEqual(34)
+    const straight = { ll: 0, lk: 0, rl: 0, rk: 0 }
+    expect(arms(MANY.map((s) => findMoments(...instead(s, 12, 16, one, other, straight), SAME, WHOLE)), 6, 8), 'standing on both feet').toBeGreaterThanOrEqual(32)
+    const feetCutOff = MANY.map((s) => { const [d, h] = instead(s, 12, 16, one, other); return findMoments(d, without(h, [27, 28], 0, SECONDS), SAME, WHOLE) })
+    expect(arms(feetCutOff, 6, 8), 'her feet out of the picture').toBeGreaterThanOrEqual(24)
+  })
+
+  it.each([1, 2, 3, 4, 5])('her arm down where it is up, for %i seconds: found', (seconds) => {
+    const found = MANY.map((s) => findMoments(...instead(s, 10, 10 + seconds * 2, { la: 150, le: 0 }, { la: 10, le: 0 }), SAME, WHOLE))
+    expect(arms(found, 5, 5 + seconds)).toBeGreaterThanOrEqual(seconds > 1 ? 34 : 26)
+  })
+
+  it('two of them a second apart don’t hide each other', () => {
+    const on = (i: number) => (i >= 8 && i < 12) || (i >= 14 && i < 18)
+    const found = MANY.map((s) => {
+      const d = routine(s, COUNTS).map((p, i) => (on(i) ? { ...p, la: 150, le: 0 } : p))
+      return findMoments(looksOf(d, {}, { seconds: SECONDS, seed: s }), hers(s, (i) => (on(i) ? { la: 10, le: 0 } : null), {}, () => 0, d), SAME, WHOLE)
     })
-    expect(all.filter((f) => near(f, from / 2, to / 2).some((m) => m.part === 'arms')).length).toBeGreaterThanOrEqual(34)
-    expect(all.flatMap((f) => f.moments.filter((m) => m.to < from / 2 || m.from > to / 2)), 'and nothing else').toEqual([])
+    expect(arms(found, 4, 9)).toBeGreaterThanOrEqual(28)
   })
 
   it('a pose they both hold, with her arm somewhere else, is found', () => {

@@ -9,13 +9,14 @@ import type { Pair } from './in-time'
 
 /** The points that matter, as the tracker numbers them. */
 const P = { ls: 11, rs: 12, le: 13, re: 14, lw: 15, rw: 16, lh: 23, rh: 24, lk: 25, rk: 26, la: 27, ra: 28 } as const
-/** Each limb in two pieces: [from, to, the same piece on the other side]. */
+/** Each limb in two pieces: [from, to, the same piece on the other side]; then across the shoulders and the hips. */
 const PIECES = [
   [P.ls, P.le, 1], [P.rs, P.re, 0], [P.le, P.lw, 3], [P.re, P.rw, 2],
   [P.lh, P.lk, 5], [P.rh, P.rk, 4], [P.lk, P.la, 7], [P.rk, P.ra, 6],
+  [P.rs, P.ls, 8], [P.rh, P.lh, 9],
 ] as const
 const EVERY = [0, 1, 2, 3, 4, 5, 6, 7]
-const [ARMS, LEGS] = [EVERY.slice(0, 4), EVERY.slice(4)]
+const [ARMS, LEGS, ACROSS] = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9]]
 /** One limb at a time, left and right next to each other: a leg that does something else would be lost in the middle of the two. */
 const LIMBS = [
   ['arms', [0, 2]], ['arms', [1, 3]],
@@ -165,7 +166,8 @@ function finder(track: Track): (t: number) => Shape | null {
 }
 
 /** The other arm and leg: what is her left in the picture is taken for her right. */
-const swapped = (s: Shape | null): Shape | null => s && PIECES.map(([, , other]) => s[other])
+const swapped = (s: Shape | null): Shape | null =>
+  s && PIECES.map(([, , other], i) => (other === i && s[i] ? [-s[i][0], -s[i][1]] : s[other]))
 /** The picture the other way round, with left still left. */
 const negated = (s: Shape | null): Shape | null => s && s.map((a) => a && [-a[0], a[1]])
 
@@ -197,8 +199,9 @@ const LINED = 0.6
 /** Everyone is this uneven. */
 const EVEN = 0.2
 
-/** How far back and ahead it is looked how long she has been standing (tenths of a second). */
+/** How far back and ahead it is looked how long she has been standing, and how long something goes on (tenths of a second). */
 const STANDS = 30
+const LONG = 60
 
 /** What counts as standing out. Set from made-up dances through the real tracker: see "Version 1.15" in PROGRESS.md. */
 export interface Tuning {
@@ -369,13 +372,23 @@ function standsOut(a: (Shape | null)[], h: (Shape | null)[], usual: number, L: n
   const [danceMoves, sheMoves] = [moves(a, 0), moves(h, L + usual)]
   // One measure for both: someone who stands for half her video would else seem to move when she only breathes.
   const stands = tune.still * Math.max(middle(danceMoves), middle(sheMoves))
-  /** She stands there, for as long as it lasts, while the dance goes on: she is waiting, or done. (Both still is a pose they hold.) */
+  /** She stands there, for as long as it lasts, while the dance goes on. (Both still is a pose they hold.) */
   const waits = (i: number): boolean => {
     let [from, to] = [i, i]
     while (sheMoves[from] < stands && i - from < STANDS) from--
     while (sheMoves[to] < stands && to - i < STANDS) to++
     return danceMoves.slice(from + 1, to).filter((x) => x >= stands).length >= 0.5 / step
   }
+  /** How long one of the two only stands there at the start, while the other dances: not joined in yet (or, from the end, done). */
+  const alone = (dance: number[], she: number[]): number => {
+    const still = tune.still * Math.max(share(dance, 0.8), share(she, 0.8))
+    return Math.max(...[[dance, she], [she, dance]].map(([one, other]) => {
+      const moves = one.findIndex((x) => x >= still)
+      const n = moves < 0 ? one.length : moves
+      return other.slice(0, n).filter((x) => x >= still).length >= 0.5 / step ? n + W / 2 : 0
+    }))
+  }
+  const [joined, done] = [alone(danceMoves, sheMoves), starts.length - alone([...danceMoves].reverse(), [...sheMoves].reverse())]
 
   type Ends = ([number, number] | null)[]
   type Apart = { d: number; up: number } | null
@@ -423,6 +436,11 @@ function standsOut(a: (Shape | null)[], h: (Shape | null)[], usual: number, L: n
   /** Whatever is seen of her there goes along with the dance. */
   const dancing = (i: number) => limbs.every((l) => !l.costs[i] || l.costs[i]!.d <= l.close)
   const turnedRound = (e: Ends): Ends => e.map((x) => x && [-x[0], x[1]])
+  /** Which side of her is taken for the left there, against the dance's: the same one, the other one (below 0), or it can't be seen (0). */
+  const across = (i: number): number => {
+    const same = Array.from({ length: W }, (_, j) => ACROSS.map((p) => (a[i + j]?.[p]?.[0] ?? 0) * (h[i + j + L + usual]?.[p]?.[0] ?? 0))).flat().filter((x) => x)
+    return same.length < W * 0.6 ? 0 : Math.sign(same.filter((x) => x > 0).length - same.length / 2)
+  }
   const [leftForRight, backForFront] = [h.map(swapped), h.map(swapped).map(negated)]
   for (const [k, { name, A, B, costs, seen, bar, close }] of limbs.entries()) {
     if (!seen) continue
@@ -433,17 +451,31 @@ function standsOut(a: (Shape | null)[], h: (Shape | null)[], usual: number, L: n
       if (!c || c.d < bar || c.up < tune.up) continue
       const around = costs.slice(Math.max(0, i - W), i + W + 1).filter((x) => x != null)
       if (c.d < Math.max(...around.map((x) => x.d))) continue
-      if (waits(i)) continue
-      // The tracker may take left for right in one of the videos for a while, in a turn: then each limb is
-      // where the other's other one is, and with a back taken for a front it points the other way as well.
-      // But she may just as well have used her other arm, and that is one to watch again. Her legs tell.
-      const crossed = (turn: (e: Ends) => Ends) => [compare(A, turn(other.B), i), compare(other.A, turn(B), i)].every((x) => x && x.d <= close)
-      const rest = (of: (Shape | null)[]) => Math.min(...near.map((s) => cost(i, s, k < 2 ? LEGS : ARMS, 3, W, of) ?? 9))
-      if (crossed((e) => e) && !(rest(h) < rest(leftForRight) * SETTLED)) continue
+      if (i < joined || i >= done || waits(i)) continue
+      // The tracker may take left for right in one of the videos for a while, in a turn. The shoulders and
+      // hips say so; seen from the side they don't, and then each limb is where the other's other one is.
+      const crossed = (turn: (e: Ends) => Ends) => {
+        const [one, two] = [compare(A, turn(other.B), i), compare(other.A, turn(B), i)]
+        return (one || two) && [one, two].every((x) => !x || x.d <= close)
+      }
+      const rest = (of: (Shape | null)[]) => Math.min(...near.map((s) => cost(i, s, k < 2 ? LEGS : ARMS, 2, W, of) ?? 9))
+      const facing = across(i)
+      if (facing < 0 || (!facing && crossed((e) => e) && !(rest(h) < rest(leftForRight) * SETTLED))) continue
+      // A back taken for a front points each limb the other way as well, and the shoulders as they were. But
+      // she may just as well have used her other arm, and that is one to watch again. Her legs tell.
       if (crossed(turnedRound) && rest(backForFront) < rest(h) * SETTLED) continue
-      // Just before and just after she dances along: otherwise she is only joining in, or has stopped.
-      const sides = [-1, 1].map((way) => Array.from({ length: V }, (_, j) => i + way * (W + j)).filter((j) => costs[j]))
-      if (sides.some((by) => by.length < 0.5 / step || by.filter(dancing).length < by.length * tune.around)) continue
+      // Just before and just after she dances along: otherwise she is only joining in, or has stopped. When it
+      // goes on for longer than this, a whole phrase, that is before it began and after it ended.
+      const off = (j: number) => !!costs[j] && costs[j]!.d >= bar * 0.8
+      let [from, to] = [i, i]
+      while (i - from < LONG && off(from - 1)) from--
+      while (to - i < LONG && off(to + 1)) to++
+      const goesAlong = (first: number, last: number) =>
+        [first - W, last + W].every((at, way) => {
+          const by = Array.from({ length: V }, (_, j) => (way ? at + j : at - j)).filter((j) => costs[j])
+          return by.length >= 0.5 / step && by.filter(dancing).length >= by.length * tune.around
+        })
+      if (!goesAlong(i, i) && !goesAlong(from, to)) continue
       found.push({ part: name, from: time(i), to: time(i + W), weight: c.d / bar })
     }
   }
