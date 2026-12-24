@@ -24,6 +24,9 @@ import { startActivityLog } from './app/activity'
 import { weekScreen } from './screens/grownups/week'
 import { notesScreen } from './screens/grownups/notes'
 import { soundsScreen } from './screens/kid/sounds'
+import { singCopyScreen, singPartScreen, singScreen } from './screens/kid/sing'
+import { singBackScreen } from './screens/kid/sing-back'
+import { singRecordScreen } from './screens/kid/sing-record'
 import { tourScreen } from './screens/kid/tour'
 import { myStageScreen } from './screens/kid/mystage'
 import { applyTheme } from './ui/theme'
@@ -39,6 +42,7 @@ import { trackScreen } from './screens/grownups/track'
 import { refsScreen, tapsScreen } from './screens/grownups/refs'
 import { sectionEditor, sectionsAdmin } from './screens/grownups/sections'
 import { tempoScreen } from './screens/grownups/tempo'
+import { tunesScreen } from './screens/grownups/tunes'
 import { backupScreen } from './screens/grownups/backup'
 import { linksScreen } from './screens/grownups/links'
 import { showtimeSettingsScreen } from './screens/grownups/showtime'
@@ -104,6 +108,11 @@ const routes: [string, Screen][] = [
   ['/record/:target', recordScreen],
   ['/clips', clipsScreen],
   ['/compare/:clip', compareScreen],
+  ['/sing', singScreen],
+  ['/sing/copy', singCopyScreen],
+  ['/sing/back/:id', singBackScreen],
+  ['/sing/:section', singPartScreen],
+  ['/sing/:section/record', singRecordScreen],
   ['/sounds', soundsScreen],
   ['/tour', tourScreen],
   ['/my-stage', myStageScreen],
@@ -124,6 +133,7 @@ const routes: [string, Screen][] = [
   ['/grownups/sections', sectionsAdmin],
   ['/grownups/section/:id', sectionEditor],
   ['/grownups/tempo', tempoScreen],
+  ['/grownups/tunes', tunesScreen],
   ['/grownups/backup', backupScreen],
   ['/grownups/links', linksScreen],
   ['/grownups/showtime', showtimeSettingsScreen],

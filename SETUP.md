@@ -218,6 +218,44 @@ and when the app isn't sure she sees nothing.
   runs where it can't reach the internet. Google's own notes don't say it was tested on children.
 - **Try it yourself first**, with one of her videos, before she uses it.
 
+### Sing (version 1.16)
+
+**Sing** is under **More** on her home page. The iPad asks to use the microphone the first time each day it is
+opened from the Home Screen: tap **Allow**. Her voice stays on the iPad.
+
+- **Copy the tune** needs nothing from you. Soft tones play a short tune; she sings it back in her own time.
+  Her voice is then drawn over the tune, and there is always one line of words. At most two arrows say where the
+  tune goes **higher or lower**. There is no score, any octave counts, and nothing about it is kept.
+- **Record my voice** plays a part of her song, records her, and stops by itself. **Hear it back** has a
+  **Studio sound** switch: less room noise, a steadier level, a little echo. It doesn't change the notes she
+  sang. The newest three of each part are in **My clips**. They aren't in backups.
+- **Line by line** does the same as Copy the tune with the lines of her own song. It needs the tune of each line,
+  from **Tunes for singing** below. A part without any opens on **Record my voice**.
+- **Higher or lower is only said when no music is playing.** With the music on, the iPad can't hear her clearly
+  enough to be fair, so Record my voice only records.
+
+**Which music do you have?**
+
+- **Her track as a file:** her voice and the music are put together exactly. This sounds best. Wired headphones
+  make it cleaner still. Bluetooth headphones lower the sound of everything while the microphone is on.
+- **A YouTube video** (karaoke or backing): it plays while she sings, and she hears her recording by itself. On
+  the iPad's speaker the music is in the recording too, as it sounded in the room, so there is no Studio sound.
+  An app can't record or read the sound of a YouTube video, so it can't take the tune from one either.
+
+**Tunes for singing** (grown-ups' area, optional) is where Line by line gets its tunes. She only ever gets a tune
+you have heard and kept.
+
+- **With a guide file** in **Her track** the app finds the tunes by itself: from the singer's voice on its own, or
+  from the full song when her track is the karaoke of the *same recording*. Tap **Play this part**, listen for a
+  wrong tone, tap that line to put a note right, then **Keep this part**. Lines that sound rapped are left out.
+- **Without one**, someone who plays, such as her teacher, can tap a line on the keys. You can also sing a line
+  twice: it is only taken when both times agree. Start with the chorus: the same words elsewhere get the same tune.
+- **A wrong note here means she is told that a right one is wrong**, so leave out a line you aren't sure of.
+
+**Test the microphone** is at the bottom of the grown-ups' home, beside Test YouTube.
+
+**Try it yourself first.** All of this was tested with made-up voices only, never a real child or a real iPad.
+
 ## Her home page
 
 She opens the app and taps one thing (version 1.13): **Start today's practice**. The button says what
@@ -387,6 +425,12 @@ These can't be checked anywhere else:
   **Videos** says about the last look. If a moment is offered, check there is something to see there. If it
   says the iPad couldn't keep up, turn off Low Power Mode, open the video again and play it at 50%: that gives
   the app twice the time. If it still can't, or points at nothing, it needs work before she uses this.
+- **Sing** (1.16), about 20 minutes, before she uses it. **Test the microphone** first. In **Copy the tune**, sing a
+  tune right, then one note clearly low: the arrow should be at that note and say higher. Hum, talk, and stay
+  silent: it should never say she sang the tune. Then **Record my voice** on the speaker and with wired
+  headphones: is her voice in time in **Hear it back**, and is **Studio sound** nicer than without? Is the music
+  loud enough while it records? Does a call or Siri in the middle end in "The microphone stopped", and is her
+  music back to normal on other pages afterwards?
 - **The camera records**: allow the camera when asked. Her clips stay on the iPad. A recording
   always runs at least a second; if one ever comes out empty she sees "Nothing was recorded that time"
   and nothing is kept (it should never happen with the real camera).

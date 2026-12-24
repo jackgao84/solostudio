@@ -160,14 +160,15 @@ export const clipsScreen: Screen = (root) => {
   }
 
   const draw = async () => {
-    const clips = clipsOf(await (await media()).list('clip'), me().id)
+    const db = await media()
+    const [clips, takes] = [clipsOf(await db.list('clip'), me().id), clipsOf(await db.list('take'), me().id)]
     if (gone) return
-    if (!clips.length) return list.replaceChildren(h('p', { class: 'note' }, C.none))
+    if (!clips.length && !takes.length) return list.replaceChildren(h('p', { class: 'note' }, C.none))
     // Something to compare: a dance that is a file on the iPad, or two videos of one part (version 1.15).
     const here = clips.filter(inThisSong)
     if (here.length && (demoChoices(save()).some((r) => r.kind === 'local' && r.synced) || new Set(here.map((c) => c.group)).size < here.length)) getReady()
     const names = new Map(save().sections.map((s) => [`section:${s.id}`, s.name]))
-    const groups = [...new Set(clips.map((c) => c.group))].sort((a, b) => (a === 'run' ? 1 : b === 'run' ? -1 : 0))
+    const groups = [...new Set([...clips, ...takes].map((c) => c.group))].sort((a, b) => (a === 'run' ? 1 : b === 'run' ? -1 : 0))
     list.replaceChildren(
       ...groups.map((g) =>
         h(
@@ -187,6 +188,22 @@ export const clipsScreen: Screen = (root) => {
                 confirmButton(C.delete, C.deleteSure, async () => {
                   await (await media()).delete(c.id)
                   viewer.replaceChildren()
+                  await draw()
+                }),
+              ),
+            ),
+          // Version 1.16: her singing, under the same part.
+          ...takes
+            .filter((t) => t.group === g)
+            .reverse()
+            .map((t) =>
+              h(
+                'div',
+                { class: 'clip-row', 'data-kind': 'take' },
+                h('p', { class: 'clip-row__when' }, whenOf(t)),
+                button(KID_COPY.sing.hearBack, () => go(`/sing/back/${t.id}`)),
+                confirmButton(C.delete, C.deleteSure, async () => {
+                  await db.delete(t.id)
                   await draw()
                 }),
               ),
