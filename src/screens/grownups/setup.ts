@@ -23,6 +23,7 @@ import { detectFromBlob } from '../../media/beat-run'
 import type { Player } from '../../media/player'
 import { probeDuration, trackPlayer, unloadTrack } from '../../media/track'
 import { doubleTempo, halfTempo, nudgeOffset } from '../../model/beat'
+import { forgetPlace } from '../../model/demo-marks'
 import { isDayKey } from '../../model/dates'
 import { applySongText, clickTimes, firstLine, fitLines, hasMusic, karaokeOf, musicChanged, needsLineUp, parseSongText, setupUsable, songText, stepsDone, useKaraoke } from '../../model/setup'
 import { formatTime, spanOf } from '../../model/timing'
@@ -350,10 +351,13 @@ export const setupWizard: Screen = (root, { query }) => {
         duration: () => player.duration(),
         marks: () => ids.map((id) => save().sections.find((s) => s.id === id)?.refs[ref.id] ?? { start: null, end: null }),
         save: (marks) => {
-          update((s) => ids.forEach((id, i) => {
-            const sec = s.sections.find((x) => x.id === id)
-            if (sec) sec.refs[ref.id] = marks[i]
-          }))
+          update((s) => {
+            forgetPlace(s, ref.id)
+            ids.forEach((id, i) => {
+              const sec = s.sections.find((x) => x.id === id)
+              if (sec) sec.refs[ref.id] = marks[i]
+            })
+          })
           if (marks.every((m) => m.start != null)) markDone('follow', false)
         },
       }),

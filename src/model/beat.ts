@@ -155,7 +155,7 @@ export function nudgeOffset(t: TempoGuess, deltaS: number): TempoGuess {
 // ---------------------------------------------------------------------------------------------------
 
 /** Average groups of samples to bring the rate down near TARGET_RATE. */
-function decimate(samples: Float32Array, sampleRate: number): { data: Float32Array; rate: number } {
+export function decimate(samples: Float32Array, sampleRate: number): { data: Float32Array; rate: number } {
   const factor = Math.max(1, Math.floor(sampleRate / TARGET_RATE + 1e-9))
   if (factor === 1) return { data: samples, rate: sampleRate }
   const n = Math.floor(samples.length / factor)
@@ -168,14 +168,14 @@ function decimate(samples: Float32Array, sampleRate: number): { data: Float32Arr
   return { data, rate: sampleRate / factor }
 }
 
-interface Fft {
+export interface Fft {
   size: number
   rev: Uint32Array
   cos: Float64Array
   sin: Float64Array
 }
 
-function makeFft(size: number): Fft {
+export function makeFft(size: number): Fft {
   const bits = Math.round(Math.log2(size))
   const rev = new Uint32Array(size)
   for (let i = 0; i < size; i++) {
@@ -193,7 +193,7 @@ function makeFft(size: number): Fft {
 }
 
 /** In-place forward FFT (radix 2). */
-function fft({ size, rev, cos, sin }: Fft, re: Float64Array, im: Float64Array): void {
+export function fft({ size, rev, cos, sin }: Fft, re: Float64Array, im: Float64Array): void {
   for (let i = 0; i < size; i++) {
     const j = rev[i]
     if (j > i) {

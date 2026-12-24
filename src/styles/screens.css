@@ -738,6 +738,47 @@
   align-items: start;
 }
 
+.side-by-side.is-alone {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 720px;
+}
+
+/* In time (1.14): air between the parts, the controls on one line when there is room, and Play first. */
+[data-screen='compare'] > *,
+[data-screen='clips'] > .row {
+  margin-bottom: 14px;
+}
+
+[data-screen='compare'] .video-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+}
+
+[data-screen='compare'] .video-controls > .row:first-child .btn {
+  min-width: 132px;
+  background: linear-gradient(90deg, var(--pink), var(--violet));
+  border-color: transparent;
+}
+
+/* The two videos the same height, whichever way up hers was filmed. */
+.my-pane .local-video,
+.demo-pane .local-video {
+  object-fit: contain;
+}
+
+.compare-status:empty,
+.compare-status[hidden],
+.nudge-mine[hidden],
+.clip-added[hidden] {
+  display: none;
+}
+
+.match-up__how {
+  max-width: 46ch;
+}
+
 .pane-title {
   margin: 0 0 6px;
   color: var(--muted);

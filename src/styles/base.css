@@ -383,6 +383,10 @@ label.field {
 .file-pick {
   position: relative;
 }
+/* One is being listened to: the next can be picked after it. */
+.file-pick.is-busy {
+  opacity: 0.5;
+}
 
 /* ---- Top bar ------------------------------------------------------------------------------ */
 

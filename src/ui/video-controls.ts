@@ -33,6 +33,12 @@ export function videoControls(player: Player): { el: HTMLElement; destroy: () =>
       }
     },
   )
+  // A loop to the very end: the video stops there by itself, so it is started again from the loop's start.
+  player.onEnded = () => {
+    if (!loop.loop) return
+    player.seek(loop.loop.from)
+    player.play()
+  }
   // Keep the button's word and her loop in step with the video.
   const tick = () => {
     const playing = player.playing()

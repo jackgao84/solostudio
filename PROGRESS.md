@@ -7,8 +7,14 @@
 
 ## Status
 
-- **Version 1.13.0 is built on branch `one-button-day`, not live:** one button starts her day (see
-  "Version 1.13" below). It waits for the owner's OK.
+- **Version 1.14.0 is built on branch `in-time`, not live:** her video in time with the demo (see "Version
+  1.14" below). It is pull request 10; the owner's OK to go live came on 2026-12-24, once GitHub's checks pass.
+- **Version 1.13.0 is live (2026-12-24), build cbdc0c3**, pull request 9 with the owner's OK: one button
+  starts her day (see "Version 1.13" below). Merged after GitHub's iPad checks (run 51408241934) all
+  passed; the WebKit download stalled twice and the job was rerun each time. The live site was checked in
+  WebKit at iPad size, both ways up: the version line; an older save unchanged; one cache of 370 files
+  (361 clips); Start says what comes first and how long, More holds the rest, Carry on opens the section
+  she left, a finished day says so; a real song from lrclib.net to "All set" (one way up).
 - **Version 1.12.0 is live (2026-12-24), build 722ac28**, pull request 8 with the owner's OK: song setup
   on one page, with a karaoke video that fits (see "Version 1.12" below). Merged after GitHub's iPad
   checks (run 51389574082) passed 312/312. The live site was checked in WebKit at iPad size, both ways
@@ -167,7 +173,66 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.13 (on branch `one-button-day`, not live)
+## Version 1.14 (on branch `in-time`, not live)
+
+The owner (2026-12-24, "Go for the next major update on this overnight"). The owner had asked whether
+practice videos can be uploaded and analysed (2026-12-23); the answer offered two stages, and this is the
+first: add a video and play it in time with the teacher's demo. Pointing out moments by tracking her body
+is the second, and needs a trial on the iPad first.
+
+- **The sound of a video** (`src/model/video-sound.ts`): Safari's decoder refuses the `.mov` files an iPhone
+  saves (measured in WebKit: "Decoding failed"; an `.mp4` of the same is fine). So the app reads the file's
+  index, takes out the AAC sound and decodes that. The picture is never read, so a long video is fine.
+- **Where it is in the song** (`src/model/sound-match.ts`): how much louder each of 20 bands gets, 50 times
+  a second, slid along her track, with the beat every bar shares flattened so that what differs decides.
+  Also at 75% and 50%. Measured again after the review (2026-12-24) on nine made-up songs with echo, noise
+  and a voice on top: of 567 clips of 6 seconds to 45 none was wrong while sure. It is sure from about 12
+  seconds of music (20 seconds or more: 143 of 144 clips; 10 seconds: about a third; shorter: never,
+  unless the section is known, then 21 of 27 seven-second clips). Another song at another speed never
+  fooled it (0 of 162); one made by the same recipe with the very same tempo did (29 of 54), which real
+  songs should not be like. Not yet tried on a real song in a real room.
+- **In time** (`src/model/in-time.ts`, `src/media/pair-player.ts`): each video has a line (the song's time at
+  its own 0, and its speed); two lines make a pair. The demo leads and hers follows with rare small jumps:
+  measured in WebKit, each change of speed costs a playing video about 0.15 s and a small jump almost
+  nothing, so it is never hurried or eased. It waits through an advert or a slow connection.
+- **My clips** adds a video from Photos and says which part it is; it asks only when it can't tell. **Watch
+  in time** (`/compare/:clip`) puts the two side by side with the usual speed and loop buttons.
+- **Videos:** adding a demo marks her sections on it when her track can be heard in it, or as soon as the
+  sections have their times, and those marks follow the sections (`src/model/demo-marks.ts`, run by every
+  `update`). A demo added before her track is listened to when Videos is next opened. Marks a grown-up made
+  are never changed, and once a grown-up marks a video, all its marks are theirs.
+- **A clip filmed in the app** knows its place from the clock while music and recording run together
+  (`songClock`), and Play both uses it.
+- **Kept:** a video's line (`lined`) and which marks the app made (`heard`) are optional fields on it in the
+  save (still version 7); a clip's line, matches and song are beside it in IndexedDB. Swapping a YouTube video or changing her track lets go of it.
+- **An independent review (2026-12-24)** by four readers, each finding then checked by another, led to these
+  fixes, all with checks: a clip that starts long before the music was placed wrongly and called sure; a
+  demo's last section made it look slow; hers is silent while both play, as an iPad plays one video with
+  sound at a time; replay near the end of her clip started it over; a video that won't load says so after
+  20 seconds, with Try again; a dance YouTube can't play leaves her own video to watch; the screen starts
+  with the demo that has her part in it, and says when one doesn't; a video she picked is kept when she
+  leaves the page meanwhile; one from Photos is no longer shown like a mirror in My clips.
+- **A second reading of what was rewritten (2026-12-24)** found nine more, all fixed: in her loop the two
+  drifted up to a quarter of a second after about seven rounds; on a slow iPad hers could jump for ever;
+  by itself her video kept the pair's speed under "100%"; a run-through of another song still offered Watch
+  in time; a demo heard on an earlier track was never heard again on the new one; a video could be filed
+  under the wrong part while the words waited for the line-up tap; Play both after filming stuck on a demo
+  that can't be opened; one child's waiting video was lost when a sister added one; and "Listening" stayed.
+- **Checks (2026-12-24):** 628 unit checks pass. In the night this Mac ran out of memory and could not open
+  a page, so the iPad checks waited for the morning. The new screen's 14 then passed, each three times or
+  more, after one of them was put right: it opened the address again, which restarts the app, and on a
+  quick Mac the listening was over before she had left. Then every iPad check passed here, 344 of 344. On
+  GitHub (pull request 10) the two that film failed at first, as Linux WebKit has no MediaRecorder: they
+  are now in `in-time-filming.spec.ts`, with the recording specs that run on GitHub's Mac.
+- **Measured in WebKit at iPad size:** playing side by side at full speed, the two stay 18 to 28 thousandths
+  of a second apart, about one frame.
+- **New checks:** `in-time` and `pair-player` (unit), `in-time` and `in-time-filming` (e2e), and two small iPhone-style videos of
+  made-up music in `tests/fixtures` (`make-video.swift` made them). No existing check changed.
+
+- D58. A match by hand is one move in both videos, not times: it works for any two videos, and she can do it.
+- D59. Nothing says how close she was to the demo. She picks what went well and what to work on.
+
+## Version 1.13 (live 2026-12-24)
 
 The owner (2026-12-23, "Yes, start"): her side the same way as setup: she opens the app and taps one
 button to start the day's practice. Home had about two dozen things to tap; Start was one of them.

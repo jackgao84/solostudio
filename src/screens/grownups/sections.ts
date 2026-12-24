@@ -5,6 +5,7 @@
  */
 import { go, save, sectionById, sectionsInOrder, update } from '../../app/ctx'
 import type { Screen } from '../../app/router'
+import { forgetPlace } from '../../model/demo-marks'
 import { TAP_DEBOUNCE_MS, recordLineTap, wordsOf } from '../../model/sync'
 import { NUDGE_STEPS, formatTime, markEnd, markStart, nudge, playRange, spanOf, tapToMediaTime } from '../../model/timing'
 import { RangePlayer, type Player } from '../../media/player'
@@ -131,9 +132,13 @@ export const sectionEditor: Screen = (root, { params }) => {
 
   const getMarks = (source: string): Marks => (source === 'track' ? sec().track : (sec().refs[source] ?? { start: null, end: null }))
   const setMarks = (source: string, m: Marks) =>
-    edit((s) => {
+    update((d) => {
+      const s = d.sections.find((x) => x.id === sid)!
       if (source === 'track') s.track = m
-      else s.refs[source] = m
+      else {
+        forgetPlace(d, source)
+        s.refs[source] = m
+      }
     })
 
   async function showMarks(source: string): Promise<void> {

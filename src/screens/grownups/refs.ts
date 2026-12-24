@@ -13,10 +13,13 @@
 import { go, save, sectionsInOrder, update } from '../../app/ctx'
 import type { Screen } from '../../app/router'
 import { parseYouTubeId, watchUrl } from '../../media/youtube-util'
+import { forgetPlace } from '../../model/demo-marks'
 import { videoWords } from '../../model/find-videos'
+import { demoLine, outOfDate } from '../../model/in-time'
 import { addYouTubeVideo, canRemove, removeVideo, renameVideo, swapVideo } from '../../model/refs'
 import { videoName } from '../../model/room'
 import { followKaraoke } from '../../model/setup'
+import { hearDemo, unheard } from '../../media/hear-song'
 import { media, newMediaId } from '../../storage/media'
 import { VIDEO_NAME_MAX, type Marks, type Reference } from '../../storage/schema'
 import { button, confirmButton, filePick, toggle } from '../../ui/components'
@@ -28,7 +31,17 @@ import { findAnother, videoSearch } from './video-search'
 
 const nameOf = (r: Reference) => videoName({ role: r.role, ref: r })
 const newRefId = () => `ref-added-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+const MARK_IT = 'Added. Mark the sections on it in Sections, and switch Mirror on to show it mirrored.'
 const SWAPPED = 'Saved. Its marks were cleared: tap the section starts on it again.'
+
+/** A demo added before her track was there (or with an earlier track) is listened to now, without a word. */
+async function listenToOld(here: () => boolean): Promise<void> {
+  for (const r of save().refs) {
+    if (!here() || !save().track.mediaId) return
+    if (r.kind !== 'local' || !r.mediaId || !r.synced || unheard(r) || (demoLine(save(), r, null) && !outOfDate(save(), r))) continue
+    await hearDemo(save(), r).catch((err: unknown) => console.warn('[solostudio] listening to a demo failed', err))
+  }
+}
 
 export const refsScreen: Screen = (root) => {
   const list = h('div', { class: 'stack' })
@@ -186,7 +199,14 @@ export const refsScreen: Screen = (root) => {
       })
       localLabel.value = ''
       draw()
-      addStatus.replaceChildren(savedNote('Added. Mark the sections on it in Sections, and switch Mirror on to show it mirrored.'))
+      const ref = save().refs.find((r) => r.mediaId === mediaId)!
+      if (!save().track.mediaId) return addStatus.replaceChildren(savedNote(MARK_IT))
+      addStatus.replaceChildren(h('p', { class: 'note', role: 'status' }, 'Added. Listening for her song in it…'))
+      const found = await hearDemo(save(), ref)
+      if (!addStatus.isConnected) return
+      const marked = !found?.marked ? '' : `: ${found.marked === 1 ? '1 section is' : `${found.marked} sections are`} marked on it for you`
+      const later = found?.waits ? ' Her sections are marked on it by themselves once Set up has their times.' : ''
+      addStatus.replaceChildren(savedNote(!found ? MARK_IT : `Added, and in time with her track${marked}.${later} Switch Mirror on to show it mirrored.`))
     } catch (err) {
       console.warn('[solostudio] video load failed', err)
       addStatus.replaceChildren(h('p', { class: 'import-error' }, 'That video could not be stored.'))
@@ -202,9 +222,12 @@ export const refsScreen: Screen = (root) => {
     h('section', { class: 'card stack find-video-card' }, h('h2', null, 'Find a video'), h('p', { class: 'note' }, 'Search YouTube for a tutorial, a slower version or anything else. Start with the song’s name.'), finder.el),
     list,
     addYouTube,
-    h('section', { class: 'card stack' }, h('h2', null, 'Add a local video'), h('p', { class: 'note' }, 'For example a teacher’s demo filmed on this iPad. It stays on the iPad.'), field('Name', localLabel), h('div', { class: 'row' }, pick), addStatus),
+    h('section', { class: 'card stack add-local' }, h('h2', null, 'Add a local video'), h('p', { class: 'note' }, 'For example a teacher’s demo from Photos. It stays on the iPad. If her track is playing in it, the app marks her sections on it, and her own videos play in time with it.'), field('Name', localLabel), h('div', { class: 'row' }, pick), addStatus),
   )
+  let here = true
+  void listenToOld(() => here)
   return () => {
+    here = false
     finder.destroy()
     for (const stop of searches) stop()
   }
@@ -239,12 +262,13 @@ export const tapsScreen: Screen = (root, { params }) => {
           duration: () => player.duration(),
           marks: () => ids.map((id) => save().sections.find((s) => s.id === id)?.refs[ref.id] ?? ({ start: null, end: null } as Marks)),
           save: (marks) =>
-            update((d) =>
+            update((d) => {
+              forgetPlace(d, ref.id)
               ids.forEach((id, i) => {
                 const sec = d.sections.find((x) => x.id === id)
                 if (sec) sec.refs[ref.id] = marks[i]
-              }),
-            ),
+              })
+            }),
         })
       : h('p', { class: 'note' }, 'Add her lines first (Set up, step 2): the sections come from them.'),
   )

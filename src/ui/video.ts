@@ -37,13 +37,17 @@ export function videoErrorPanel(kind: VideoProblem, videoId: string, onTryAgain?
   )
 }
 
-/** A YouTube player in `box`, swapped for the honest panel if it can't play (and back again on Try again). */
-export function youTubeIn(box: HTMLElement, videoId: string, onFail?: () => void, start?: number): Player {
+/**
+ * A YouTube player in `box`, swapped for the honest panel if it can't play (and back again on Try again:
+ * `onBack` says when it is there after all).
+ */
+export function youTubeIn(box: HTMLElement, videoId: string, onFail?: () => void, start?: number, onBack?: () => void): Player {
   let panel: HTMLElement | null = null
   const again = () => {
     panel?.remove()
     panel = null
     p.retry()
+    p.ready.then(() => onBack?.(), () => undefined)
   }
   const p: YouTubePlayer = youTubePlayer(box, videoId, {
     start,
@@ -59,9 +63,9 @@ export function youTubeIn(box: HTMLElement, videoId: string, onFail?: () => void
   return p
 }
 
-export function referencePlayer(box: HTMLElement, ref: Reference, onFail?: () => void): Player {
+export function referencePlayer(box: HTMLElement, ref: Reference, onFail?: () => void, onBack?: () => void): Player {
   if (ref.kind === 'local' && ref.mediaId) return localVideoPlayer(box, ref.mediaId, ref.mirror)
-  return youTubeIn(box, ref.youtubeId, onFail)
+  return youTubeIn(box, ref.youtubeId, onFail, undefined, onBack)
 }
 
 export interface TrackSource {

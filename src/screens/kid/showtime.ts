@@ -27,6 +27,7 @@ import { bowRoutine, showtimeRoutine, walkOnRoutine, type RoutineStep } from '..
 import { LINE_LEAD, lineStarts } from '../../model/sync'
 import { spanOf } from '../../model/timing'
 import { RangePlayer } from '../../media/player'
+import { songClock, trackKey } from '../../model/in-time'
 import { keepClip, pickMime } from '../../media/clip-store'
 import { button, holdButton, toggle } from '../../ui/components'
 import { h } from '../../ui/dom'
@@ -88,6 +89,9 @@ export const showtimeScreen: Screen = (root, { query }) => {
   /** The camera's tracks, held from the moment it starts (WebKit hands out fresh wrappers later). */
   let camTracks: MediaStreamTrack[] = []
   let recorder: MediaRecorder | null = null
+  /** Where her track was at moments of the film, so the clip's place in the song is known (1.14). */
+  let filmedAt = 0
+  let clock = songClock(0)
   let chunks: Blob[] = []
   const stopCam = () => {
     for (const t of camTracks) t.stop()
@@ -117,6 +121,8 @@ export const showtimeScreen: Screen = (root, { query }) => {
       if (e.data && e.data.size) chunks.push(e.data)
     }
     recorder.start(500)
+    filmedAt = performance.now()
+    clock = songClock(0)
     filmSlot.replaceChildren(h('p', { class: 'rec-dot', role: 'status' }, KID_COPY.record.recording))
   }
 
@@ -218,6 +224,7 @@ export const showtimeScreen: Screen = (root, { query }) => {
     const r = new RangePlayer(player, 0, player.duration() ?? Infinity, 1)
     range = r
     r.onTick = (t) => {
+      if (filmedAt && player.playing()) clock.tick(t, (performance.now() - filmedAt) / 1000)
       if (words) {
         let current = ''
         for (const l of lines) if (l.start - LINE_LEAD <= t) current = l.text
@@ -276,7 +283,7 @@ export const showtimeScreen: Screen = (root, { query }) => {
     let saved = false
     if (clip) {
       try {
-        await keepClip(clip, 'run')
+        await keepClip(clip, 'run', { lined: clock.line(trackKey(save())) })
         saved = true
       } catch (err) {
         console.warn('[solostudio] keeping the clip failed', err)

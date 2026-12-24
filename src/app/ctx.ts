@@ -1,11 +1,17 @@
 /** Shortcuts screens share: the save, today's date, navigation, the grown-ups' unlock. */
 import { today as todayKey } from '../model/dates'
+import { fillMarks } from '../model/demo-marks'
 import { orderSections } from '../model/timing'
 import type { SaveData, Section } from '../storage/schema'
 import { store } from '../storage/store'
 
 export const save = (): SaveData => store().data
-export const update = (fn: (d: SaveData) => void): void => store().update(fn)
+/** Every change goes through here, so the marks the app made on a heard demo keep up with the sections (1.14). */
+export const update = (fn: (d: SaveData) => void): void =>
+  store().update((d) => {
+    fn(d)
+    fillMarks(d)
+  })
 export const today = (): string => todayKey()
 
 export function go(path: string): void {
