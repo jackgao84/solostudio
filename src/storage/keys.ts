@@ -47,6 +47,9 @@ export const MEDIA_DB = `${PREFIX}media`
 export const MEDIA_STORE = 'media'
 export const META_STORE = 'meta'
 
+/** IndexedDB database holding the body tracker's two files, once they are on the iPad (version 1.15). */
+export const BODY_DB = `${PREFIX}body`
+
 /** Service worker caches are named `${CACHE_PREFIX}<build hash>` (see src/sw/sw-template.js). */
 export const CACHE_PREFIX = `${PREFIX}precache:`
 
@@ -54,4 +57,4 @@ export const CACHE_PREFIX = `${PREFIX}precache:`
 export const SW_SKIP_WAITING = `${PREFIX}skip-waiting`
 
 /** Every name above, for the prefix check. */
-export const ALL_NAMES: readonly string[] = [KEYS.save, KEYS.backup, KEYS.profiles, KEYS.beforeProfiles, PROFILE_PREFIX, MEDIA_DB, CACHE_PREFIX, SW_SKIP_WAITING]
+export const ALL_NAMES: readonly string[] = [KEYS.save, KEYS.backup, KEYS.profiles, KEYS.beforeProfiles, PROFILE_PREFIX, MEDIA_DB, BODY_DB, CACHE_PREFIX, SW_SKIP_WAITING]

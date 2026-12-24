@@ -1,0 +1,84 @@
+/**
+ * The body tracker's two files (version 1.15), about 20 MB: fetched once from the app's own address, the
+ * first time they are needed, and kept on the iPad in a small database of their own. An update of the app
+ * leaves them alone; a new tracker has new names, and then the old files go.
+ */
+import { BODY_DB } from '../storage/keys'
+
+const STORE = 'files'
+type Part = 'model' | 'wasm'
+type Files = Record<Part, { file: string; size: number }>
+interface Kept {
+  id: string
+  bytes: ArrayBuffer
+}
+
+export interface BodyFiles {
+  model: ArrayBuffer
+  wasm: Blob
+}
+
+const done = <T>(r: IDBRequest<T>) =>
+  new Promise<T>((resolve, reject) => {
+    r.onsuccess = () => resolve(r.result)
+    r.onerror = () => reject(r.error ?? new Error('IndexedDB request failed'))
+  })
+
+async function open(factory: IDBFactory): Promise<IDBDatabase> {
+  const r = factory.open(BODY_DB, 1)
+  r.onupgradeneeded = () => void r.result.createObjectStore(STORE, { keyPath: 'id' })
+  const db = await done(r)
+  db.onversionchange = () => db.close()
+  return db
+}
+
+async function load(file: string): Promise<ArrayBuffer> {
+  const r = await fetch(`${import.meta.env.BASE_URL}${file}`)
+  if (!r.ok) throw new Error(`${file}: ${r.status}`)
+  return r.arrayBuffer()
+}
+
+export interface Opts {
+  files?: Files
+  factory?: IDBFactory
+  load?: (file: string) => Promise<ArrayBuffer>
+}
+
+async function get({ files = import.meta.env.BODY_FILES, factory = indexedDB, load: from = load }: Opts): Promise<BodyFiles> {
+  if (!files) throw new Error('no body tracker in this build')
+  // A full or closed database only means fetching them again next time.
+  const db = await open(factory).catch(() => null)
+  try {
+    const one = async (part: Part): Promise<ArrayBuffer> => {
+      const { file, size } = files[part]
+      const kept = db && ((await done(db.transaction(STORE).objectStore(STORE).get(file)).catch(() => undefined)) as Kept | undefined)
+      if (kept?.bytes.byteLength === size) return kept.bytes
+      const bytes = await from(file)
+      if (bytes.byteLength !== size) throw new Error(`${file}: ${bytes.byteLength} bytes, not ${size}`)
+      if (db) {
+        await done(db.transaction(STORE, 'readwrite').objectStore(STORE).put({ id: file, bytes } satisfies Kept)).catch((err: unknown) => console.warn('[solostudio] the body tracker was not kept', err))
+      }
+      return bytes
+    }
+    const model = await one('model')
+    const wasm = new Blob([await one('wasm')], { type: 'application/wasm' })
+    if (db) {
+      const now = [files.model.file, files.wasm.file]
+      const store = db.transaction(STORE, 'readwrite').objectStore(STORE)
+      for (const id of await done(store.getAllKeys()).catch(() => [])) if (!now.includes(String(id))) store.delete(id)
+    }
+    return { model, wasm }
+  } finally {
+    db?.close()
+  }
+}
+
+let going: Promise<BodyFiles> | null = null
+
+/** Both files, from the iPad, or fetched and kept. Asking twice at once fetches once. */
+export function bodyFiles(opts: Opts = {}): Promise<BodyFiles> {
+  going ??= get(opts).finally(() => {
+    going = null
+  })
+  return going
+}
