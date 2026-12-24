@@ -15,7 +15,7 @@ const PIECES = [
   [P.lh, P.lk, 5], [P.rh, P.rk, 4], [P.lk, P.la, 7], [P.rk, P.ra, 6],
 ] as const
 const EVERY = [0, 1, 2, 3, 4, 5, 6, 7]
-/** One limb at a time: a leg that does something else would be lost in the middle of the two. */
+/** One limb at a time, left and right next to each other: a leg that does something else would be lost in the middle of the two. */
 const LIMBS = [
   ['arms', [0, 2]], ['arms', [1, 3]],
   ['legs', [4, 6]], ['legs', [5, 7]],
@@ -196,6 +196,9 @@ const LINED = 0.6
 /** Everyone is this uneven. */
 const EVEN = 0.2
 
+/** How far back and ahead it is looked how long she has been standing (tenths of a second). */
+const STANDS = 30
+
 /** What counts as standing out. Set from made-up dances through the real tracker: see "Version 1.15" in PROGRESS.md. */
 export interface Tuning {
   /** A hand or foot this far from where the other's is (in lengths of the limb) for most of a second and more. */
@@ -207,7 +210,7 @@ export interface Tuning {
   /** Higher (or lower) by at least this much of the limb, and this much of it the same way all along. */
   up: number
   oneWay: number
-  /** Before and after it, this share of the pictures has that limb alike in both, and what alike is. */
+  /** Before it and after it, this share of the time all that is seen of her goes along, and what alike is. */
   around: number
   alike: number
   /** Moving less than this much of what is usual is standing still. */
@@ -216,7 +219,7 @@ export interface Tuning {
   lateBy: number
   lateGain: number
 }
-export const TUNING: Tuning = { shape: 0.75, usual: 2.2, side: 0.5, up: 0.6, oneWay: 0.8, around: 0.5, alike: 0.3, still: 0.4, lateBy: 0.22, lateGain: 0.5 }
+export const TUNING: Tuning = { shape: 0.75, usual: 2.2, side: 0.5, up: 0.6, oneWay: 0.8, around: 0.6, alike: 0.3, still: 0.4, lateBy: 0.22, lateGain: 0.5 }
 
 /** Less than this in one go is too little to say anything about (seconds). */
 export const LEAST_S = 6
@@ -359,28 +362,31 @@ function standsOut(a: (Shape | null)[], h: (Shape | null)[], usual: number, L: n
 
   // Somewhere else: a hand or a foot at another height for a second and more, even allowing for a little
   // early or late. How high it is looks the same from any side; how far out it is doesn't.
-  /** How much a body moves around each window, as a share of what is usual for it. */
-  const moves = (of: (Shape | null)[], first: number): number[] => {
-    const all = starts.map((i) => middle(Array.from({ length: W + 10 }, (_, j) => apart(of[first + i + j - 5] ?? null, of[first + i + j - 2] ?? null, EVERY, 5)).filter((x) => x != null)))
-    const often = middle(all) || 1
-    return all.map((x) => x / often)
-  }
+  /** How much a body moves around each window. */
+  const moves = (of: (Shape | null)[], first: number): number[] =>
+    starts.map((i) => middle(Array.from({ length: W + 10 }, (_, j) => apart(of[first + i + j - 5] ?? null, of[first + i + j - 2] ?? null, EVERY, 5)).filter((x) => x != null)))
   const [danceMoves, sheMoves] = [moves(a, 0), moves(h, L + usual)]
+  // One measure for both: someone who stands for half her video would else seem to move when she only breathes.
+  const stands = tune.still * Math.max(middle(danceMoves), middle(sheMoves))
+  /** She stands there, for as long as it lasts, while the dance goes on: she is waiting, or done. (Both still is a pose they hold.) */
+  const waits = (i: number): boolean => {
+    let [from, to] = [i, i]
+    while (sheMoves[from] < stands && i - from < STANDS) from--
+    while (sheMoves[to] < stands && to - i < STANDS) to++
+    return danceMoves.slice(from + 1, to).filter((x) => x >= stands).length >= 0.5 / step
+  }
+
   type Ends = ([number, number] | null)[]
-  const ends = (of: (Shape | null)[], upper: number, lower: number): Ends =>
-    of.map((x) => {
-      const [u, l] = [x?.[upper], x?.[lower]]
-      return u && l ? [(u[0] + l[0]) / 2, (u[1] + l[1]) / 2] : null
-    })
-  /** For each second and a bit: how far this limb of the dance is from that one of hers, and how much higher or lower. */
-  const compare = (A: Ends, B: Ends): ({ d: number; up: number } | null)[] => {
+  type Apart = { d: number; up: number } | null
+  /** For a second and a bit from `i`: how far a limb of the dance is from one of hers, and how much higher or lower hers is. */
+  const compare = (A: Ends, B: Ends, i: number): Apart => {
     /** Each picture may slip a tenth of a second by itself: a fast arm is somewhere else by then. */
-    const slip = (i: number, s: number): { d: number; up: number } | null => {
-      const x = A[i]
+    const slip = (j: number, s: number): Apart => {
+      const x = A[j]
       if (!x) return null
-      let o: { d: number; up: number } | null = null
+      let o: Apart = null
       for (const e of [-1, 0, 1]) {
-        const y = B[i + L + s + e]
+        const y = B[j + L + s + e]
         if (!y) continue
         const [side, up] = [(y[0] - x[0]) * tune.side, y[1] - x[1]]
         const d = Math.hypot(side, up)
@@ -388,48 +394,51 @@ function standsOut(a: (Shape | null)[], h: (Shape | null)[], usual: number, L: n
       }
       return o
     }
-    const all = near.map((s) => A.map((_, i) => slip(i, s)))
-    return starts.map((i) => {
-      let o: { d: number; up: number } | null = null
-      for (const g of all) {
-        const w = g.slice(i, i + W).filter((x) => x != null)
-        if (w.length < W * 0.7) continue
-        const d = share(w.map((x) => x.d), 0.3)
-        // One way all along: up for a while and down for a while is a slip in time, or the tracker's.
-        const [sum, sizes] = [w.reduce((n, x) => n + x.up, 0), w.reduce((n, x) => n + Math.abs(x.up), 0)]
-        const up = sizes && Math.abs(sum) / sizes >= tune.oneWay ? Math.abs(sum) / w.length : 0
-        if (!o || d < o.d) o = { d, up }
-      }
-      return o
-    })
+    let o: Apart = null
+    for (const s of near) {
+      const w = Array.from({ length: W }, (_, j) => slip(i + j, s)).filter((x) => x != null)
+      if (w.length < W * 0.7) continue
+      const d = share(w.map((x) => x.d), 0.3)
+      // One way all along: up for a while and down for a while is a slip in time, or the tracker's.
+      const [sum, sizes] = [w.reduce((n, x) => n + x.up, 0), w.reduce((n, x) => n + Math.abs(x.up), 0)]
+      const up = sizes && Math.abs(sum) / sizes >= tune.oneWay ? Math.abs(sum) / w.length : 0
+      if (!o || d < o.d) o = { d, up }
+    }
+    return o
   }
-  for (const [name, [upper, lower]] of LIMBS) {
-    const others = [PIECES[upper][2], PIECES[lower][2]] as const
-    const [A, B, A2, B2] = [ends(a, upper, lower), ends(h, upper, lower), ends(a, ...others), ends(h, ...others)]
-    const costs = compare(A, B)
-    // The tracker may take left for right in one of the videos for a while, in a turn: then each limb is
-    // where the other's other one is.
-    const crossed = [compare(A, B2), compare(A2, B)]
+  /** Where a hand is from its shoulder, or a foot from its hip. */
+  const ends = (of: (Shape | null)[], upper: number, lower: number): Ends =>
+    of.map((x) => {
+      const [u, l] = [x?.[upper], x?.[lower]]
+      return u && l ? [(u[0] + l[0]) / 2, (u[1] + l[1]) / 2] : null
+    })
+  const limbs = LIMBS.map(([name, [upper, lower]]) => {
+    const [A, B] = [ends(a, upper, lower), ends(h, upper, lower)]
+    const costs = starts.map((i) => compare(A, B, i))
     const known = costs.filter((x) => x != null).map((x) => x.d)
-    if (known.length < starts.length * 0.5) continue
     const usually = middle(known)
-    const bar = Math.max(tune.shape, usually * tune.usual)
-    /** Close to each other here: what is seen of this limb can be believed around then. */
-    const close = Math.max(tune.alike, usually * 1.5)
-    const alike = (i: number) => costs[i] != null && costs[i]!.d <= close
+    return { name, A, B, costs, seen: known.length >= starts.length * 0.5, bar: Math.max(tune.shape, usually * tune.usual), /** This close to each other is alike. */ close: Math.max(tune.alike, usually * 1.5) }
+  })
+  /** Whatever is seen of her there goes along with the dance. */
+  const dancing = (i: number) => limbs.every((l) => !l.costs[i] || l.costs[i]!.d <= l.close)
+  const turnedRound = (e: Ends): Ends => e.map((x) => x && [-x[0], x[1]])
+  for (const [k, { name, A, B, costs, seen, bar, close }] of limbs.entries()) {
+    if (!seen) continue
+    /** The same limb on the other side. */
+    const other = limbs[k ^ 1]
     for (const i of starts) {
       const c = costs[i]
       if (!c || c.d < bar || c.up < tune.up) continue
       const around = costs.slice(Math.max(0, i - W), i + W + 1).filter((x) => x != null)
       if (c.d < Math.max(...around.map((x) => x.d))) continue
-      // The dance moves and she stands there: she is waiting, or done. (Both still is a pose they hold.)
-      if (sheMoves[i] < tune.still && danceMoves[i] >= tune.still) continue
-      if (crossed.every((x) => x[i] && x[i]!.d <= close)) continue
-      // Before it and after it: at either end of a video she may be waiting, or on her way to the iPad.
+      if (waits(i)) continue
+      // The tracker may take left for right in one of the videos for a while, in a turn: then each limb is
+      // where the other's other one is, and with a back taken for a front it points the other way as well.
+      const crossed = (turn: (e: Ends) => Ends) => [compare(A, turn(other.B), i), compare(other.A, turn(B), i)].every((x) => x && x.d <= close)
+      if (crossed((e) => e) || crossed(turnedRound)) continue
+      // Just before and just after she dances along: otherwise she is only joining in, or has stopped.
       const sides = [-1, 1].map((way) => Array.from({ length: V }, (_, j) => i + way * (W + j)).filter((j) => costs[j]))
-      if (sides.some((by) => by.length < 5 || by.filter(alike).length < 3)) continue
-      const by = sides.flat()
-      if (by.filter(alike).length < by.length * tune.around) continue
+      if (sides.some((by) => by.length < 0.5 / step || by.filter(dancing).length < by.length * tune.around)) continue
       found.push({ part: name, from: time(i), to: time(i + W), weight: c.d / bar })
     }
   }
