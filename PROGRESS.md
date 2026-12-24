@@ -7,9 +7,13 @@
 
 ## Status
 
-- **Version 1.15.0 is built, not live** (branch `moments`, 2026-12-24): moments to watch again (see "Version
-  1.15" below). It waits for the owner's OK to push, and for one existing check (see "Waiting for the
-  owner" there). The steadier voice check of 1.14 goes out with it.
+- **Version 1.15.0 is live (2026-12-24), build 0d52860**, pull request 11 with the owner's OK: moments to watch
+  again (see "Version 1.15" below), and the steadier voice check. Merged after GitHub's iPad checks (run
+  51619440292) passed 360/360 the first time, the 16 tracker checks among them on GitHub's Mac (9.2 minutes).
+  The live site was checked in WebKit at iPad size: the version line and an older save unchanged, both ways up;
+  one cache of 372 files (361 clips); the tracker's four files the same as here; **Watch the arms** offered in
+  the right place on the two test films; two videos 34 thousandths of a second apart, and nothing sent off
+  the site; her home. Not yet tried: a real iPad, a real dancer.
 - **Version 1.14.0 is live (2026-12-24), build 058e631**, pull request 10 with the owner's OK: her video in
   time with the demo (see "Version 1.14" below). Merged after GitHub's iPad checks (run 51496990828) passed
   344/344, the recording job on its second try (see "Checks" there). The live site was checked in WebKit at
@@ -181,7 +185,7 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.15: moments to watch again (built 2026-12-24, not live)
+## Version 1.15: moments to watch again (live 2026-12-24)
 
 The owner (2026-12-24, "Go for the next major update") chose to have the app point out moments, with no
 scores, and "some of each" for where the dance is: a demo on the iPad, or only YouTube. The downloads were
@@ -266,13 +270,13 @@ films to test with (the full model and the films are not in the repo).
   an idea for later: two mistakes half a second apart were then found in 40 pairs of 40 instead of 14. Nobody
   has tried to break it yet.
 - **Not tried:** a real iPad (speed, heat, memory), a child, a real room, loose clothes, long hair over the
-  arms, any real dancer, iPhone videos of a dance, GitHub's Mac. Google's notes don't mention tests on children.
+  arms, any real dancer, iPhone videos of a dance. Google's notes don't mention tests on children.
 - **New checks:** unit `moments`, `moments-kept`, `watch-along`, `watch-guard`, `body-files`,
   `body-tracker`; WebKit `moments` and `moments-offline` (the real tracker on two films of a drawn dancer;
-  `tests/fixtures/make-dance-video.mjs` makes them). Both are set up to run on GitHub's Mac, in a step of their own;
-  they haven't run there yet. Where a button has to come, they play at half speed: at full speed they failed whenever this Mac was busy, as the app
-  gave up at 200 ms a look, as it should (147 to 217 ms here, on battery). If it still gives up, they open the
-  page again, twice at most; any other answer fails, by name. Full speed is covered by `watch-along` and the
+  `tests/fixtures/make-dance-video.mjs` makes them). Both run on GitHub's Mac, in a step of their own (16 of 16 the
+  first time, none on a second try). Where a button has to come, they play at half speed: at full speed they
+  failed whenever this Mac was busy, as the app gave up at 200 ms a look, as it should (147 to 217 ms here, on
+  battery). If it still gives up, they open the page again, twice at most; any other answer fails, by name. Full speed is covered by `watch-along` and the
   measurements above.
 - **One existing check changed, with the owner's OK (2026-12-24):** the one in `tests/unit/lyrics.test.ts` that lists
   every file allowed to use the network has a fourth named exception, `src/media/body-files.ts`: one call, to
