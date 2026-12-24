@@ -206,24 +206,29 @@ films to test with (the full model and the films are not in the repo).
   in a row while it was on, this version leaves that iPad alone (`src/media/watch-guard.ts`).
 - **Finding them** (`src/model/moments.ts`): how high a hand is from its shoulder and a foot from its hip, in
   body lengths, over 1.2 seconds. It has to stand out from how the two usually compare and go one way, and
-  just before and just after it everything seen of her has to go along with the dance. It is no difference
-  when she stands there while the dance goes on (waiting, or done), when the tracker takes left for right or a
-  back for a front for a while (a turn), or when two other videos of hers have it too (her own way). A turn the
-  tracker gets wrong looks like her using the other arm, which is worth watching again: her legs tell which.
-  A teacher filmed from behind works. "When the moves start" is offered only when both places in the song
-  are known by sound.
+  just before and just after it (or before it began and after it ended, when it lasts a whole phrase)
+  everything seen of her has to go along with the dance. It is no difference while one of the two only stands
+  there at the start or the end, when the tracker takes left for right for a while (her shoulders and hips say
+  so) or a back for a front (that looks like her using the other arm, which is worth watching again: her legs
+  tell which), or when two other videos of hers have it too (her own way). A teacher filmed from behind works.
+  "When the moves start" is offered only when both places in the song are known by sound.
 - **Measured, with made-up dancers only.** Drawn dancers seen by the real tracker, nothing planted: silent for
   60 pairs of 60, and for one old film against itself, 16 of 16. One clear change planted: found in 50 of 100
-  pairs, always the right one, nothing else said. With simulated bodies, 200 pairs each: nothing planted, 5
-  false buttons; a rough tracker, 2; another dance or standing still, 0. With 120 pairs each: she waits 3 to 7
-  seconds before she joins in, or stops 5 or 6 seconds early, 0; waits without standing still, 1 at most; stops
-  for 3 seconds in the middle, 3, and for 5 seconds, 0; she lifts the other arm, found in 107 or more. Only the
-  teacher turns and the tracker takes that back for a front: 6 at most, but 36 when both dance with straight
-  legs, as nothing in the points tells it from the other arm then. A stop of 2 seconds in the middle gives a
-  button on 18: she did leave something out. Looking less often makes it say less, not something else: the test
-  film's moment is found every time at 9 looks a second, 9 times in 10 at 6, in about a third at 5, never
-  under 4. Deciding takes 40 ms for 12 seconds of dance and
-  0.3 s for three minutes, on this Mac.
+  pairs, always the right one, nothing else said. With simulated bodies, 200 pairs each: nothing planted, 6
+  false buttons; a rough tracker, 2; another dance or standing still, 0. With 120 pairs each: either of the two
+  waits 3 to 7 seconds, or stops as early, 0 (up to 1 in 20 in a slow dance); her arm down where it is up, for
+  2 to 5 seconds, found in 112 or more, for one second in 80; the other arm, 108 or more; left for right, 0; only
+  one of them turns and the tracker takes that back for a front, 5 at most. Looking less often makes it say
+  less, not something else: the test film's moment is found every time at 8 to 9 looks a second, 9 times in 10
+  at 6, in about a third at 5, never under 4. Deciding takes 0.05 s for 12 seconds of dance and half a second
+  for three minutes, on this Mac on battery.
+- **What it can't see, and says nothing about:** anything in the first or last second and a half of a part, so a
+  wrong final pose; a knee lifted or a step with the other foot (of the legs, only a high kick); a few seconds
+  danced the other way round, which looks like a turn; the other arm in a dance that is the same on both sides;
+  half of the clear differences when she dances small. **What it may get wrong:** only one of the two turns
+  round, the tracker takes the back for a front, and both have straight legs: a button on 37 of 120. When she
+  stops for a few seconds in the middle there may be a button there, nearly always in a slow dance: that is
+  meant, as she did leave something out.
 - **Three designs, a judge and an attack (2026-12-24)** came before the build. The attack ran the rule on cases
   nobody had tried and found the two worst faults: a button on 117 of 120 pairs when she waits before she
   dances and stops early, and on up to 67 of 120 when the tracker takes left for right.
@@ -231,11 +236,16 @@ films to test with (the full model and the films are not in the repo).
   The rule: the fix for waiting held for 2 seconds only (a button on 24 of 120 when she waits 6 seconds, 67
   when she fidgets), and its check would have passed without it; a back taken for a front gave up to 44 of 120.
   The first answer to that one, the reviewer's own, would have hidden every time she lifts the other arm; the
-  one who checked it saw that. Now as measured above, with no planted change lost, and the rule was broken on
-  purpose in 15 ways: each time a check fails. The screens: nudged while the two play, the moments went by the
-  old line-up; a page she had left could still start the tracker; two pages waiting for one download got it once; the page
+  one who checked it saw that. The screens: nudged while the two play, the moments went by the old line-up; a
+  page she had left could still start the tracker; two pages waiting for one download got it once; the page
   dying while the tracker starts didn't count; a full iPad fetched the 20 MB again each time; **Videos** didn't
   say when the app had given up on this iPad, or that the tracker wouldn't run. All fixed, with checks.
+- **A second attack, on the rule after those fixes (2026-12-24)**, found that they had cost something: a mistake of
+  4 seconds was found in 9 pairs of 60 (55 before them, 59 now), the other arm straight up in 2 of 60 when she
+  stands on both feet, and with one arm out of sight left for right gave a button on up to 15 of 60 (now 0).
+  Its two halves were to be checked by others; the Mac lost its connection, so each claim was measured again here
+  instead, against every case tried before. Then the rule was broken on purpose in 20 ways: a check fails for 19.
+  The other, how still is still in a slow dance, makes a difference too small for a check to see.
 - **Not tried:** a real iPad (speed, heat, memory), a child, a real room, loose clothes, long hair over the
   arms, real iPhone videos of a dance. Google's notes don't mention tests on children.
 - **New checks:** unit `moments`, `moments-kept`, `watch-along`, `watch-guard`, `body-files`,

@@ -206,7 +206,8 @@ and when the app isn't sure she sees nothing.
   behind them, plain light, the camera standing still and within about four metres. A studio demo with a
   mirror or other dancers in it will usually give nothing.
 - **Expect one moment, or none.** With the made-up dancers it was tested on, it found about half of the
-  clear differences, and it leaves out small ones on purpose.
+  clear differences, and it leaves out small ones on purpose. It sees arms best. Of the legs it only sees a
+  high kick, and it can't see anything in the first and last second or two of a part, such as the final pose.
 - **Videos** in the grown-ups' area says what came of the last look, and why when it found nothing.
 - **It needs about 20 MB on the iPad**, fetched once by itself the first time there is something to compare,
   and iPadOS 17 or later. After that it works offline.
