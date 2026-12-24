@@ -9,9 +9,13 @@ import type { BodyTracker } from './body-tracker'
 
 /** At most this many looks at a second of video. */
 const EACH_S = 10
-/** Usually slower than this to answer, once it has had time to warm up: too slow (ms, and pictures). */
+/**
+ * Usually slower than this to answer (ms, at full speed; at half speed there is twice the time): too few looks
+ * to find anything, and a warm iPad for nothing. Over so many answers, about four seconds of it: every iPad
+ * is busy for a moment now and then.
+ */
 const SLOW_MS = 200
-const WARM = 12
+const ANSWERS = 40
 
 export interface WatchAlong {
   tracks(): { demo: Track; mine: Track }
@@ -43,8 +47,8 @@ export function watchAlong(tracker: BodyTracker, demo: HTMLVideoElement, mine: H
           busy = false
           if (!s) return
           looks.set(slot, { t, ...s })
-          took.push(performance.now() - asked)
-          if (took.length < WARM) return
+          took.push((performance.now() - asked) * v.playbackRate)
+          if (took.length < ANSWERS) return
           if ([...took].sort((a, b) => a - b)[took.length >> 1] > SLOW_MS) end('busy')
           took.shift()
         },

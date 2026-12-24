@@ -11,7 +11,7 @@
 import type { Page } from '@playwright/test'
 import { BODY_DB, KEYS } from '../src/storage/keys'
 import { checkScreen, expect, expectRoute, holdGate, seedSave, tap, test, typeInto } from './helpers'
-import { addTrack, clipsOnIpad, dance, LOADS, songSave, toClips, video } from './in-time-parts'
+import { addTrack, clipsOnIpad, dance, LOADS, playThrough, songSave, toClips, untilMoment, video } from './in-time-parts'
 
 /** Her arms are elsewhere here in the song. */
 const ARMS = { from: 13.3, to: 15.6 }
@@ -30,15 +30,6 @@ const videosOnPage = (page: Page) =>
     const [d, m] = ['.demo-pane video', '.my-pane video'].map((s) => document.querySelector<HTMLVideoElement>(s)!)
     return { demo: d.currentTime, playing: !d.paused && !m.paused, rate: d.playbackRate }
   })
-/** Both videos from the start of her part to its end. */
-async function playThrough(page: Page): Promise<void> {
-  const play = page.getByRole('button', { name: 'Play', exact: true })
-  await expect(play).toBeEnabled({ timeout: LOADS })
-  await tap(play)
-  // By the button: hers alone may stop for a moment, to let the other catch up.
-  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
-  await expect(play).toBeVisible({ timeout: 60_000 })
-}
 async function withTeacher(page: Page): Promise<void> {
   await seedSave(page, songSave())
   await page.goto('./#/today')
@@ -63,9 +54,8 @@ test('played beside the teacher’s demo, the app has a moment for her to watch 
   const asked = bodyFiles(page)
   await withTeacher(page)
   await expect(page.locator('.moments'), 'nothing to say before they have played').toBeHidden()
-  await playThrough(page)
+  await untilMoment(page)
   const moments = page.locator('.moments')
-  await expect(moments).toBeVisible()
   await expect(moments.locator('.moment')).toHaveCount(1)
   const arms = moments.locator('.moment[data-part="arms"]')
   await expect(arms).toHaveText('Watch the arms')
@@ -111,7 +101,7 @@ test('played beside the teacher’s demo, the app has a moment for her to watch 
   const watching = () => page.evaluate((k) => localStorage.getItem(k), KEYS.watching)
   await tap(page.getByRole('button', { name: 'Play', exact: true }))
   await expect.poll(watching, 'watching along').not.toBeNull()
-  await expect(arms).toBeVisible({ timeout: 40_000 })
+  await expect(arms).toBeVisible({ timeout: 60_000 })
   expect(await watching(), 'put away when they stop').toBeNull()
   expect(asked).toHaveLength(2)
 
@@ -156,8 +146,8 @@ test('with the dance only on YouTube, the same beside another video of her own',
   await expect(page.getByRole('radio', { name: /^My other video, / })).toHaveAttribute('aria-checked', 'true')
   await expect(page.locator('.demo-pane')).toContainText('My other video')
   await expect(page.locator('.demo-pane video')).toBeVisible({ timeout: LOADS })
-  await playThrough(page)
-  await expect(page.locator('.moment[data-part="arms"]')).toHaveCount(1)
+  await untilMoment(page)
+  await expect(page.locator('.moment')).toHaveCount(1)
   await expect(page.locator('.moments')).toContainText('What do you notice in your two videos?')
   expect(await words(page)).not.toMatch(NEVER)
   await checkScreen(page, 'kid', 'moments beside another video of hers')

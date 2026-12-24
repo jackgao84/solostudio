@@ -202,7 +202,7 @@ films to test with (the full model and the films are not in the repo).
   fits), and the worker closes every way out to the network before the tracker starts (`body-seal.ts`).
 - **Watching along** (`src/media/watch-along.ts`): up to ten looks a second of each video while it plays, each
   picture both as it is and flipped: where the two answers differ, it isn't believed. It stops by itself if a
-  look usually takes over 200 ms, and if the page died twice in a row while it was on, this version leaves
+  look usually takes over 200 ms for about four seconds (twice that at half speed), and if the page died twice in a row while it was on, this version leaves
   that iPad alone.
 - **Finding them** (`src/model/moments.ts`): how high a hand is from its shoulder and a foot from its hip, in
   body lengths, over 1.2 seconds. It has to stand out from how the two usually compare, go one way, and be
@@ -223,7 +223,7 @@ films to test with (the full model and the films are not in the repo).
   she waits before she dances and stops early, and on up to 67 of 120 when the tracker takes left for right.
 - **Not tried:** a real iPad (speed, heat, memory), a child, a real room, loose clothes, long hair over the
   arms, real iPhone videos of a dance. Google's notes don't mention tests on children.
-- **New checks:** unit `moments`, `moments-kept`, `body-files`; WebKit `moments` and `moments-offline` (the
+- **New checks:** unit `moments`, `moments-kept`, `watch-along`, `body-files`; WebKit `moments` and `moments-offline` (the
   real tracker on two films of a drawn dancer; `tests/fixtures/make-dance-video.mjs` makes them). Both run on
   GitHub's Mac, with the recording specs.
 - **Waiting for the owner:** the check in `tests/unit/lyrics.test.ts` that lists every file allowed to use the network

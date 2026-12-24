@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BODY_DB } from '../src/storage/keys'
 import { expect, expectRoute, holdGate, seedSave, tap, test, typeInto } from './helpers'
-import { addTrack, LOADS, songSave, toClips, video } from './in-time-parts'
+import { addTrack, LOADS, songSave, toClips, untilMoment, video } from './in-time-parts'
 
 const PORTS: Record<string, number> = { 'ipad-portrait': 4301, 'ipad-landscape': 4302 }
 const portFor = (project: string): number => PORTS[project] ?? 4303
@@ -69,10 +69,7 @@ test('with no network, the app still has a moment for her to watch again', async
     await page.reload()
     await expectRoute(page, '/clips')
     await tap(page.getByRole('button', { name: 'Watch in time' }).first())
-    const play = page.getByRole('button', { name: 'Play', exact: true })
-    await expect(play).toBeEnabled({ timeout: LOADS })
-    await tap(play)
-    await expect(page.locator('.moment[data-part="arms"]')).toBeVisible({ timeout: 60_000 })
+    await untilMoment(page)
     for (let i = problems.length - 1; i >= 0; i--) if (CUT.test(problems[i])) problems.splice(i, 1)
   } finally {
     if (server.exitCode === null) server.kill('SIGTERM')

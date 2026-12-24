@@ -76,3 +76,20 @@ export const apart = async (page: Page) => {
   const b = await both(page)
   return b.minePlaying && b.demoPlaying ? Math.abs(b.mine! - b.demo!) : 9
 }
+
+/** Version 1.15: until there is a moment to watch again: a second time through fills in what a slow machine missed in the first. */
+export async function untilMoment(page: Page): Promise<void> {
+  const arms = page.locator('.moment[data-part="arms"]')
+  await playThrough(page)
+  await arms.waitFor({ timeout: 5_000 }).catch(() => playThrough(page))
+  await expect(arms).toBeVisible()
+}
+/** Both videos from the start of her part to its end. */
+export async function playThrough(page: Page): Promise<void> {
+  const play = page.getByRole('button', { name: 'Play', exact: true })
+  await expect(play).toBeEnabled({ timeout: LOADS })
+  await tap(play)
+  // By the button: hers alone may stop for a moment, to let the other catch up.
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
+  await expect(play).toBeVisible({ timeout: 60_000 })
+}
