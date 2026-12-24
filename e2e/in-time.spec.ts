@@ -289,6 +289,21 @@ test('a video that won’t load says so, with Try again', async ({ page }) => {
     })
   })
   const noDemo = (on: boolean) => page.evaluate((on) => ((window as unknown as { __noDemo: boolean }).__noDemo = on), on)
+  await page.addInitScript(() => {
+    const decode = BaseAudioContext.prototype.decodeAudioData
+    const w = window as unknown as { __listening: (on: boolean) => void }
+    let held: Promise<void> | null = null
+    let release = () => undefined as void
+    w.__listening = (on) => {
+      release()
+      held = on ? new Promise<void>((r) => (release = r)) : null
+    }
+    BaseAudioContext.prototype.decodeAudioData = async function (this: BaseAudioContext, ...a: Parameters<typeof decode>) {
+      if (held) await held
+      return decode.apply(this, a)
+    }
+  })
+  const listening = (on: boolean) => page.evaluate((on) => (window as unknown as { __listening: (on: boolean) => void }).__listening(on), on)
   await seedSave(page, songSave())
   await page.goto('./#/today')
   await holdGate(page)
@@ -296,12 +311,33 @@ test('a video that won’t load says so, with Try again', async ({ page }) => {
   await addDemo(page)
   await expect(page.locator('.add-local .form-status')).toContainText('3 sections', { timeout: 30_000 })
   await toClips(page)
-  // She goes elsewhere while the app listens: her video is kept, and she is told when she is back.
+  // She goes elsewhere while the app listens (held here until she has gone): her video is kept, and she is told when she is back.
+  const back = async () => {
+    // By tapping, as she would: opening the address would restart the app.
+    await openMore(page)
+    await tap(page.getByRole('button', { name: 'My clips' }))
+    await expectRoute(page, '/clips')
+  }
+  const added = page.locator('.clip-added')
+  await listening(true)
   await addMine(page)
+  await expect(added).toContainText('Listening')
   await tap(page.getByRole('button', { name: 'Today' }))
+  await expectRoute(page, '/today')
+  await back()
+  await expect(added, 'still at it').toContainText('Listening')
+  await tap(page.getByRole('button', { name: 'Today' }))
+  await expectRoute(page, '/today')
+  expect(await clipsOnIpad(page)).toEqual([])
+  await listening(false)
   await expect.poll(async () => (await clipsOnIpad(page)).length, { timeout: 30_000 }).toBe(1)
-  await toClips(page)
-  await expect(page.locator('.clip-added')).toContainText('Chorus')
+  await back()
+  await expect(added).toContainText('Chorus')
+  // Said once: after that, her video is in the list.
+  await tap(page.getByRole('button', { name: 'Today' }))
+  await back()
+  await expect(page.locator('.clip-row')).toHaveCount(1)
+  await expect(added).toBeHidden()
   const watch = page.locator('.clip-row').getByRole('button', { name: 'Watch in time' })
   await expect(watch).toBeVisible({ timeout: 30_000 })
   await noDemo(true)
