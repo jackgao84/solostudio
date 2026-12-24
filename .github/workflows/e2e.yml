@@ -17,7 +17,7 @@ permissions:
 env:
   RECORDING_SPECS: >-
     e2e/countin-everywhere.spec.ts e2e/filming.spec.ts e2e/guide.spec.ts
-    e2e/recording.spec.ts e2e/short-recording.spec.ts e2e/youtube.spec.ts
+    e2e/in-time-filming.spec.ts e2e/recording.spec.ts e2e/short-recording.spec.ts e2e/youtube.spec.ts
 
 jobs:
   e2e:

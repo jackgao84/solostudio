@@ -8,7 +8,7 @@
 ## Status
 
 - **Version 1.14.0 is built on branch `in-time`, not live:** her video in time with the demo (see "Version
-  1.14" below). It is pull request 10, for GitHub's checks; going live waits for the owner's OK.
+  1.14" below). It is pull request 10; the owner's OK to go live came on 2026-12-24, once GitHub's checks pass.
 - **Version 1.13.0 is live (2026-12-24), build cbdc0c3**, pull request 9 with the owner's OK: one button
   starts her day (see "Version 1.13" below). Merged after GitHub's iPad checks (run 51408241934) all
   passed; the WebKit download stalled twice and the job was rerun each time. The live site was checked in
@@ -221,11 +221,12 @@ is the second, and needs a trial on the iPad first.
 - **Checks (2026-12-24):** 628 unit checks pass. In the night this Mac ran out of memory and could not open
   a page, so the iPad checks waited for the morning. The new screen's 14 then passed, each three times or
   more, after one of them was put right: it opened the address again, which restarts the app, and on a
-  quick Mac the listening was over before she had left. The whole set runs on pull request 10, opened with
-  the owner's OK; it is not to be merged until the owner says so.
+  quick Mac the listening was over before she had left. Then every iPad check passed here, 344 of 344. On
+  GitHub (pull request 10) the two that film failed at first, as Linux WebKit has no MediaRecorder: they
+  are now in `in-time-filming.spec.ts`, with the recording specs that run on GitHub's Mac.
 - **Measured in WebKit at iPad size:** playing side by side at full speed, the two stay 18 to 28 thousandths
   of a second apart, about one frame.
-- **New checks:** `in-time` and `pair-player` (unit), `in-time` (e2e), and two small iPhone-style videos of
+- **New checks:** `in-time` and `pair-player` (unit), `in-time` and `in-time-filming` (e2e), and two small iPhone-style videos of
   made-up music in `tests/fixtures` (`make-video.swift` made them). No existing check changed.
 
 - D58. A match by hand is one move in both videos, not times: it works for any two videos, and she can do it.
