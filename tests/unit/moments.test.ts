@@ -68,7 +68,7 @@ describe('what the app may point out', () => {
       if (right.some((m) => m.part === part)) found++
       elsewhere += f.moments.length - right.length
     }
-    expect(found, 'found').toBeGreaterThanOrEqual(part === 'arms' ? 30 : 22)
+    expect(found, 'found').toBeGreaterThanOrEqual(part === 'arms' ? 32 : 22)
     expect(elsewhere, 'said of another place').toBe(0)
   })
 
@@ -80,7 +80,7 @@ describe('what the app may point out', () => {
     ['practised at 75%, from two seconds into the dance', false, (s) => [teacher(s), hers(s, other(s, 'arms', 10, 14), { from: 2, speed: 0.75, seconds: 14 / 0.75 }), { shift: -2 / 0.75, rate: 1 / 0.75 }, { from: 2, to: 16 }]],
   ])('%s, it is found as often', (_, turned, pair) => {
     const all = MANY.map((s) => findMoments(...pair(s)))
-    expect(all.filter((f) => near(f, 5, 7).some((m) => m.part === 'arms')).length).toBeGreaterThanOrEqual(22)
+    expect(all.filter((f) => near(f, 5, 7).some((m) => m.part === 'arms')).length).toBeGreaterThanOrEqual(24)
     expect(all.flatMap((f) => f.moments.filter((m) => m.to < 5 || m.from > 7)), 'and nothing else').toEqual([])
     expect(new Set(all.map((f) => f.turned))).toEqual(new Set([turned]))
   })
@@ -144,7 +144,19 @@ describe('what the app may point out', () => {
       MANY.filter((s) => findMoments(swap(teacher(s), 6, 6 + seconds, true), hers(s), SAME, WHOLE).moments.length),
     ]
     expect(left.length, 'left for right').toBeLessThanOrEqual(1)
-    expect(back.length, 'a back for a front').toBeLessThanOrEqual(1)
+    expect(back.length, 'a back for a front').toBeLessThanOrEqual(3)
+  })
+
+  // What a turn looks like when the tracker gets it wrong, but for the legs; and the most ordinary mix-up there is.
+  it.each([['out to the side', 90], ['up and out', 135], ['straight up', 170]] as const)('she lifts the other arm, %s: found, and by name', (_, arm) => {
+    const [from, to] = [12, 16]
+    const lifts = (right: boolean) => (right ? { la: 10, le: 0, ra: arm, re: 0 } : { la: arm, le: 0, ra: 10, re: 0 })
+    const all = MANY.map((s) => {
+      const d = routine(s, COUNTS).map((p, i) => (i >= from && i < to ? { ...p, ...lifts(false) } : p))
+      return findMoments(looksOf(d, {}, { seconds: SECONDS, seed: s }), looksOf(d, { change: (i) => (i >= from && i < to ? lifts(true) : null) }, { seconds: SECONDS, seed: s + 9000, body: { h: 1.28 } }), SAME, WHOLE)
+    })
+    expect(all.filter((f) => near(f, from / 2, to / 2).some((m) => m.part === 'arms')).length).toBeGreaterThanOrEqual(34)
+    expect(all.flatMap((f) => f.moments.filter((m) => m.to < from / 2 || m.from > to / 2)), 'and nothing else').toEqual([])
   })
 
   it('a pose they both hold, with her arm somewhere else, is found', () => {

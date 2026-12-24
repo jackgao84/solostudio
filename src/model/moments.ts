@@ -15,6 +15,7 @@ const PIECES = [
   [P.lh, P.lk, 5], [P.rh, P.rk, 4], [P.lk, P.la, 7], [P.rk, P.ra, 6],
 ] as const
 const EVERY = [0, 1, 2, 3, 4, 5, 6, 7]
+const [ARMS, LEGS] = [EVERY.slice(0, 4), EVERY.slice(4)]
 /** One limb at a time, left and right next to each other: a leg that does something else would be lost in the middle of the two. */
 const LIMBS = [
   ['arms', [0, 2]], ['arms', [1, 3]],
@@ -229,7 +230,7 @@ const GAP_S = 1
 const KNOWN = 0.6
 /** More different than this, whatever the rest: the two aren't doing the same. */
 const UNLIKE = 0.75
-/** Which way round she dances it is only settled when the others are this much worse. */
+/** Which way round she dances it, or is seen, is only settled when the others are this much worse. */
 const SETTLED = 0.8
 /** Lined up by sound, the two are at most this far out (seconds); more, and "when" may only be the line-up. */
 const IN_TIME = 0.15
@@ -326,8 +327,8 @@ function standsOut(a: (Shape | null)[], h: (Shape | null)[], usual: number, L: n
   const n = a.length
   const W = Math.round(1.2 / step)
   const shifts = Array.from({ length: 2 * L + 1 }, (_, i) => i - L)
-  const gaps = (i: number, late: number, pieces: readonly number[], least: number, len: number) => Array.from({ length: len }, (_, j) => apart(a[i + j] ?? null, h[i + j + L + late] ?? null, pieces, least))
-  const cost = (i: number, late: number, pieces: readonly number[], least: number, len = W) => mean(gaps(i, late, pieces, least, len), len * 0.6)
+  const cost = (i: number, late: number, pieces: readonly number[], least: number, len = W, of = h) =>
+    mean(Array.from({ length: len }, (_, j) => apart(a[i + j] ?? null, of[i + j + L + late] ?? null, pieces, least)), len * 0.6)
   const slack = Math.round(EVEN / step)
   const near = shifts.filter((s) => Math.abs(s - usual) <= slack)
   const starts = Array.from({ length: Math.max(0, n - W) }, (_, i) => i)
@@ -422,6 +423,7 @@ function standsOut(a: (Shape | null)[], h: (Shape | null)[], usual: number, L: n
   /** Whatever is seen of her there goes along with the dance. */
   const dancing = (i: number) => limbs.every((l) => !l.costs[i] || l.costs[i]!.d <= l.close)
   const turnedRound = (e: Ends): Ends => e.map((x) => x && [-x[0], x[1]])
+  const [leftForRight, backForFront] = [h.map(swapped), h.map(swapped).map(negated)]
   for (const [k, { name, A, B, costs, seen, bar, close }] of limbs.entries()) {
     if (!seen) continue
     /** The same limb on the other side. */
@@ -434,8 +436,11 @@ function standsOut(a: (Shape | null)[], h: (Shape | null)[], usual: number, L: n
       if (waits(i)) continue
       // The tracker may take left for right in one of the videos for a while, in a turn: then each limb is
       // where the other's other one is, and with a back taken for a front it points the other way as well.
+      // But she may just as well have used her other arm, and that is one to watch again. Her legs tell.
       const crossed = (turn: (e: Ends) => Ends) => [compare(A, turn(other.B), i), compare(other.A, turn(B), i)].every((x) => x && x.d <= close)
-      if (crossed((e) => e) || crossed(turnedRound)) continue
+      const rest = (of: (Shape | null)[]) => Math.min(...near.map((s) => cost(i, s, k < 2 ? LEGS : ARMS, 3, W, of) ?? 9))
+      if (crossed((e) => e) && !(rest(h) < rest(leftForRight) * SETTLED)) continue
+      if (crossed(turnedRound) && rest(backForFront) < rest(h) * SETTLED) continue
       // Just before and just after she dances along: otherwise she is only joining in, or has stopped.
       const sides = [-1, 1].map((way) => Array.from({ length: V }, (_, j) => i + way * (W + j)).filter((j) => costs[j]))
       if (sides.some((by) => by.length < 0.5 / step || by.filter(dancing).length < by.length * tune.around)) continue
