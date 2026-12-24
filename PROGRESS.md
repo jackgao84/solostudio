@@ -8,7 +8,7 @@
 ## Status
 
 - **Version 1.14.0 is built on branch `in-time`, not live:** her video in time with the demo (see "Version
-  1.14" below). It waits for the owner's OK.
+  1.14" below). It is pull request 10, for GitHub's checks; going live waits for the owner's OK.
 - **Version 1.13.0 is live (2026-12-24), build cbdc0c3**, pull request 9 with the owner's OK: one button
   starts her day (see "Version 1.13" below). Merged after GitHub's iPad checks (run 51408241934) all
   passed; the WebKit download stalled twice and the job was rerun each time. The live site was checked in
@@ -218,9 +218,13 @@ is the second, and needs a trial on the iPad first.
   in time; a demo heard on an earlier track was never heard again on the new one; a video could be filed
   under the wrong part while the words waited for the line-up tap; Play both after filming stuck on a demo
   that can't be opened; one child's waiting video was lost when a sister added one; and "Listening" stayed.
-- **Checks so far (2026-12-24):** 628 unit checks pass. **The iPad checks have not run on this version yet:**
-  this Mac ran out of memory in the night and could not open a page within two minutes, even one at a time.
-  Before the review, 339 of 340 had passed.
+- **Checks (2026-12-24):** 628 unit checks pass. In the night this Mac ran out of memory and could not open
+  a page, so the iPad checks waited for the morning. The new screen's 14 then passed, each three times or
+  more, after one of them was put right: it opened the address again, which restarts the app, and on a
+  quick Mac the listening was over before she had left. The whole set runs on pull request 10, opened with
+  the owner's OK; it is not to be merged until the owner says so.
+- **Measured in WebKit at iPad size:** playing side by side at full speed, the two stay 18 to 28 thousandths
+  of a second apart, about one frame.
 - **New checks:** `in-time` and `pair-player` (unit), `in-time` (e2e), and two small iPhone-style videos of
   made-up music in `tests/fixtures` (`make-video.swift` made them). No existing check changed.
 
