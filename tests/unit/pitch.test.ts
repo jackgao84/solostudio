@@ -152,6 +152,25 @@ describe('which note she is on', () => {
     expect(breathing.filter((h) => h.hz > 0).length / breathing.length).toBeLessThan(0.02)
   })
 
+  it('learns a steady hum in the room and lets it be, and still hears her over it', () => {
+    const hum = tone(196, 6, SR, gainOf(-46))
+    const alone = hearAll(hum, SR)
+    expect(alone.filter((h) => h.at > 0.5 && h.hz > 0)).toEqual([])
+    const with440 = Float32Array.from(hum)
+    tone(440, 2, SR, 0.1).forEach((v, i) => (with440[SR * 3 + i] += v))
+    const over = hearAll(with440, SR).filter((h) => h.at > 3.1 && h.at < 4.9)
+    expect(over.every((h) => h.hz > 0 && Math.abs(centsOff(h.hz, 69)) < 15)).toBe(true)
+  })
+
+  it('drops a lone odd reading: her line never jumps away for one moment and straight back', () => {
+    let lone = 0
+    for (const kid of [2, 3]) {
+      const h = hearAll(sung(kid, 51, 20).sound, SR).map((x) => (x.hz > 0 ? semitoneOf(x.hz) : NaN))
+      for (let i = 1; i + 1 < h.length; i++) if (Math.abs(h[i] - h[i - 1]) > 3 && Math.abs(h[i] - h[i + 1]) > 3 && Math.abs(h[i - 1] - h[i + 1]) < 1) lone++
+    }
+    expect(lone).toBe(0)
+  })
+
   it('finds far fewer held notes in talking than in singing', () => {
     const r = rng(8)
     const talk = voice(speak(r, { from: 0.5, to: 20 }), KIDS[0], r, 20)
