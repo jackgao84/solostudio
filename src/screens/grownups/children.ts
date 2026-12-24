@@ -82,9 +82,9 @@ export const childrenScreen: Screen = (root) => {
             h(
               'div',
               { class: 'row' },
-              confirmButton('Take off this iPad’s list', 'Tap again to take them off (their save stays on the iPad)', () => {
+              confirmButton('Take off this iPad’s list', 'Tap again to take them off (their save, videos and recordings stay on the iPad)', () => {
                 removeChild(p.id)
-                status.replaceChildren(savedNote('Taken off the list. Their save is still kept on this iPad.'))
+                status.replaceChildren(savedNote('Taken off the list. Their save, videos and recordings are still kept on this iPad.'))
                 draw()
               }),
             ),

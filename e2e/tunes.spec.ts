@@ -4,12 +4,17 @@
  *    words in another part get the same tune. It can be taken away again.
  *  - With the singer's voice as a file, the app finds every line's tune by itself; nothing reaches her until a
  *    grown-up keeps it, a part at a time.
+ *  - A tune nobody has heard to the end can't be kept, from the part or from the line; and two lines with the same
+ *    words in one part each keep their own.
+ *  - It is not looked for at line times that are only spread evenly; tapped along since, it is looked for by itself.
  *  - Test the microphone says plainly whether the iPad hears her.
+ *  - However it is tapped, no microphone and no key is left on.
  * Every sound is made on the spot; no real microphone is used (see singer.ts).
  */
 import type { Page } from '@playwright/test'
+import type { SaveData } from '../src/storage/schema'
 import { checkScreen, expectRoute, holdGate, readSave, seedSave, setUpSave, tap } from './helpers'
-import { expect, mic, sing, test } from './singer'
+import { expect, loseMic, mic, sing, test } from './singer'
 
 const RATE = 22050
 /** 16-bit mono WAV bytes. */
@@ -110,9 +115,9 @@ test('tap a line on the keys, put it right, keep it, and the same words get it t
   await expect.poll(async () => (await readSave(page)).sections.flatMap((s) => s.lines).filter((l) => l.tune).length).toBe(0)
 })
 
-test('with the singer’s voice as a file, the app finds the tunes by itself and she gets what is kept', async ({ page }) => {
-  test.setTimeout(150_000)
-  await seedSave(page, setUpSave())
+/** Her track and the singer's voice, loaded as a grown-up does, and then the page. */
+async function withVoice(page: Page, d: SaveData): Promise<void> {
+  await seedSave(page, d)
   await page.goto('./#/today')
   await holdGate(page)
   await tap(page.getByRole('button', { name: 'Her track' }))
@@ -123,6 +128,14 @@ test('with the singer’s voice as a file, the app finds the tunes by itself and
   await expect(page.locator('.guide-status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 })
   await tap(page.getByRole('button', { name: 'Done' }))
   await tap(page.getByRole('button', { name: 'Tunes for singing' }))
+}
+
+test('with the singer’s voice as a file, the app finds the tunes by itself and she gets what is kept', async ({ page }) => {
+  test.setTimeout(150_000)
+  const d = setUpSave()
+  // The part ends with the words it began with, to another tune.
+  d.sections[0].lines[3].lyric = d.sections[0].lines[0].lyric
+  await withVoice(page, d)
   const part = page.locator('.tune-part').first()
   await expect(page.getByText('The app found a tune for 12 of 12 lines.')).toBeVisible({ timeout: 60_000 })
   await checkScreen(page, 'grownup', 'Tunes for singing, found')
@@ -144,8 +157,122 @@ test('with the singer’s voice as a file, the app finds the tunes by itself and
   sections[0].lines.forEach((l, i) => expect(l.tune!.notes.map((n) => n[2]), l.id).toEqual(TUNES[i]))
   expect(sections[0].lines[1].tune).toMatchObject({ by: 'voice', on: 'file:practice-track.wav:27' })
   expect(sections[1].lines.some((l) => l.tune)).toBe(false)
+
+  // One line by itself: not before it was heard to the end, and the other parts stop for it.
+  const next = page.locator('.tune-part').nth(1)
+  const line = row(page, sections[1].lines[0].id)
+  await tap(line.getByRole('button').first())
+  await expect(line.getByRole('button', { name: 'Keep it' })).toBeDisabled()
+  await expect(line.getByText('Hear it to the end, then you can keep it.')).toBeVisible()
+  await tap(line.getByRole('button', { name: 'Hear it' }))
+  await expect(line.getByRole('button', { name: 'Keep it' })).toBeEnabled()
+  await tap(line.getByRole('button', { name: 'Keep it' }))
+  await expect(next.getByText('1 of 4 lines kept')).toBeVisible()
+  await tap(part.getByRole('button', { name: 'Play this part' }))
+  await expect(part.getByRole('button', { name: 'Stop' })).toBeVisible()
+  await tap(next.getByRole('button', { name: 'Play this part' }))
+  await expect(next.getByRole('button', { name: 'Stop' })).toBeVisible()
+  await expect(part.getByRole('button', { name: 'Play this part' })).toBeVisible()
+  await tap(next.getByRole('button', { name: 'Stop' }))
   await page.goto('./#/sing/sec-1')
   await expect(page.locator('.sing-count')).toHaveText('Line 1 of 4')
+})
+
+test('lines only spread evenly are not looked at; once tapped along, the app looks by itself', async ({ page }) => {
+  test.setTimeout(180_000)
+  const d = setUpSave({ sections: 1 })
+  // As Set up leaves them: the part's start and end tapped, its lines a first guess.
+  d.sections[0].lines.forEach((l, i) => (l.time = [2, 3.75, 5.5, 7.25][i]))
+  await withVoice(page, d)
+  await expect(page.getByText('To find the tunes by itself, the app needs to know when each line starts. Tap along once with her track, in Sections.')).toBeVisible()
+  await expect(page.locator('.tunes-working')).toHaveCount(0)
+  await expect(page.locator('.tune-line__state').first()).toHaveText('No tune')
+  await checkScreen(page, 'grownup', 'Tunes for singing, before the lines are timed')
+  await tap(page.getByRole('button', { name: 'Sections', exact: true }))
+  await page.goto('./#/grownups/section/sec-1')
+  await page.getByLabel('Tap-along speed').selectOption('1')
+  await tap(page.getByRole('button', { name: 'Start tap-along' }))
+  const next = page.getByRole('button', { name: 'Next line' })
+  await expect(next).toBeVisible({ timeout: 15_000 })
+  for (const at of [2.4, 4, 5.6, 7.2]) {
+    await page.waitForFunction((t) => (document.querySelector('audio')?.currentTime ?? 99) >= t + 0.1, at, { timeout: 20_000 })
+    await next.dispatchEvent('click')
+  }
+  await expect(page.locator('.tapalong-done')).toBeVisible()
+  expect((await readSave(page)).sections[0].guessed).toBe(false)
+  await page.goto('./#/grownups/tunes')
+  await expect(page.getByText(/^The app found a tune for \d of 4 lines/)).toBeVisible({ timeout: 60_000 })
+  // Tapped along again later, it looks again: what it had found was cut at the old places.
+  await page.goto('./#/grownups/section/sec-1')
+  await tap(page.getByRole('button', { name: 'Start tap-along' }))
+  await expect(next).toBeVisible({ timeout: 15_000 })
+  await next.dispatchEvent('click')
+  await tap(page.getByRole('button', { name: 'Stop', exact: true }))
+  await page.goto('./#/grownups/tunes')
+  await expect(page.locator('.tunes-working')).toBeVisible()
+})
+
+test('no key and no microphone is left on, however it is tapped', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __tones: number }
+    w.__tones = 0
+    const start = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (this: OscillatorNode, ...at: [number?]) {
+      w.__tones++
+      this.addEventListener('ended', () => w.__tones--)
+      return start.apply(this, at)
+    }
+    // The iPad takes its time to ask.
+    const ask = MediaDevices.prototype.getUserMedia
+    MediaDevices.prototype.getUserMedia = async function (this: MediaDevices, asked?: MediaStreamConstraints) {
+      if (!asked?.video) await new Promise((r) => setTimeout(r, 500))
+      return ask.call(this, asked)
+    }
+  })
+  const tones = () => page.evaluate(() => (window as unknown as { __tones: number }).__tones)
+  const d = setUpSave()
+  await seedSave(page, d)
+  await page.goto('./#/today')
+  await holdGate(page)
+  await tap(page.getByRole('button', { name: 'Tunes for singing' }))
+  const first = row(page, d.sections[0].lines[0].id)
+  await tap(first.getByRole('button').first())
+  await tap(first.getByRole('button', { name: 'Tap it on the keys' }))
+  // The other keys come while one is still down: it is let go, and counts.
+  await page.getByRole('button', { name: 'D4', exact: true }).dispatchEvent('pointerdown')
+  await page.waitForTimeout(300)
+  await tap(first.getByRole('button', { name: 'Higher keys' }))
+  await expect.poll(tones).toBe(0)
+  await expect(first.locator('.tune__box')).toHaveCount(1)
+  // Closed while one is down.
+  await page.getByRole('button', { name: 'D5', exact: true }).dispatchEvent('pointerdown')
+  await expect.poll(tones).toBeGreaterThan(0)
+  await tap(first.getByRole('button').first())
+  await expect.poll(tones).toBe(0)
+
+  // Sing it, tapped twice; then closed while the iPad is still asking.
+  await tap(first.getByRole('button').first())
+  await first.getByRole('button', { name: 'Sing it' }).dispatchEvent('click')
+  await first.getByRole('button', { name: 'Sing it' }).dispatchEvent('click')
+  await expect(first.getByText('Sing the line now')).toBeVisible()
+  await expect.poll(() => mic(page)).toMatchObject({ asked: 2, open: 1 })
+  await first.getByRole('button', { name: 'Sing it' }).dispatchEvent('click')
+  await tap(first.getByRole('button').first())
+  await page.waitForTimeout(900)
+  expect(await mic(page)).toMatchObject({ asked: 3, open: 0 })
+
+  await tap(page.locator('.topbar').getByRole('button', { name: 'Done' }))
+  const box = page.locator('.mic-test')
+  await box.getByRole('button', { name: 'Test the microphone' }).dispatchEvent('click')
+  await box.getByRole('button', { name: 'Test the microphone' }).dispatchEvent('click')
+  await expect(box.locator('.mic-test-result')).toContainText('for a few seconds')
+  await expect.poll(() => mic(page)).toMatchObject({ asked: 5, open: 1 })
+  // Taken away half way: that is what it says, and goes on saying.
+  await loseMic(page)
+  await expect(box.locator('.mic-test-result')).toHaveAttribute('data-result', 'refused')
+  await page.waitForTimeout(4500)
+  await expect(box.locator('.mic-test-result')).toHaveAttribute('data-result', 'refused')
+  expect(await mic(page)).toMatchObject({ open: 0 })
 })
 
 test('test the microphone', async ({ page }) => {

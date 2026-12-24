@@ -7,6 +7,7 @@ import { go, save, sectionById, sectionsInOrder, update } from '../../app/ctx'
 import type { Screen } from '../../app/router'
 import { forgetPlace } from '../../model/demo-marks'
 import { TAP_DEBOUNCE_MS, recordLineTap, wordsOf } from '../../model/sync'
+import { sameWords } from '../../model/tune'
 import { NUDGE_STEPS, formatTime, markEnd, markStart, nudge, playRange, spanOf, tapToMediaTime } from '../../model/timing'
 import { RangePlayer, type Player } from '../../media/player'
 import type { Line, Marks, Section } from '../../storage/schema'
@@ -67,14 +68,27 @@ export const sectionEditor: Screen = (root, { params }) => {
   const lineRow = (line: Line, i: number): HTMLElement => {
     const lyric = h('textarea', { name: 'lyric', rows: 2, 'aria-label': `Line ${i + 1}` }) as HTMLTextAreaElement
     lyric.value = line.lyric
-    lyric.addEventListener('change', () =>
+    // Version 1.16: a tune stays when a spelling is put right; for other words a grown-up may want it gone.
+    const old = h('div', { class: 'row', role: 'status', hidden: true })
+    lyric.addEventListener('change', () => {
+      const was = sec().lines[i].lyric
       edit((s) => {
         const l = s.lines[i]
         l.lyric = lyric.value.trim()
         const n = wordsOf(l.lyric).length
         l.breaths = l.breaths.filter((b) => b < n - 1)
-      }),
-    )
+      })
+      const l = sec().lines[i]
+      if (!l.tune || sameWords(was, l.lyric)) return
+      old.hidden = false
+      old.replaceChildren(
+        h('span', { class: 'note' }, 'This line has a tune, kept for the words it had. If the words are new, so is the tune.'),
+        button('Take the tune away', () => {
+          edit((s) => delete s.lines[i].tune)
+          old.replaceChildren(h('span', { class: 'note' }, 'The tune is taken away.'))
+        }, { variant: 'quiet' }),
+      )
+    })
     const lang = h('select', { name: 'lang', 'aria-label': `Language of line ${i + 1}` }, h('option', { value: 'en', selected: line.lang === 'en' }, 'English'), h('option', { value: 'ko', selected: line.lang === 'ko' }, 'Korean (by sound)'))
     lang.addEventListener('change', () => edit((s) => (s.lines[i].lang = lang.value === 'ko' ? 'ko' : 'en')))
     const meaning = h('input', { name: 'meaning', type: 'text', value: line.meaning, placeholder: 'Meaning (optional)', 'aria-label': `Meaning of line ${i + 1}`, autocomplete: 'off' })
@@ -104,6 +118,7 @@ export const sectionEditor: Screen = (root, { params }) => {
           drawLines()
         }),
       ),
+      old,
     )
   }
   const drawLines = () => linesBox.replaceChildren(...sec().lines.map(lineRow))
@@ -259,6 +274,7 @@ export const sectionEditor: Screen = (root, { params }) => {
       edit((s) => s.lines.forEach((l, k) => (l.time = times[k] ?? null)))
       idx++
       if (idx >= lines.length) {
+        edit((s) => (s.guessed = false))
         tapRange?.pause()
         tapBox.replaceChildren(h('p', { class: 'tapalong-done saved-note' }, 'All lines are timed. Open her practice screen to see them light up.'), button('Tap-along again', () => void startTap()))
         drawLines()

@@ -64,6 +64,8 @@ export interface Section {
   /** Where the section is on each reference, by reference id. */
   refs: Record<string, Marks>
   createdAt: string
+  /** Its lines' times are only a first guess, spread evenly (true), or were tapped along or came with the words (false). An older save doesn't say (version 1.16). */
+  guessed?: boolean
 }
 
 /**

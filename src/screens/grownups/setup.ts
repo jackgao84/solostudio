@@ -25,7 +25,7 @@ import { probeDuration, trackPlayer, unloadTrack } from '../../media/track'
 import { doubleTempo, halfTempo, nudgeOffset } from '../../model/beat'
 import { forgetPlace } from '../../model/demo-marks'
 import { isDayKey } from '../../model/dates'
-import { applySongText, clickTimes, firstLine, fitLines, hasMusic, karaokeOf, musicChanged, needsLineUp, parseSongText, setupUsable, songText, stepsDone, useKaraoke } from '../../model/setup'
+import { applySongText, clickTimes, firstLine, fitSection, hasMusic, karaokeOf, musicChanged, needsLineUp, parseSongText, setupUsable, songText, stepsDone, useKaraoke } from '../../model/setup'
 import { formatTime, spanOf } from '../../model/timing'
 import { media, newMediaId } from '../../storage/media'
 import { setShow, showAhead } from '../../model/song-setup'
@@ -302,8 +302,7 @@ export const setupWizard: Screen = (root, { query }) => {
             if (!sec) return
             sec.track = marks[i]
             // Line timing: the exact times if they came with the words, else a first guess, evenly spread.
-            const span = spanOf(sec.track)
-            if (span) fitLines(sec.lines.map((l) => l.time), span).forEach((t, k) => (sec.lines[k].time = t))
+            fitSection(sec)
           })
         })
         if (!marks.every((m) => m.start != null)) return

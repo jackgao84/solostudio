@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest'
 import { hzOf } from '../../src/model/dsp'
 import { hearAll, type Heard } from '../../src/model/pitch'
-import { AGREE, agreed, dropNote, fromKeys, looksSung, LOW_VOICE, moveNote, notesByLine, sameWords, tuneNotes, tunesOf, type LineSpan } from '../../src/model/tune'
+import { AGREE, agreed, dropNote, fromKeys, looksSung, LOW_VOICE, moveNote, notesByLine, ringOn, sameWords, tuneNotes, tunesOf, type LineSpan } from '../../src/model/tune'
 import { cleanTune } from '../../src/model/tunes-kept'
 import type { TuneNote } from '../../src/storage/schema'
 import { KIDS, rng, speak, SR, voice } from '../fixtures/made-up-singer'
@@ -156,6 +156,14 @@ describe('line by line', () => {
     const got = notesByLine([[1, 1, 60], [2, 1, 62], [3.7, 0.3, 64], [4, 1, 65]], lines)
     expect(semitonesOf(got['Line 1 of Verse 1'])).toEqual([60, 62])
     expect(got['Line 2 of Verse 1']).toEqual([[0, 0.3, 64], [0.3, 1, 65]])
+  })
+
+  it('says how long before its line a longer pick-up starts, so the tune is played in the right place', () => {
+    const notes: TuneNote[] = [[0.6, 0.35, 62], [1, 0.4, 64], [1.45, 0.5, 62], [3.05, 0.45, 60], [3.55, 0.6, 62]]
+    const found = tunesOf(heardOf(notes, 5), HOP, [span('a', 1, 3), span('b', 3, 5)])
+    expect(found.a.early).toBeCloseTo(0.4, 1)
+    expect(found.a.notes[0][0]).toBe(0)
+    expect(found.b).not.toHaveProperty('early')
   })
 
   it('leaves the end of a line alone when the next one was tapped early', () => {
@@ -356,6 +364,14 @@ describe('sung in twice by a grown-up', () => {
     expect(semitonesOf(got.notes)).toEqual([60, 64, 62, 67, 65])
   })
 
+  it('counts when the second go starts a semitone off, as people do, and keeps the first go’s notes', () => {
+    for (const off of [1, -1, 11, 13, -13]) {
+      const got = agreed(line, again(line, 0.4, 1.1, off))
+      expect(got.share, `${off}`).toBeGreaterThan(0.95)
+      expect(semitonesOf(got.notes)).toEqual([60, 64, 62, 67, 65])
+    }
+  })
+
   it('leaves out a note the two don’t agree on', () => {
     const other = again(line, 0.3, 1.1).map(([s, l, m], i): TuneNote => [s, l, i === 2 ? m + 1 : m])
     const got = agreed(line, other)
@@ -390,6 +406,13 @@ describe('tapped on the keys', () => {
     expect(fromKeys(taps, free)).toEqual([[0, 0.5, 60], [0.5, 0.5, 64]])
     expect(fromKeys([{ down: 1, up: 1.05, semitone: 60 }], free)).toEqual([])
     expect(fromKeys([], free)).toEqual([])
+  })
+
+  it('a key only tapped rings on to the next one; a key held stays as it was held', () => {
+    expect(ringOn([[0, 0.1, 60], [0.5, 0.1, 62], [2, 0.12, 64]])).toEqual([[0, 0.5, 60], [0.5, 0.6, 62], [2, 0.6, 64]])
+    expect(ringOn([[0, 0.4, 60], [0.6, 0.3, 62]])).toEqual([[0, 0.4, 60], [0.6, 0.3, 62]])
+    expect(ringOn([[0, 0.1, 60]])).toEqual([[0, 0.4, 60]])
+    expect(ringOn([])).toEqual([])
   })
 
   it('brings a line tapped slowly down to the line’s own length, and leaves a shorter one', () => {

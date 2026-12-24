@@ -128,7 +128,15 @@ export const grownupsHome: Screen = (root) => {
       for (const id of mediaIdsIn(save())) if (!(await db.has(id))) lost.push(id)
       if (lost.length) {
         const trackLost = !!d.track.mediaId && lost.includes(d.track.mediaId)
-        missing.textContent = `${trackLost ? 'Her track needs loading again on this iPad (Her track).' : ''} ${lost.length - (trackLost ? 1 : 0) > 0 ? 'Some local videos need adding again (Videos).' : ''}`.trim()
+        const guideLost = !!d.guide.mediaId && lost.includes(d.guide.mediaId)
+        const videosLost = d.refs.some((r) => !!r.mediaId && lost.includes(r.mediaId))
+        missing.textContent = [
+          trackLost ? 'Her track needs loading again on this iPad (Her track).' : '',
+          guideLost ? 'The guide file needs loading again (Her track).' : '',
+          videosLost ? 'Some local videos need adding again (Videos).' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')
         missing.hidden = false
       }
     } catch (err) {

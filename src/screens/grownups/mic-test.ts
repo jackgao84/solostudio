@@ -6,6 +6,7 @@ import { audioContext } from '../../audio/sfx'
 import { openEars, type Ears } from '../../media/ears'
 import { quantile } from '../../model/dsp'
 import { pitchTracker, type Heard } from '../../model/pitch'
+import { LOW_VOICE } from '../../model/tune'
 import { readSingLate } from '../../storage/sing-late'
 import { button } from '../../ui/components'
 import { h } from '../../ui/dom'
@@ -35,6 +36,8 @@ export function micResult(heard: readonly Heard[]): Exclude<MicTest, 'refused'> 
 export function micTest(): { el: HTMLElement; stop: () => void } {
   const left = new AbortController()
   let ears: Ears | null = null
+  /** Raised by each test, so one tapped twice listens once. */
+  let goes = 0
   const result = h('p', { class: 'mic-test-result', role: 'status', hidden: true })
   const more = h('div')
   const say = (text: string, r?: MicTest) => {
@@ -45,13 +48,21 @@ export function micTest(): { el: HTMLElement; stop: () => void } {
   }
   const run = async () => {
     ears?.close()
+    ears = null
+    const go = ++goes
     more.replaceChildren()
     say('The iPad will ask to use the microphone.')
     try {
-      const mine = await openEars(left.signal, () => say(WORDS.refused, 'refused'))
+      const mine = await openEars(left.signal, () => {
+        // What was heard until then says nothing.
+        ears = null
+        say(WORDS.refused, 'refused')
+      })
+      if (go !== goes) return mine.close()
       ears = mine
       const heard: Heard[] = []
-      const tracker = pitchTracker(mine.rate)
+      // A grown-up may be the one who tries it.
+      const tracker = pitchTracker(mine.rate, LOW_VOICE)
       mine.to((samples) => heard.push(...tracker.push(samples)))
       say('Sing any note, or say “la”, for a few seconds…')
       await new Promise((r) => window.setTimeout(r, LISTEN_MS))
@@ -73,7 +84,7 @@ export function micTest(): { el: HTMLElement; stop: () => void } {
         ),
       )
     } catch (err) {
-      if (left.signal.aborted) return
+      if (left.signal.aborted || go !== goes) return
       console.warn('[solostudio] microphone test failed', err)
       say(WORDS.refused, 'refused')
     }

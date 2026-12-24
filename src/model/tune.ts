@@ -382,14 +382,21 @@ function firstNote(notes: readonly TuneNote[], at: number): { first: number; sur
   return { first, sure: most - second }
 }
 
-/** Counted from the line's start. A kept tune can't start before 0, so a line with a longer pick-up counts from its own first note. */
-function fromLine(notes: readonly TuneNote[], start: number): TuneNote[] {
-  if (!notes.length) return []
+/**
+ * Counted from the line's start. A kept tune can't start before 0, so a line with a longer pick-up counts from its
+ * own first note, which is `early` (seconds) before the line's start.
+ */
+function fromLine(notes: readonly TuneNote[], start: number): { notes: TuneNote[]; early: number } {
+  if (!notes.length) return { notes: [], early: 0 }
   const [at, length, semitone] = notes[0]
-  const early = Math.max(0, start - at)
-  const trim = early <= LINES.trim && length - early >= NOTES.shortest
-  const zero = trim ? start : start - early
-  return [[tidy(Math.max(0, at - zero)), tidy(trim ? length - early : length), semitone], ...notes.slice(1).map(([s, l, m]): TuneNote => [tidy(s - zero), tidy(l), m])]
+  const before = Math.max(0, start - at)
+  const trim = before <= LINES.trim && length - before >= NOTES.shortest
+  const early = trim ? 0 : before
+  const zero = start - early
+  return {
+    notes: [[tidy(Math.max(0, at - zero)), tidy(trim ? length - before : length), semitone], ...notes.slice(1).map(([s, l, m]): TuneNote => [tidy(s - zero), tidy(l), m])],
+    early: tidy(early),
+  }
 }
 
 /** The notes, with one that goes on through the starts of lines cut in two at each. `of` is its number before. */
@@ -423,7 +430,7 @@ export function notesByLine(notes: readonly TuneNote[], lines: readonly LineSpan
   return Object.fromEntries(
     lines.map((l) => {
       const { a, b } = rangeOf(cut, l, lines)
-      return [l.id, fromLine(cut.slice(a, b), l.from)]
+      return [l.id, fromLine(cut.slice(a, b), l.from).notes]
     }),
   )
 }
@@ -448,6 +455,8 @@ export interface LineFound {
   sung: boolean
   /** The numbers of the notes it isn't sure of: the ones a grown-up should listen to. */
   unsure: number[]
+  /** Its first note is this long before the line's own start, and the notes are counted from there (seconds). */
+  early?: number
 }
 
 /** The tunes of a song's lines, from what was heard of its voice. `clear` says whether the voice can be trusted during a line. */
@@ -473,7 +482,8 @@ export function tunesOf(heard: readonly Heard[], hop: number, lines: readonly Li
       const unsure = cut.slice(a, b).flatMap((c, i) => (isUnsure(from[c.of]) || (vague[0] && !i) || (vague[1] && i === b - a - 1) ? [i] : []))
       const whole = loose.filter((t) => t >= l.from && t < l.to).length * hop < UNSURE.missed
       const good = !lost.includes(l) && (!sung || (looksSung(heard, l.from, l.to) && whole && unsure.length <= (b - a) * most))
-      return [l.id, good ? { notes: fromLine(notes.slice(a, b), l.from), sung, unsure } : { notes: [], sung, unsure: [] }]
+      const own = fromLine(good ? notes.slice(a, b) : [], l.from)
+      return [l.id, { notes: own.notes, sung, unsure: good ? unsure : [], ...(own.early ? { early: own.early } : {}) }]
     }),
   )
 }
@@ -486,8 +496,8 @@ const GOES = {
   /** How much slower or faster the second go may be, and the steps tried between. */
   slower: 1.4,
   step: 1.03,
-  /** Whole octaves apart, up or down. */
-  octaves: [0, -12, 12, -24, 24],
+  /** Whole octaves apart, up or down, and a semitone either side: nobody starts twice on quite the same note. */
+  octaves: [0, -12, 12, -24, 24].flatMap((o) => [o, o - 1, o + 1]),
   /** A note counts when the other go is on it for this share of its time. */
   on: 0.5,
 }
@@ -503,7 +513,7 @@ const seconds = (notes: readonly TuneNote[]): number => notes.reduce((t, n) => t
 
 /**
  * Two goes at a line by a grown-up, with no music: the notes both have, and how much of the two that is. The
- * second go may be slower or later, or whole octaves away, but in the same key. The notes are the first go's,
+ * second go may be slower or later, whole octaves away, or a semitone off. The notes are the first go's,
  * counted from its start.
  */
 export function agreed(a: readonly TuneNote[], b: readonly TuneNote[]): { notes: TuneNote[]; share: number } {
@@ -553,6 +563,23 @@ export function fromKeys(taps: readonly { down: number; up: number; semitone: nu
   const zero = line.withMusic ? 0 : notes[0][0]
   const speed = !line.withMusic && line.seconds ? Math.min(1, line.seconds / (last[0] + last[1] - zero)) : 1
   return notes.map(([s, l, m]) => [tidy((s - zero) * speed), tidy(l * speed), m])
+}
+
+/** A key only tapped, not held (seconds): the note is meant to last until the next one, for up to `ring`. */
+const TAPPED = { brief: 0.25, ring: 0.6, last: 0.4 }
+
+/** A line whose keys were only tapped: each such note rings on to the next, as it does when sung. Held notes stay as they are. */
+export function ringOn(notes: readonly TuneNote[]): TuneNote[] {
+  const out = notes.map(([start, length, semitone], i): TuneNote => {
+    const next = notes[i + 1]?.[0]
+    return [start, length >= TAPPED.brief || next == null ? length : tidy(Math.max(length, Math.min(TAPPED.ring, next - start))), semitone]
+  })
+  const last = out[out.length - 1]
+  if (last && last[1] < TAPPED.brief) {
+    const others = out.slice(0, -1).map((n) => n[1]).sort((a, b) => a - b)
+    last[1] = Math.max(last[1], others[Math.floor(others.length / 2)] ?? TAPPED.last)
+  }
+  return out
 }
 
 /** One note moved up or down by whole semitones. */

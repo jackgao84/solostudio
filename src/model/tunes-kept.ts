@@ -41,36 +41,50 @@ export const tuned = (s: Pick<Section, 'lines'>): Line[] => s.lines.filter((l) =
 type Kept = Pick<SaveData, 'sections' | 'track'>
 const sameNotes = (a: LineTune | undefined, b: LineTune | undefined): boolean => JSON.stringify(a?.notes) === JSON.stringify(b?.notes)
 
-/** The other lines with this line's words that have its tune, or that have none (`open`). */
-function twins(d: Kept, line: Line, open: boolean): { line: Line; section: Section }[] {
+/** The other lines with this line's words that have its tune, or that have none (`open`). Never one of `but`. */
+function twins(d: Kept, line: Line, open: boolean, but: ReadonlySet<string> = new Set()): { line: Line; section: Section }[] {
   return d.sections.flatMap((section) =>
-    section.lines.filter((l) => l !== line && sameWords(l.lyric, line.lyric) && ((open && !l.tune) || (!!l.tune && sameNotes(l.tune, line.tune)))).map((l) => ({ line: l, section })),
+    section.lines.filter((l) => l !== line && !but.has(l.id) && sameWords(l.lyric, line.lyric) && ((open && !l.tune) || (!!l.tune && sameNotes(l.tune, line.tune)))).map((l) => ({ line: l, section })),
   )
 }
+
+const parts = (own: Section | undefined, others: readonly { section: Section }[]): string[] => [...new Set(others.filter((o) => o.section !== own).map((o) => o.section.name))]
 
 const find = (d: Kept, lineId: string): Line | null => d.sections.flatMap((s) => s.lines).find((l) => l.id === lineId) ?? null
 
 /**
  * Keep a line's tune, and the same for every line with the same words that has none or had this one's.
- * Gives the names of the other parts it was kept in.
+ * Gives the names of the other parts it was kept in. `early`: its first note is this long before the line's start.
+ * `but`: lines with a tune of their own on the way, which it must not be copied over.
  */
-export function keepTune(d: Kept, lineId: string, by: TuneBy, notes: readonly TuneNote[]): string[] {
+export function keepTune(d: Kept, lineId: string, by: TuneBy, notes: readonly TuneNote[], early = 0, but?: ReadonlySet<string>): string[] {
   const line = find(d, lineId)
   if (!line) return []
-  const others = twins(d, line, true)
+  const others = twins(d, line, true, but)
   const on = tuneMusic(d)
   for (const l of [line, ...others.map((o) => o.line)])
-    l.tune = { by, notes: notes.map(([start, length, semitone]) => [round2(start), round2(length), semitone]), at: l.time, on }
-  const own = d.sections.find((s) => s.lines.includes(line))
-  return [...new Set(others.filter((o) => o.section !== own).map((o) => o.section.name))]
+    l.tune = { by, notes: notes.map(([start, length, semitone]) => [round2(start), round2(length), semitone]), at: l.time == null ? null : round2(Math.max(0, l.time - early)), on }
+  return parts(d.sections.find((s) => s.lines.includes(line)), others)
 }
 
-/** Take a line's tune away, and its copies. */
-export function clearTune(d: Kept, lineId: string): void {
+/** Take a line's tune away, and its copies. Gives the names of the other parts it was taken from. */
+export function clearTune(d: Kept, lineId: string): string[] {
   const line = find(d, lineId)
-  if (!line?.tune) return
-  for (const o of twins(d, line, false)) delete o.line.tune
+  if (!line?.tune) return []
+  const others = twins(d, line, false)
+  for (const o of others) delete o.line.tune
   delete line.tune
+  return parts(d.sections.find((s) => s.lines.includes(line)), others)
+}
+
+/** A line tapped again within this long of where its tune was kept is still in the same place (seconds). */
+const SAME_PLACE = 0.6
+
+/** Where a line's tune starts in her music as it is now: where it was heard, or the line's own start once the line has moved in other music. */
+export function tuneAt(d: Kept, l: Line): number | null {
+  const at = l.tune?.at ?? null
+  if (at == null || l.time == null) return at ?? l.time
+  return l.tune!.on === tuneMusic(d) || Math.abs(at - l.time) <= SAME_PLACE ? at : l.time
 }
 
 /** Her music is not what the tunes were heard against: it may be in another key. */
@@ -82,7 +96,12 @@ export function musicMoved(d: Kept): boolean {
 /** A grown-up has heard them with the new music, and they still fit. */
 export function takeMusicAsIs(d: Kept): void {
   const now = tuneMusic(d)
-  for (const s of d.sections) for (const l of s.lines) if (l.tune) l.tune.on = now
+  for (const s of d.sections)
+    for (const l of s.lines)
+      if (l.tune) {
+        l.tune.at = tuneAt(d, l)
+        l.tune.on = now
+      }
 }
 
 /** The middle note of a line is played from here up to an octave higher: where a child sings easily (B3 to A♯4). */

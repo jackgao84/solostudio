@@ -100,6 +100,7 @@ function section(v: unknown, i: number): Section {
     track: marks(o.track),
     refs,
     createdAt: str(o.createdAt, new Date(0).toISOString()),
+    ...(typeof o.guessed === 'boolean' ? { guessed: o.guessed } : {}),
   }
 }
 

@@ -7,11 +7,13 @@
  *  - The chorus comes round again: a kept tune is kept for every line with the same words that has none of its
  *    own, and putting it right puts those right too.
  *  - Other music is noticed, so a grown-up can check the tunes still fit.
+ *  - A comma put right in the words box never costs a tune; two lines never become the same line.
+ *  - Line times that are only spread evenly are known to be a guess, so no tune is cut at them.
  */
 import { describe, expect, it } from 'vitest'
-import { applySongText, lineUp, parseSongText, songText } from '../../src/model/setup'
+import { applySongText, fillWords, fitSection, lineUp, onlyGuessed, parseSongText, songText, spreadLines } from '../../src/model/setup'
 import { addSong, pickSong } from '../../src/model/songs'
-import { cleanTune, clearTune, keepTune, musicMoved, takeMusicAsIs, tuneMusic, tuned } from '../../src/model/tunes-kept'
+import { cleanTune, clearTune, keepTune, musicMoved, takeMusicAsIs, tuneAt, tuneMusic, tuned } from '../../src/model/tunes-kept'
 import { exportJson, parseImport } from '../../src/storage/backup'
 import { normalize } from '../../src/storage/normalize'
 import { CURRENT_SCHEMA_VERSION, defaultSave, type SaveData, type TuneNote } from '../../src/storage/schema'
@@ -61,6 +63,30 @@ describe('a kept tune is still there', () => {
     expect(kept(d)).toBe(1)
     d.sections = applySongText(d, parseSongText(songText(d.sections).replace(lyricLine(1, 'Verse 1'), lyricLine(9, 'Verse 1'))).sections, NOW)
     expect(kept(d)).toBe(0)
+  })
+
+  it('when only a comma, a capital or a space in its words was put right', () => {
+    const d = song()
+    const line = d.sections[0].lines[0]
+    line.breaths = [1]
+    for (const put of [(s: string) => s.replace(' ', ', '), (s: string) => s.toUpperCase(), (s: string) => `${s}!`]) {
+      d.sections = applySongText(d, parseSongText(songText(d.sections).replace(d.sections[0].lines[0].lyric, put(d.sections[0].lines[0].lyric))).sections, NOW)
+      expect(d.sections[0].lines[0]).toMatchObject({ id: line.id, time: line.time, breaths: [1], tune: { notes: NOTES } })
+    }
+    // Written as one word, there is no place left to breathe in it.
+    d.sections = applySongText(d, parseSongText(songText(d.sections).replace(d.sections[0].lines[0].lyric, d.sections[0].lines[0].lyric.replaceAll(' ', ''))).sections, NOW)
+    expect(d.sections[0].lines[0]).toMatchObject({ id: line.id, breaths: [], tune: { notes: NOTES } })
+  })
+
+  it('when a line is added above it, and never for two lines at once', () => {
+    const d = song()
+    const [a, b] = d.sections[0].lines
+    const box = (...lyrics: string[]) => applySongText(d, [{ name: 'Verse 1', lines: lyrics.map((lyric) => ({ lyric, meaning: '' })) }], new Date('2031-03-04T10:00:00Z'))[0].lines
+    expect(box('New words', a.lyric, b.lyric).map((l) => [l.id === a.id, l.id === b.id, !!l.tune])).toEqual([[false, false, false], [true, false, true], [false, true, false]])
+    const twice = box(a.lyric, a.lyric)
+    expect(twice.map((l) => !!l.tune)).toEqual([true, false])
+    const swapped = box(b.lyric, b.lyric)
+    expect(new Set(swapped.map((l) => l.id)).size).toBe(2)
   })
 
   it('when the line is tapped again: its notes count from where it was when it was kept', () => {
@@ -143,10 +169,36 @@ describe('the same words again', () => {
     expect(a.tune!.notes).toEqual(OTHER)
   })
 
-  it('clearing one clears its copies too', () => {
+  it('is never copied over a line that has a tune of its own on the way', () => {
+    const d = song()
+    const part = d.sections[1]
+    part.lines[1].lyric = part.lines[0].lyric
+    const own = new Set(part.lines.map((l) => l.id))
+    // The part is kept line by line: the last one's tune must not end up on the first.
+    keepTune(d, part.lines[0].id, 'voice', NOTES, 0, own)
+    keepTune(d, part.lines[1].id, 'voice', OTHER, 0, own)
+    expect(part.lines.map((l) => l.tune!.notes)).toEqual([NOTES, OTHER])
+    // Also when the first one had the same tune until now.
+    keepTune(d, part.lines[1].id, 'voice', NOTES, 0, own)
+    keepTune(d, part.lines[1].id, 'voice', OTHER, 0, own)
+    expect(part.lines.map((l) => l.tune!.notes)).toEqual([NOTES, OTHER])
+  })
+
+  it('sits in the music where its first note does, when that comes before the line’s own start', () => {
+    const d = song()
+    const [a, b] = [d.sections[1].lines[0], d.sections[3].lines[0]]
+    keepTune(d, a.id, 'voice', NOTES, 0.3)
+    expect([a.tune!.at, b.tune!.at]).toEqual([9.7, 29.7])
+    d.sections[0].lines[0].time = 0.1
+    keepTune(d, d.sections[0].lines[0].id, 'voice', NOTES, 0.3)
+    expect(d.sections[0].lines[0].tune!.at).toBe(0)
+  })
+
+  it('clearing one clears its copies too, and says where', () => {
     const d = song()
     keepTune(d, d.sections[1].lines[0].id, 'keys', NOTES)
-    clearTune(d, d.sections[3].lines[0].id)
+    expect(clearTune(d, d.sections[3].lines[0].id)).toEqual(['Chorus'])
+    expect(clearTune(d, d.sections[3].lines[0].id)).toEqual([])
     expect(d.sections[1].lines[0].tune).toBeUndefined()
     expect(d.sections[3].lines[0].tune).toBeUndefined()
     expect(kept(d)).toBe(1)
@@ -174,9 +226,91 @@ describe('which music it was', () => {
     expect(musicMoved(defaultSave())).toBe(false)
   })
 
+  it('a tune is played where it was heard; in other music, where its line is now', () => {
+    const d = song()
+    const line = d.sections[1].lines[0]
+    keepTune(d, line.id, 'voice', NOTES, 0.3)
+    line.time = 12
+    // The same music, tapped along again: the notes were counted from the old place.
+    expect(tuneAt(d, line)).toBe(9.7)
+    d.track.standInYoutubeId = 'BBBBBBBBBBB'
+    expect(tuneAt(d, line)).toBe(12)
+    line.time = 10.1
+    expect(tuneAt(d, line)).toBe(9.7)
+    line.time = 12
+    takeMusicAsIs(d)
+    expect(line.tune).toMatchObject({ at: 12, on: 'yt:BBBBBBBBBBB' })
+    expect(tuneAt(d, d.sections[1].lines[1])).toBe(15)
+  })
+
   it('says which of a part’s lines have a tune', () => {
     const d = song()
     expect(tuned(d.sections[0]).map((l) => l.id)).toEqual([d.sections[0].lines[0].id])
     expect(tuned(d.sections[1])).toEqual([])
+  })
+})
+
+describe('line times that are only a guess', () => {
+  const part = (n: number, start: number, end: number): SaveData['sections'][number] => ({
+    id: 's', name: 'Part', refs: {}, createdAt: '', track: { start, end },
+    lines: Array.from({ length: n }, (_, i) => ({ id: `l${i}`, lyric: lyricLine(i + 1, 'Part'), lang: 'en', meaning: '', breaths: [], time: null })),
+  })
+  const at = (n: number, start: number, end: number, times: number[], guessed?: boolean) => {
+    const s = part(n, start, end)
+    s.lines.forEach((l, i) => (l.time = times[i]))
+    if (guessed !== undefined) s.guessed = guessed
+    return s
+  }
+
+  it('the app writes it down when it spreads them, and keeps that through a nudge and a reload', () => {
+    const s = part(4, 2, 10)
+    fitSection(s)
+    expect(s.lines.map((l) => l.time)).toEqual([2, 4, 6, 8])
+    expect(s.guessed).toBe(true)
+    s.track = { start: 2.2, end: 10.3 }
+    fitSection(s)
+    expect(s.lines.map((l) => l.time)).toEqual([2.2, 4, 6, 8])
+    expect(onlyGuessed(s)).toBe(true)
+    const d = defaultSave()
+    d.sections = [s]
+    expect(normalize(structuredClone(d)).sections[0].guessed).toBe(true)
+  })
+
+  it('tapped along they are not, even if they come out evenly; moved far away they are again', () => {
+    const s = at(4, 2, 10, [2, 4, 6, 8], false)
+    expect(onlyGuessed(s)).toBe(false)
+    s.track = { start: 2.3, end: 10 }
+    fitSection(s)
+    expect(onlyGuessed(s)).toBe(false)
+    s.track = { start: 40, end: 48 }
+    fitSection(s)
+    expect(onlyGuessed(s)).toBe(true)
+  })
+
+  it('an older save doesn’t say: evenly apart is a guess, whatever was nudged since; a singer’s own lines are not', () => {
+    for (const n of [2, 3, 4, 6, 9]) {
+      const even = spreadLines(n, { start: 3.1, end: 21.4 })
+      expect(onlyGuessed(at(n, 3.1, 21.4, even)), `${n} lines`).toBe(true)
+      if (n > 2) expect(onlyGuessed(at(n, 3.3, 21.4, [3.3, ...even.slice(1)])), `${n} lines, a later start`).toBe(true)
+      if (n > 3) expect(onlyGuessed(at(n, 3.1, 21.7, even)), `${n} lines, a later end`).toBe(true)
+    }
+    expect(onlyGuessed(at(4, 2, 10, [2.1, 3.8, 5.9, 8.2]))).toBe(false)
+    expect(onlyGuessed(at(2, 2, 10, [2, 5.4]))).toBe(false)
+    // Evenly apart, but not spread through the part: a steady song, tapped or timed.
+    expect(onlyGuessed(at(4, 2, 10, [2.4, 4, 5.6, 7.2]))).toBe(false)
+    expect(onlyGuessed(at(4, 2, 9, [2.4, 4, 5.6, 7.2]))).toBe(false)
+    expect(onlyGuessed(at(1, 2, 10, [2]))).toBe(false)
+    expect(onlyGuessed(part(4, 2, 10))).toBe(false)
+  })
+
+  it('times that came with the words are not a guess', () => {
+    const d = defaultSave()
+    const line = (text: string, t: number | null) => ({ text, at: t })
+    fillWords(d, [
+      { name: 'Verse 1', start: 2, end: 10, lines: [line('One', 2), line('Two', 4), line('Three', 6), line('Four', 8)] },
+      { name: 'Chorus', start: 10, end: 20, lines: [line('Five', null)] },
+    ], NOW)
+    expect(d.sections.map((s) => s.guessed)).toEqual([false, undefined])
+    expect(onlyGuessed(d.sections[0])).toBe(false)
   })
 })
