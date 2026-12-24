@@ -7,8 +7,13 @@
 
 ## Status
 
-- **Version 1.14.0 is built on branch `in-time`, not live:** her video in time with the demo (see "Version
-  1.14" below). It is pull request 10; the owner's OK to go live came on 2026-12-24, once GitHub's checks pass.
+- **Version 1.14.0 is live (2026-12-24), build 058e631**, pull request 10 with the owner's OK: her video in
+  time with the demo (see "Version 1.14" below). Merged after GitHub's iPad checks (run 51496990828) passed
+  344/344, the recording job on its second try (see "Checks" there). The live site was checked in WebKit at
+  iPad size, both ways up: the version line; an older save unchanged; one cache of 370 files (361 clips); a
+  demo marked by its sound, a video added and named as the Chorus, the two 19 and 27 thousandths of a second
+  apart, and nothing sent off the site; her home; a real song to "All set" (one way up). Not yet tried: a
+  real iPad, a real song in a real room, real iPhone videos, YouTube's real player on the new screen.
 - **Version 1.13.0 is live (2026-12-24), build cbdc0c3**, pull request 9 with the owner's OK: one button
   starts her day (see "Version 1.13" below). Merged after GitHub's iPad checks (run 51408241934) all
   passed; the WebKit download stalled twice and the job was rerun each time. The live site was checked in
@@ -173,7 +178,7 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.14 (on branch `in-time`, not live)
+## Version 1.14 (live 2026-12-24)
 
 The owner (2026-12-24, "Go for the next major update on this overnight"). The owner had asked whether
 practice videos can be uploaded and analysed (2026-12-23); the answer offered two stages, and this is the
@@ -224,6 +229,10 @@ is the second, and needs a trial on the iPad first.
   quick Mac the listening was over before she had left. Then every iPad check passed here, 344 of 344. On
   GitHub (pull request 10) the two that film failed at first, as Linux WebKit has no MediaRecorder: they
   are now in `in-time-filming.spec.ts`, with the recording specs that run on GitHub's Mac.
+- **An older check that can fail by chance:** `guide.spec.ts` "a grown-up loads the voice on its own…" takes one
+  instant reading of the test voice and wants more than 0.03. Of 300 readings here with the voice playing
+  properly, 10 were at or under that (about 1 in 30). It failed once on GitHub with 0.028, then passed on the
+  rerun and 12 of 12 here. Not changed: steadying it (the loudest of a few readings) needs the owner's OK.
 - **Measured in WebKit at iPad size:** playing side by side at full speed, the two stay 18 to 28 thousandths
   of a second apart, about one frame.
 - **New checks:** `in-time` and `pair-player` (unit), `in-time` and `in-time-filming` (e2e), and two small iPhone-style videos of
