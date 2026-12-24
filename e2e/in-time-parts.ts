@@ -77,12 +77,42 @@ export const apart = async (page: Page) => {
   return b.minePlaying && b.demoPlaying ? Math.abs(b.mine! - b.demo!) : 9
 }
 
-/** Version 1.15: until there is a moment to watch again: a second time through fills in what a slow machine missed in the first. */
-export async function untilMoment(page: Page): Promise<void> {
+/** Version 1.15: to half speed or back to full, by the buttons. */
+export async function speedTo(page: Page, percent: 50 | 100): Promise<void> {
+  const speed = page.locator('.speed')
+  for (let i = 0; i < 10 && !(await speed.innerText()).startsWith(`${percent}%`); i++) await tap(page.getByRole('button', { name: percent === 50 ? 'Slower' : 'Faster', exact: true }))
+  await expect(speed).toHaveText(`${percent}% speed`)
+}
+/** Version 1.15: what the app made of it, as it keeps it with her video. */
+const cameOfIt = async (page: Page) => {
+  const all = (await clipsOnIpad(page)).flatMap((c) => Object.values(c.moments ?? {}))
+  return all.sort((a, b) => b.when - a.when)[0]
+}
+/**
+ * Version 1.15: until there is a moment to watch again. At half speed, where the app has twice the time for each
+ * look. It rightly gives up on a machine that is too slow (tests/unit/watch-along.test.ts): then the page is opened
+ * again, twice at most, as whether this machine keeps up just now is not what these checks are about. Any other
+ * answer gets one more time through, which fills in what the first one missed, and then fails, by name.
+ */
+export async function untilMoment(page: Page, reopen: () => Promise<unknown> = () => page.reload()): Promise<void> {
   const arms = page.locator('.moment[data-part="arms"]')
-  await playThrough(page)
-  await arms.waitFor({ timeout: 5_000 }).catch(() => playThrough(page))
-  await expect(arms).toBeVisible()
+  const said: string[] = []
+  let [opened, through] = [1, 0]
+  while (!(await arms.isVisible())) {
+    if (said.at(-1) === 'busy') {
+      if (++opened > 3) break
+      await reopen()
+      through = 0
+    }
+    if (++through > 2) break
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeEnabled({ timeout: LOADS })
+    await speedTo(page, 50)
+    await playThrough(page)
+    await arms.waitFor({ timeout: 5_000 }).catch(() => undefined)
+    said.push((await cameOfIt(page))?.why ?? 'no answer')
+  }
+  await expect(arms, `what came of it: ${said.join(', ')}`).toBeVisible()
+  await speedTo(page, 100)
 }
 /** Both videos from the start of her part to its end. */
 export async function playThrough(page: Page): Promise<void> {

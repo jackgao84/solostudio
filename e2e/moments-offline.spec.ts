@@ -27,7 +27,7 @@ async function startServer(port: number): Promise<ChildProcess> {
 const CUT = /Failed to load resource|network connection was lost|could not connect|Load failed|NetworkError|sw\.js/i
 
 test('with no network, the app still has a moment for her to watch again', async ({ page, problems }, testInfo) => {
-  test.setTimeout(180_000)
+  test.setTimeout(300_000)
   const port = portFor(testInfo.project.name)
   const server = await startServer(port)
   try {

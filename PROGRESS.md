@@ -249,8 +249,12 @@ films to test with (the full model and the films are not in the repo).
 - **Not tried:** a real iPad (speed, heat, memory), a child, a real room, loose clothes, long hair over the
   arms, real iPhone videos of a dance. Google's notes don't mention tests on children.
 - **New checks:** unit `moments`, `moments-kept`, `watch-along`, `watch-guard`, `body-files`,
-  `body-tracker`; WebKit `moments` and `moments-offline` (the real tracker on two films of a drawn dancer; `tests/fixtures/make-dance-video.mjs` makes them). Both run on
-  GitHub's Mac, with the recording specs.
+  `body-tracker`; WebKit `moments` and `moments-offline` (the real tracker on two films of a drawn dancer;
+  `tests/fixtures/make-dance-video.mjs` makes them). Both run on GitHub's Mac, in a step of their own. Where a
+  button has to come, they play at half speed: at full speed they failed whenever this Mac was busy, as the app
+  gave up at 200 ms a look, as it should (147 to 217 ms here, on battery). If it still gives up, they open the
+  page again, twice at most; any other answer fails, by name. Full speed is covered by `watch-along` and the
+  measurements above.
 - **Waiting for the owner:** the check in `tests/unit/lyrics.test.ts` that lists every file allowed to use the network
   fails on `src/media/body-files.ts`, as it should: that file fetches the tracker's two files from the app's
   own address. It needs one more named exception, and no existing check is changed without the owner's OK.

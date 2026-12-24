@@ -382,7 +382,8 @@ These can't be checked anywhere else:
 - **Moments to watch again** (1.15): play her video beside a demo from Photos to the end, twice. Check that the
   two still play smoothly and stay together, that the iPad doesn't get hot or close the page, and what
   **Videos** says about the last look. If a moment is offered, check there is something to see there. If it
-  points at nothing, or says the iPad couldn't keep up, the app still needs work before she uses this.
+  says the iPad couldn't keep up, turn off Low Power Mode, open the video again and play it at 50%: that gives
+  the app twice the time. If it still can't, or points at nothing, it needs work before she uses this.
 - **The camera records**: allow the camera when asked. Her clips stay on the iPad. A recording
   always runs at least a second; if one ever comes out empty she sees "Nothing was recorded that time"
   and nothing is kept (it should never happen with the real camera).

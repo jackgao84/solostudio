@@ -11,7 +11,7 @@
 import type { Page } from '@playwright/test'
 import { BODY_DB, KEYS } from '../src/storage/keys'
 import { checkScreen, expect, expectRoute, holdGate, seedSave, tap, test, typeInto } from './helpers'
-import { addTrack, clipsOnIpad, dance, LOADS, playThrough, songSave, toClips, untilMoment, video } from './in-time-parts'
+import { addTrack, clipsOnIpad, dance, LOADS, playThrough, songSave, speedTo, toClips, untilMoment, video } from './in-time-parts'
 
 /** Her arms are elsewhere here in the song. */
 const ARMS = { from: 13.3, to: 15.6 }
@@ -59,7 +59,7 @@ const words = (page: Page) => page.locator('.moments').innerText()
 const NEVER = /%|better|worse|early|late\b|later|behind|higher|lower|changed|missed|mistake|should|the same|almost|wrong|different|before/i
 
 test('played beside the teacher’s demo, the app has a moment for her to watch again', async ({ page }) => {
-  test.setTimeout(180_000)
+  test.setTimeout(300_000)
   const asked = bodyFiles(page)
   await withTeacher(page)
   await expect(page.locator('.moments'), 'nothing to say before they have played').toBeHidden()
@@ -109,6 +109,7 @@ test('played beside the teacher’s demo, the app has a moment for her to watch 
   await expect(moments).toBeHidden()
   for (let i = 0; i < 3; i++) await tap(page.getByRole('button', { name: 'Mine later' }))
   const watching = () => page.evaluate((k) => localStorage.getItem(k), KEYS.watching)
+  await speedTo(page, 50)
   await tap(page.getByRole('button', { name: 'Play', exact: true }))
   await expect.poll(watching, 'watching along').not.toBeNull()
   await expect(arms).toBeVisible({ timeout: 60_000 })
@@ -130,7 +131,7 @@ test('played beside the teacher’s demo, the app has a moment for her to watch 
 })
 
 test('with the dance only on YouTube, the same beside another video of her own', async ({ page }) => {
-  test.setTimeout(180_000)
+  test.setTimeout(300_000)
   await seedSave(page, songSave((d) => d.refs.push(dance())))
   await toClips(page)
   const added = page.locator('.clip-added')
@@ -162,7 +163,11 @@ test('with the dance only on YouTube, the same beside another video of her own',
   await expect(page.getByRole('radio', { name: /^My other video, / })).toHaveAttribute('aria-checked', 'true')
   await expect(page.locator('.demo-pane')).toContainText('My other video')
   await expect(page.locator('.demo-pane video')).toBeVisible({ timeout: LOADS })
-  await untilMoment(page)
+  await untilMoment(page, async () => {
+    await page.reload()
+    await tap(page.getByRole('radio', { name: /^My other video, / }))
+    await expect(page.locator('.demo-pane video')).toBeVisible({ timeout: LOADS })
+  })
   await expect(page.locator('.moment')).toHaveCount(1)
   await expect(page.locator('.moments')).toContainText('What do you notice in your two videos?')
   expect(await words(page)).not.toMatch(NEVER)
