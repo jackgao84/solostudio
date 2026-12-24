@@ -29,6 +29,24 @@ export interface Line {
   breaths: number[]
   /** When the line starts on her track, in seconds (from tap-along); null until timed. */
   time: number | null
+  /** Its tune, once a grown-up has heard it and kept it (version 1.16). A rapped line has none. */
+  tune?: LineTune
+}
+
+/** One note of a tune (version 1.16): seconds from the line's start, seconds long, and the note as a whole MIDI semitone. */
+export type TuneNote = [start: number, length: number, semitone: number]
+/** Found in the voice on its own, by taking her track out of the full song, sung in by a grown-up, or tapped on the keys. */
+export const TUNE_BY = ['voice', 'taken', 'sung', 'keys'] as const
+export type TuneBy = (typeof TUNE_BY)[number]
+
+/** A line's tune (version 1.16). Its notes count from `at`, not from the line's time, so tapping the line again never moves them. */
+export interface LineTune {
+  by: TuneBy
+  notes: TuneNote[]
+  /** Where the line started on the music when it was kept; null when it had no time. */
+  at: number | null
+  /** Which music that was (see tuneMusic in src/model/tunes-kept.ts). */
+  on: string
 }
 
 /** Start and end of a section on one source, in that source's seconds. */

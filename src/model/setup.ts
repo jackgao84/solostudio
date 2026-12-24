@@ -70,7 +70,7 @@ const key = (name: string) => name.trim().toLowerCase()
 
 /**
  * The sections after saving the box: a section with the same name keeps its id, its marks and so
- * everything she has done in it; a line that is still there keeps its breaths and timing. Sections
+ * everything she has done in it; a line that is still there keeps its breaths, timing and tune. Sections
  * not in the box are kept as they are (a grown-up deletes those in Sections).
  */
 export function applySongText(save: Pick<SaveData, 'sections'>, parsed: readonly ParsedSection[], now: Date): Section[] {
@@ -91,6 +91,7 @@ export function applySongText(save: Pick<SaveData, 'sections'>, parsed: readonly
         meaning: l.meaning,
         breaths: same?.breaths ?? [],
         time: same?.time ?? null,
+        ...(same?.tune ? { tune: same.tune } : {}),
       }
     })
     return was ? { ...was, name: p.name, lines } : { id, name: p.name, lines, track: { start: null, end: null }, refs: {}, createdAt: new Date(now.getTime() + si).toISOString() }
@@ -201,7 +202,10 @@ export function lineUp(d: Pick<SaveData, 'sections' | 'wizard'>, at: number, dur
   const last = d.sections.reduce((a, s) => ((s.track.start ?? -1) > (a?.track.start ?? -1) ? s : a), d.sections[0])
   for (const s of d.sections) {
     s.track = { start: move(s.track.start), end: s === last && duration ? round2(duration) : move(s.track.end) }
-    for (const l of s.lines) l.time = move(l.time)
+    for (const l of s.lines) {
+      l.time = move(l.time)
+      if (l.tune) l.tune.at = move(l.tune.at)
+    }
   }
   delete d.wizard.lineUp
 }
