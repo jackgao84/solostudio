@@ -12,8 +12,8 @@ const P = KID_COPY.practice
 
 export interface VideoControls {
   el: HTMLElement
-  /** Play one bit round and round, at this speed (version 1.15); every button works on it as on her own loop. */
-  around(bit: Loop, speed: number): void
+  /** Play one bit round and round, at this speed (version 1.15); every button works on it as on her own loop. `over`: she stopped it, or made her own. */
+  around(bit: Loop, speed: number, over: () => void): void
   destroy: () => void
 }
 
@@ -21,6 +21,7 @@ export function videoControls(player: Player): VideoControls {
   let speed = 1
   /** What it played at before the app slowed it down for a moment (version 1.15); stopping the loop goes back to it. */
   let before: number | null = null
+  let bitOver: (() => void) | null = null
   let raf = 0
   const playBtn = button(P.play, () => {
     if (player.playing()) player.pause()
@@ -40,6 +41,10 @@ export function videoControls(player: Player): VideoControls {
   const loop = new LoopButtons(
     () => player.time(),
     (l, why) => {
+      if (why !== 'nudged') {
+        bitOver?.()
+        bitOver = null
+      }
       if (l && why === 'made') {
         before = null
         player.seek(l.from)
@@ -67,7 +72,8 @@ export function videoControls(player: Player): VideoControls {
   }
   raf = window.requestAnimationFrame(tick)
   const el = h('div', { class: 'video-controls stack' }, h('div', { class: 'row' }, playBtn), h('div', { class: 'row video-controls__speed' }, button(P.slower, () => change(-1), { variant: 'quiet' }), speedEl, button(P.faster, () => change(1), { variant: 'quiet' })), loop.el)
-  const around = (bit: Loop, at: number) => {
+  const around = (bit: Loop, at: number, over: () => void) => {
+    bitOver = over
     before ??= speed
     loop.set(bit)
     setSpeed(at)

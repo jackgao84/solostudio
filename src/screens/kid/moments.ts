@@ -9,9 +9,9 @@ import { KID_COPY } from '../../content/kid'
 import { fetchAhead } from '../../media/body-files'
 import { canTrack, openTracker, type BodyTracker } from '../../media/body-tracker'
 import { watchAlong, type WatchAlong } from '../../media/watch-along'
+import { guard } from '../../media/watch-guard'
 import type { Pair } from '../../model/in-time'
 import { findMoments, herWay, stillGood, type Found, type KeptMoments, type Part } from '../../model/moments'
-import { KEYS } from '../../storage/keys'
 import { button } from '../../ui/components'
 import { h } from '../../ui/dom'
 import type { Loop } from '../../ui/loop'
@@ -25,23 +25,7 @@ const SLOWLY = 0.5
 const STOPPED_MS = 400
 /** With this much of her part watched, there is nothing more to learn from it. */
 const MOST = 0.8
-/** The page died this often in a row while watching along: this version leaves this iPad alone. */
-const DIED = 2
-
-/** How often in a row it began and never stopped, on this very version. */
-function begun(): number {
-  const [version, n] = (localStorage.getItem(KEYS.watching) ?? '').split(' ')
-  return version === import.meta.env.APP_VERSION ? Number(n) || 0 : 0
-}
-function mark(on: boolean): void {
-  try {
-    if (on) localStorage.setItem(KEYS.watching, `${import.meta.env.APP_VERSION} ${begun() + 1}`)
-    else localStorage.removeItem(KEYS.watching)
-  } catch {
-    // A full iPad: then nothing remembers it.
-  }
-}
-const allowed = () => canTrack() && begun() < DIED
+const allowed = () => canTrack() && !guard.gaveUp()
 
 /** There is something to compare on this iPad: what the app needs for it is fetched now, without a word (20 MB, once). */
 export function getReady(): void {
@@ -63,7 +47,8 @@ export interface Beside {
   keep(k: KeptMoments): void
   /** Show hers this way round, so the same arm is on the same side. */
   turn(flipped: boolean): void
-  around(bit: Loop, speed: number): void
+  /** `over`: it goes round no more. */
+  around(bit: Loop, speed: number, over: () => void): void
   /** Something else on the page has her attention: it isn't moved. */
   busy(): boolean
 }
@@ -88,24 +73,24 @@ export function momentsPart(b: Beside): MomentsPart {
   let tapped = false
   let stopped = 0
 
-  const watching = () => on && !!tracker && !document.hidden
+  const leaving = new AbortController()
+  let opening = false
+  /** Its files are here, and the tracker is being started. */
+  let starting = false
+  const page = guard.page()
+  // Out of sight, an iPad may close the page at any time: that isn't the tracker's doing.
+  const mark = () => page.busy(!document.hidden && (starting || (on && !!tracker)))
+  const onLeave = () => page.busy(false)
+  document.addEventListener('visibilitychange', mark)
+  window.addEventListener('pagehide', onLeave)
+
   /** Enough seen, or no more to be had. What was seen stays, in case the two are lined up differently. */
   const rest = () => {
     along?.stop()
-    if (!tracker) return
-    tracker.close()
+    tracker?.close()
     tracker = null
-    mark(false)
+    mark()
   }
-  // Out of sight, an iPad may close the page at any time: that isn't the tracker's doing.
-  const onHide = () => {
-    if (tracker) mark(watching())
-  }
-  const onLeave = () => {
-    if (tracker) mark(false)
-  }
-  document.addEventListener('visibilitychange', onHide)
-  window.addEventListener('pagehide', onLeave)
 
   const covers = (k: Pick<KeptMoments, 'from' | 'to'>) => k.to - k.from >= (b.part().to - b.part().from) * MOST
 
@@ -121,7 +106,8 @@ export function momentsPart(b: Beside): MomentsPart {
         for (const x of buttons) x.setAttribute('aria-pressed', x === e.currentTarget ? 'true' : 'false')
         if (k.turned != null) b.turn(b.demo.flipped !== k.turned)
         const part = b.part()
-        b.around({ from: Math.max(part.from, m.from - ROUND_S), to: Math.min(part.to, m.to + ROUND_S) }, SLOWLY)
+        const lit = e.currentTarget as HTMLElement
+        b.around({ from: Math.max(part.from, m.from - ROUND_S), to: Math.min(part.to, m.to + ROUND_S) }, SLOWLY, () => lit.setAttribute('aria-pressed', 'false'))
       }, { class: 'btn--big moment' }),
     )
     for (const [i, x] of buttons.entries()) {
@@ -131,21 +117,28 @@ export function momentsPart(b: Beside): MomentsPart {
     el.replaceChildren(h('h2', null, b.own ? M.titleMine : M.title), h('p', null, M.how), h('div', { class: 'moments__row' }, ...buttons), h('p', { class: 'note' }, M.guess))
   }
 
-  const note = (f: Pick<Found, 'moments' | 'from' | 'to' | 'turned'>, why: KeptMoments['why']): boolean => {
-    // Watched more than the last time, or it is the first: otherwise what is known stays.
-    if (kept && f.to - f.from < kept.to - kept.from - 0.5) return false
+  const note = (f: Pick<Found, 'moments' | 'from' | 'to' | 'turned'>, why: KeptMoments['why']) => {
     const { shift, rate } = b.pair()
     const k: KeptMoments = { when: Date.now(), shift, rate, from: f.from, to: f.to, turned: f.turned, why, list: f.moments.map(({ part, from, to }) => ({ part, from, to, ...(herWay({ part, from, to }, b.others) ? { known: true as const } : {}) })) }
     b.keep(k)
     show(k)
-    return true
+  }
+  /** It didn't work out on this iPad: for the grown-ups, unless something better is known. */
+  const tell = (why: 'busy' | 'failed') => {
+    if (gone || (kept && !['short', 'busy', 'failed'].includes(kept.why))) return
+    const { from } = b.part()
+    note({ moments: [], from, to: from, turned: null }, why)
   }
 
-  const decide = (again = false) => {
-    if (gone || on || !along || tapped || !(tracker || again)) return
+  const decide = () => {
+    // With the tracker put away and an answer there, nothing new can come of it.
+    if (gone || on || !along || tapped || (!tracker && kept)) return
     const { demo, mine } = along.tracks()
     const f = findMoments(demo, mine, b.pair(), b.part(), { timed: b.timed() })
-    if (!note(f, f.why) || !f.moments.length) return
+    // Watched more than the last time, or it is the first: otherwise what is known stays.
+    if (kept && f.to - f.from < kept.to - kept.from - 0.5) return
+    note(f, f.why)
+    if (!f.moments.length) return
     if (covers(f)) rest()
     // They played to the very end, and there is nothing else for her to do here.
     if (!b.busy() && b.demo.video.currentTime > b.part().to - 0.5) el.scrollIntoView({ block: 'nearest' })
@@ -153,29 +146,47 @@ export function momentsPart(b: Beside): MomentsPart {
 
   const begin = async () => {
     if (!allowed()) return
-    const t = await openTracker()
-    if (gone) return t.close()
-    tracker = t
-    along = watchAlong(t, b.demo.video, b.mine, (why) => {
-      const { from } = b.part()
-      if (why === 'busy' && !kept) note({ moments: [], from, to: from, turned: null }, 'busy')
+    tracker = await openTracker(leaving.signal, () => {
+      starting = true
+      mark()
+    })
+    if (gone) return rest()
+    along = watchAlong(tracker, b.demo.video, b.mine, (why) => {
+      tell(why === 'busy' ? 'busy' : 'failed')
       rest()
     })
-    if (on) mark(watching())
   }
 
-  const start = () => void begin().catch((err: unknown) => console.warn('[solostudio] not watching along', err))
+  const start = () => {
+    if (opening) return
+    opening = true
+    void begin()
+      .catch((err: unknown) => {
+        if (gone) return
+        console.warn('[solostudio] not watching along', err)
+        // Its files not being here yet is no fault, and Videos says so.
+        if (starting) tell('failed')
+      })
+      .finally(() => {
+        opening = starting = false
+        mark()
+      })
+  }
 
-  const from = stillGood(b.kept, b.pair()) ? b.kept : null
+  /** Found with the two lined up as they are, and in what is her part now: a grown-up may have moved it since. */
+  const good = (k: KeptMoments | null): k is KeptMoments => !!k && stillGood(k, b.pair()) && k.list.every((m) => m.from < b.part().to && m.to > b.part().from)
+  const from = good(b.kept) ? b.kept : null
   if (from) show(from)
   if (!from?.list.length || !covers(from)) start()
 
   return {
     el,
     playing: (now) => {
+      const watched = on && !now && !!tracker
       on = now
       window.clearTimeout(stopped)
-      if (tracker) mark(watching())
+      if (watched) page.fine()
+      mark()
       if (!now) stopped = window.setTimeout(() => decide(), STOPPED_MS)
     },
     moved: () => {
@@ -186,14 +197,17 @@ export function momentsPart(b: Beside): MomentsPart {
       }
       show(null)
       tapped = false
-      if (along) decide(true)
+      // While they play, it is decided anew when they stop.
+      if (along) decide()
       else start()
     },
     destroy: () => {
       gone = true
+      starting = false
       window.clearTimeout(stopped)
-      document.removeEventListener('visibilitychange', onHide)
+      document.removeEventListener('visibilitychange', mark)
       window.removeEventListener('pagehide', onLeave)
+      leaving.abort()
       rest()
     },
   }

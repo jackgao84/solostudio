@@ -18,6 +18,17 @@ export interface BodyFiles {
   wasm: Blob
 }
 
+/** Writes one file down, all of it or nothing: a full iPad may only say so at the very end. */
+const keep = (db: IDBDatabase, rec: Kept) =>
+  new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.oncomplete = () => resolve()
+    tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('not kept'))
+    tx.objectStore(STORE).put(rec)
+  })
+/** There was no room for them the last time: then they aren't fetched ahead again, only when she needs them. */
+let noRoom = false
+
 const done = <T>(r: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {
     r.onsuccess = () => resolve(r.result)
@@ -56,7 +67,13 @@ async function get({ files = import.meta.env.BODY_FILES, factory = indexedDB, lo
       const bytes = await from(file)
       if (bytes.byteLength !== size) throw new Error(`${file}: ${bytes.byteLength} bytes, not ${size}`)
       if (db) {
-        await done(db.transaction(STORE, 'readwrite').objectStore(STORE).put({ id: file, bytes } satisfies Kept)).catch((err: unknown) => console.warn('[solostudio] the body tracker was not kept', err))
+        await keep(db, { id: file, bytes }).then(
+          () => (noRoom = false),
+          (err: unknown) => {
+            noRoom = true
+            console.warn('[solostudio] the body tracker was not kept', err)
+          },
+        )
       }
       return bytes
     }
@@ -75,7 +92,7 @@ async function get({ files = import.meta.env.BODY_FILES, factory = indexedDB, lo
 
 /** Fetches what isn't on the iPad yet, for later; with both there it does nothing. */
 export async function fetchAhead(opts: Opts = {}): Promise<void> {
-  if (!(await onIpad(opts))) await bodyFiles(opts)
+  if (!noRoom && !(await onIpad(opts))) await bodyFiles(opts)
 }
 
 /** Whether both files are on the iPad. */

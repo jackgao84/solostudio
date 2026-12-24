@@ -11,6 +11,9 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import type { Plugin } from 'vite'
 
+/** The licence asks for changed files to say so. No address in it: the checks look for any. */
+export const CHANGED = '/*! Contains MediaPipe Tasks Vision 1.5.0, (c) The MediaPipe Authors, Apache License 2.0 (body/LICENSE.txt), changed for Solo Studio: it does not report how it is used, and does not look for its files on another site. */'
+
 /** Where its big files are served. The service worker leaves this folder alone. */
 export const BODY_DIR = 'body/'
 

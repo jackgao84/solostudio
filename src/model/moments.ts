@@ -447,8 +447,8 @@ export interface KeptMoments {
   from: number
   to: number
   turned: boolean | null
-  /** Or this iPad couldn't keep up. */
-  why: Why | 'busy'
+  /** Or this iPad couldn't keep up, or the tracker wouldn't run. */
+  why: Why | 'busy' | 'failed'
   /** `known`: she keeps doing it this way, so it is a choice, hers or her teacher's, and isn't shown. */
   list: (Pick<Moment, 'part' | 'from' | 'to'> & { known?: true })[]
 }

@@ -12,7 +12,7 @@ scope.fetch = (from: RequestInfo | URL, how?: RequestInit): Promise<Response> =>
   return address.startsWith('blob:') ? read(from, how) : Promise.reject(new TypeError('sealed'))
 }
 /** Every other way a worker has to reach another address, by the start of its name: a newer kind is caught too. */
-const WAYS_OUT = /^(XMLHttp|WebSocket|EventSource|WebTransport|Worker$|SharedWorker|BroadcastChannel|importScripts|caches$|RTC)/
+const WAYS_OUT = /^(XMLHttp|WebSocket|EventSource|WebTransport|Worker$|SharedWorker|BroadcastChannel|importScripts|caches$|FontFace|RTC)/
 for (let o: object | null = self; o; o = Object.getPrototypeOf(o) as object | null) {
   for (const name of Object.getOwnPropertyNames(o)) {
     if (!WAYS_OUT.test(name)) continue

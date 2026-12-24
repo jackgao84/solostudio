@@ -151,5 +151,6 @@ shared with other family apps.
 MIT. See [LICENSE](LICENSE).
 
 The body tracker is Google's MediaPipe pose landmarker, under the Apache License 2.0
-([vendor/LICENSE-mediapipe.txt](vendor/LICENSE-mediapipe.txt)). It is changed in one way: at build time its usage
-reporting is taken out, so it sends nothing to Google (`vite-body-tracker.ts`).
+([vendor/LICENSE-mediapipe.txt](vendor/LICENSE-mediapipe.txt)). It is changed in two ways when the app is built
+(`vite-body-tracker.ts`): its usage reporting is taken out, so it sends nothing to Google, and it no longer looks
+for its files on another site, as the app hands them over.

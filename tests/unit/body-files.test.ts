@@ -3,9 +3,9 @@
  * send anything to anyone.
  */
 import { readFileSync } from 'node:fs'
-import { IDBFactory } from 'fake-indexeddb'
+import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
 import { describe, expect, it } from 'vitest'
-import { bodyFiles as get } from '../../src/media/body-files'
+import { bodyFiles as get, fetchAhead, onIpad } from '../../src/media/body-files'
 import { BODY_DB, PREFIX } from '../../src/storage/keys'
 import { bodyFiles as built, silenced } from '../../vite-body-tracker'
 
@@ -58,6 +58,24 @@ describe('the body tracker’s files', () => {
     const back = site()
     await get({ files: FILES, factory, load: back.load })
     expect(back.asked, 'the first one was thrown away').toEqual(['body/pose-1.task'])
+  })
+
+  it('with no room for them on the iPad they aren’t fetched ahead again and again', async () => {
+    const factory = new IDBFactory()
+    const s = site()
+    const { put } = IDBObjectStore.prototype
+    IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError') }
+    try {
+      await fetchAhead({ files: FILES, factory, load: s.load })
+      expect(s.asked).toHaveLength(2)
+      await fetchAhead({ files: FILES, factory, load: s.load })
+      expect(s.asked, 'not a second time').toHaveLength(2)
+    } finally {
+      IDBObjectStore.prototype.put = put
+    }
+    // She needs them, and by now there is room.
+    await get({ files: FILES, factory, load: s.load })
+    expect(await onIpad({ files: FILES, factory })).toBe(true)
   })
 
   it('with nowhere to keep them they still work, this time', async () => {

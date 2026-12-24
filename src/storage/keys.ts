@@ -24,7 +24,7 @@ export const KEYS = {
   youtubeKey: `${PREFIX}youtube-key`,
   /**
    * The app is watching two videos along right now (version 1.15): its version, and how many times in a row
-   * it began. Cleared when they stop; still there, the page died meanwhile (see screens/kid/moments.ts).
+   * it began. Cleared when they stop; still there, the page died meanwhile (see media/watch-guard.ts).
    */
   watching: `${PREFIX}watching`,
 } as const

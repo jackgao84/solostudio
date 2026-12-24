@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { CACHE_PREFIX, PREFIX, SW_SKIP_WAITING } from './src/storage/keys'
-import { BODY_DIR, bodyFiles, bodyTracker } from './vite-body-tracker'
+import { BODY_DIR, bodyFiles, bodyTracker, CHANGED } from './vite-body-tracker'
 
 /**
  * GitHub Pages serves this repo at /<repo>/. Override with VITE_BASE=/other/ if the repo is renamed.
@@ -114,7 +114,7 @@ export default defineConfig({
     'import.meta.env.BODY_FILES': JSON.stringify(bodyFiles()),
   },
   plugins: [bodyTracker({ files: true }), serviceWorker()],
-  worker: { format: 'es', plugins: () => [bodyTracker()] },
+  worker: { format: 'es', plugins: () => [bodyTracker()], rolldownOptions: { output: { postBanner: (chunk) => (chunk.name === 'body-worker' ? CHANGED : '') } } },
   build: {
     target: 'safari16',
     assetsInlineLimit: 0,

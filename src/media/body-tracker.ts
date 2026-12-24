@@ -32,8 +32,14 @@ export function canTrack(): boolean {
   return can
 }
 
-export async function openTracker(): Promise<BodyTracker> {
+/**
+ * `starting` is called once its files are here and the heavy part begins. The signal ends it at any time: a
+ * page she has left never starts it.
+ */
+export async function openTracker(signal: AbortSignal, starting: () => void): Promise<BodyTracker> {
   const { model, wasm } = await bodyFiles()
+  signal.throwIfAborted()
+  starting()
   const worker = new Worker(new URL('./body-worker.ts', import.meta.url), { type: 'module' })
   const waiting = new Map<number, { resolve(s: Seen): void; reject(e: Error): void }>()
   let id = 0
@@ -47,6 +53,7 @@ export async function openTracker(): Promise<BodyTracker> {
     for (const w of waiting.values()) w.reject(why)
     waiting.clear()
   }
+  signal.addEventListener('abort', () => end(new Error('closed')), { once: true })
   worker.onerror = (e) => {
     e.preventDefault()
     end(new Error(e.message || 'the body tracker did not load'))
@@ -61,8 +68,12 @@ export async function openTracker(): Promise<BodyTracker> {
   try {
     await new Promise<void>((resolve, reject) => {
       started = { resolve, reject }
-      worker.postMessage({ start: { model, wasm } } satisfies ToTracker, [model])
+      // A copy each: another page may be waiting for the same file.
+      worker.postMessage({ start: { model, wasm } } satisfies ToTracker)
     })
+  } catch (err) {
+    end(err instanceof Error ? err : new Error(String(err)))
+    throw err
   } finally {
     window.clearTimeout(late)
     started = null

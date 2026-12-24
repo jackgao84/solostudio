@@ -14,7 +14,7 @@ import { hear, hearDemo, onDemo, onTrack, unheard } from '../../media/hear-song'
 import { localVideoPlayer, setMirrored } from '../../media/local-video'
 import { pairPlayer, type PairPlayer } from '../../media/pair-player'
 import type { Player } from '../../media/player'
-import { clipFromPair, clipLine, demoChoices, demoKey, demoLine, firstDemo, knownSpan, lineFromPair, outOfDate, pairOf, sharedPart, timeOf, trackKey, type Pair } from '../../model/in-time'
+import { clipFromPair, clipLine, demoChoices, demoKey, demoLine, firstDemo, knownSpan, lineFromPair, MINE, outOfDate, pairOf, sharedPart, timeOf, trackKey, type Pair } from '../../model/in-time'
 import { clipsOf, nearest } from '../../model/clips'
 import { LEAST_S } from '../../model/moments'
 import { videoName } from '../../model/room'
@@ -37,7 +37,6 @@ const LOAD_MS = 20_000
 const QUIET_MS = 300
 
 /** Another video of her own, to watch beside like any dance on the iPad (version 1.15). */
-const MINE = 'mine'
 const asDemo = (m: MediaMeta): Reference => {
   const lined = clipLine(save(), m)
   return { id: MINE, role: 'local', label: fill(T.myOther, { when: whenOf(m) }), kind: 'local', youtubeId: '', mediaId: m.id, fileName: '', synced: true, alreadyMirrored: false, mirror: !m.added && save().settings.mirrorClips, ...(lined ? { lined } : {}) }
@@ -241,9 +240,9 @@ export const compareScreen: Screen = (root, { params }) => {
           setMirrored(myBox, on)
           flip.setAttribute('aria-checked', on ? 'true' : 'false')
         },
-        around: (bit, speed) => {
+        around: (bit, speed, over) => {
           panes.scrollIntoView({ block: 'nearest' })
-          vc.around(bit, speed)
+          vc.around(bit, speed, over)
         },
       })
       moments = part

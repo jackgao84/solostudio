@@ -199,7 +199,7 @@ films to test with (the full model and the films are not in the repo).
   model, on the processor, in a worker of its own. 20 MB, not in the service worker's list: fetched once,
   quietly, from My clips or Watch in time when there is something to compare, and kept in the database
   `solostudio:body`. Its usage reporting is cut out when the app is built (the build stops if that no longer
-  fits), and the worker closes every way out to the network before the tracker starts (`body-seal.ts`).
+  fits), and the worker closes every way out the tracker could use before it starts (`body-seal.ts`).
 - **Watching along** (`src/media/watch-along.ts`): up to ten looks a second of each video while it plays, each
   picture both as it is and flipped: where the two answers differ, it isn't believed. It stops by itself if a
   look usually takes over 200 ms for about four seconds (twice that at half speed), and if the page died twice in a row while it was on, this version leaves

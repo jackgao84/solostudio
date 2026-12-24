@@ -45,6 +45,15 @@ async function withTeacher(page: Page): Promise<void> {
   await expectRoute(page, /^\/compare\/clip-/)
 }
 
+/** What the grown-ups' Videos page says came of it. */
+async function lastLook(page: Page): Promise<string> {
+  await page.goto('./#/today')
+  await holdGate(page)
+  await tap(page.getByRole('button', { name: 'Videos' }))
+  await expect(page.locator('.last-look')).not.toBeEmpty()
+  return page.locator('.last-look').innerText()
+}
+
 const words = (page: Page) => page.locator('.moments').innerText()
 /** What is never said to her about it. */
 const NEVER = /%|better|worse|early|late\b|later|behind|higher|lower|changed|missed|mistake|should|the same|almost|wrong|different|before/i
@@ -78,6 +87,7 @@ test('played beside the teacher’s demo, the app has a moment for her to watch 
   expect(seen.some((t, i) => i > 0 && t < seen[i - 1] - 0.5), 'it goes round').toBe(true)
   await tap(page.getByRole('button', { name: 'Stop the loop' }))
   await expect.poll(async () => (await videosOnPage(page)).rate).toBe(1)
+  await expect(arms, 'nothing goes round any more').toHaveAttribute('aria-pressed', 'false')
   await tap(page.getByRole('button', { name: 'Pause' }))
 
   // Kept with her video: there at once the next time, with the tracker not even started.
@@ -105,11 +115,17 @@ test('played beside the teacher’s demo, the app has a moment for her to watch 
   expect(await watching(), 'put away when they stop').toBeNull()
   expect(asked).toHaveLength(2)
 
+  // Moved and moved back while they play: what was seen still counts once they stop.
+  await tap(page.getByRole('button', { name: 'Play', exact: true }))
+  for (let i = 0; i < 3; i++) await tap(page.getByRole('button', { name: 'Mine sooner' }))
+  await expect(moments).toBeHidden()
+  for (let i = 0; i < 3; i++) await tap(page.getByRole('button', { name: 'Mine later' }))
+  await expect(moments, 'never while they play').toBeHidden()
+  await tap(page.getByRole('button', { name: 'Pause' }))
+  await expect(arms).toBeVisible()
+
   // The grown-ups can see what came of it.
-  await page.goto('./#/today')
-  await holdGate(page)
-  await tap(page.getByRole('button', { name: 'Videos' }))
-  await expect(page.locator('.last-look')).toContainText('it picked out 1 moment.')
+  expect(await lastLook(page)).toContain('it picked out 1 moment.')
   await checkScreen(page, 'grownup', 'videos, with the last look')
 })
 
@@ -164,15 +180,12 @@ test('when nothing stood out she is told nothing, and the grown-ups are', async 
   await tap(page.getByRole('button', { name: 'Pause' }))
   await expect.poll(async () => Object.values((await clipsOnIpad(page))[0].moments ?? {})[0]?.why).toBe('short')
   await expect(page.locator('.moments')).toBeHidden()
-  await page.goto('./#/today')
-  await holdGate(page)
-  await tap(page.getByRole('button', { name: 'Videos' }))
-  await expect(page.locator('.last-look')).toContainText('too little was played to tell')
+  expect(await lastLook(page)).toContain('too little was played to tell')
 })
 
-for (const [what, answer] of [
-  ['doesn’t arrive whole', 'half a file'],
-  ['isn’t what it should be', null],
+for (const [what, answer, why] of [
+  ['doesn’t arrive whole', 'half a file', 'isn’t on the iPad yet'],
+  ['isn’t what it should be', null, 'wouldn’t run on this iPad'],
 ] as const) {
   test(`when the tracker ${what}, watching in time is as it was`, async ({ page }) => {
     test.setTimeout(150_000)
@@ -186,6 +199,7 @@ for (const [what, answer] of [
     await expect(page.locator('.moments')).toBeHidden()
     await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeEnabled()
     expect(await page.evaluate((k) => localStorage.getItem(k), KEYS.watching)).toBeNull()
+    expect(await lastLook(page)).toContain(why)
   })
 }
 
@@ -198,6 +212,7 @@ test('if the page died twice while watching along, this version doesn’t try ag
   await playThrough(page)
   await expect(page.locator('.moments')).toBeHidden()
   expect(asked).toEqual([])
+  expect(await lastLook(page)).toContain('no longer does it on this iPad')
 })
 
 test('the app’s own list of files leaves the tracker out, and the tracker has no address in it', async ({ page }) => {
@@ -208,6 +223,7 @@ test('the app’s own list of files leaves the tracker out, and the tracker has 
   const name = /assets\/body-worker-[^"']+\.js/.exec(worker)?.[0]
   expect(name, 'the worker itself is on the list').toBeTruthy()
   const code = await (await page.request.get(`./${name}`)).text()
+  expect(code, 'the licence asks for this').toMatch(/MediaPipe[^*]+Apache License 2\.0[^*]+changed for Solo Studio/)
   expect(code).not.toMatch(/odml|gstatic|googleapis\.com\/v|https:\/\//)
   for (const f of ['LICENSE', 'NOTICE']) expect((await page.request.get(`./body/${f}.txt`)).ok()).toBe(true)
 })
