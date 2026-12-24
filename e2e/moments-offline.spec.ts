@@ -1,7 +1,7 @@
 /**
  * Moments to watch again (version 1.15) with no network: the app has fetched the body tracker by itself,
  * from My clips, while there was one; then the server is really gone, and she still gets her moment.
- * Runs on macOS on GitHub (RECORDING_SPECS), like moments.spec.ts.
+ * Runs on macOS on GitHub (TRACKER_SPECS), like moments.spec.ts.
  */
 import { spawn, type ChildProcess } from 'node:child_process'
 import { join } from 'node:path'

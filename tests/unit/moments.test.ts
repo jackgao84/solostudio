@@ -137,8 +137,37 @@ describe('what the app may point out', () => {
     expect(MANY.filter((s) => older(s, (i) => i >= 32 - seconds * 2)), 'stops').toEqual([])
   })
 
+  // She stands there while the dance has moved on: a button then plays that place, and never another one.
+  it('when she stops for a few seconds in the middle, a button is rare, and about that', () => {
+    for (const seconds of [3, 5]) {
+      const found = MANY.map((s) => findMoments(teacher(s), hers(s, (i) => (i >= 12 && i < 12 + seconds * 2 ? STANDING : null)), SAME, WHOLE))
+      expect(found.filter((f) => f.moments.length).length, `${seconds} seconds`).toBeLessThanOrEqual(4)
+      expect(found.flatMap((f) => f.moments.filter((m) => m.to < 6 || m.from > 6 + seconds)), 'of another place').toEqual([])
+    }
+  })
+
+  /** Every pose held for so many counts. */
+  const slow = (s: number, counts = 2) => { const d = routine(s, COUNTS); return d.map((_, i) => d[Math.floor(i / counts)]) }
+
+  // A film starts before the first move, and runs on after the last one.
+  it.each([['a second', 2], ['a second and a half', 3]] as const)('nor in a dance that holds each pose for %s, when both stand there first, or at the end, and she for longer', (_, counts) => {
+    const ends = (s: number, both: (i: number) => boolean, she: (i: number) => boolean) => {
+      const d = slow(s, counts).map((p, i) => (both(i) ? { ...p, ...STANDING } : p))
+      return findMoments(looksOf(d, {}, { seconds: SECONDS, seed: s }), hers(s, (i) => (she(i) ? STANDING : null), {}, () => 0, d), SAME, WHOLE).moments.length
+    }
+    for (const longer of [6, 8]) {
+      expect(MANY.filter((s) => ends(s, (i) => i < 4, (i) => i < 4 + longer)).length, `starts ${longer / 2} seconds later`).toBeLessThanOrEqual(5)
+      expect(MANY.filter((s) => ends(s, (i) => i >= 28, (i) => i >= 28 - longer)).length, `stops ${longer / 2} seconds sooner`).toBeLessThanOrEqual(2)
+    }
+  })
+
+  it('nor when she waits and waves meanwhile', () => {
+    const WAVING = { ...STANDING, la: 160, le: 20 }
+    expect(said(() => (i) => (i < 4 ? STANDING : i < 12 ? WAVING : null)), 'after a while').toBeLessThanOrEqual(2)
+    expect(said(() => (i) => (i < 4 ? WAVING : i < 12 ? STANDING : null)), 'at first').toBeLessThanOrEqual(2)
+  })
+
   it('nor when she waits in a slow dance, that holds each pose for a second', () => {
-    const slow = (s: number) => { const d = routine(s, COUNTS); return d.map((_, i) => d[i >> 1]) }
     const waits = (s: number, counts: number) => findMoments(looksOf(slow(s), {}, { seconds: SECONDS, seed: s }), hers(s, (i) => (i < counts ? STANDING : null), {}, () => 0, slow(s)), SAME, WHOLE).moments.length
     expect(MANY.filter((s) => waits(s, 0)), 'the same dance').toEqual([])
     expect(MANY.filter((s) => waits(s, 6)).length, 'waits 3 seconds').toBeLessThanOrEqual(1)
@@ -190,13 +219,48 @@ describe('what the app may point out', () => {
     expect(arms(found, 5, 5 + seconds)).toBeGreaterThanOrEqual(seconds > 1 ? 34 : 26)
   })
 
-  it('two of them a second apart don’t hide each other', () => {
-    const on = (i: number) => (i >= 8 && i < 12) || (i >= 14 && i < 18)
-    const found = MANY.map((s) => {
-      const d = routine(s, COUNTS).map((p, i) => (on(i) ? { ...p, la: 150, le: 0 } : p))
-      return findMoments(looksOf(d, {}, { seconds: SECONDS, seed: s }), hers(s, (i) => (on(i) ? { la: 10, le: 0 } : null), {}, () => 0, d), SAME, WHOLE)
-    })
-    expect(arms(found, 4, 9)).toBeGreaterThanOrEqual(28)
+  it('one that goes on for long is one moment, not two', () => {
+    for (const seconds of [4, 5]) {
+      const found = MANY.map((s) => findMoments(...instead(s, 10, 10 + seconds * 2, { la: 150, le: 0 }, { la: 10, le: 0 }), SAME, WHOLE))
+      expect(found.filter((f) => f.moments.length > 1).length, `${seconds} seconds`).toBe(0)
+    }
+  })
+
+  it.each([4, 5])('one of %i seconds is found with her hand, or the teacher’s, out of sight for a moment in the middle', (seconds) => {
+    const half = 5 + seconds / 2
+    const hidden = (t: Track) => without(t, [15], half - 0.3, half + 0.3)
+    for (const whose of ['hers', 'the teacher’s']) {
+      const found = MANY.map((s) => {
+        const [d, h] = instead(s, 10, 10 + seconds * 2, { la: 150, le: 0 }, { la: 10, le: 0 })
+        return whose === 'hers' ? findMoments(d, hidden(h), SAME, WHOLE) : findMoments(hidden(d), h, SAME, WHOLE)
+      })
+      expect(arms(found, 5, 5 + seconds), whose).toBeGreaterThanOrEqual(34)
+    }
+  })
+
+  // Someone in a calm part is dancing too, not waiting to join in.
+  it.each([['a calm verse before a full chorus', true], ['a calm ending after it', false]] as const)('her arm down in %s: found', (_, first) => {
+    for (const counts of [2, 4]) {
+      const found = MANY.map((s) => {
+        const [calm, full] = [slow(s + 5000, counts), routine(s, COUNTS)]
+        const on = (i: number) => (first ? i >= 8 && i < 13 : i >= 20 && i < 25)
+        const d = full.map((p, i) => ({ ...(i < 16 === first ? calm[i] : p), ...(on(i) ? { la: 150, le: 0 } : {}) }))
+        return findMoments(looksOf(d, {}, { seconds: SECONDS, seed: s }), hers(s, (i) => (on(i) ? { la: 10, le: 0 } : null), {}, () => 0, d), SAME, WHOLE)
+      })
+      expect(arms(found, first ? 4 : 10, first ? 6.5 : 12.5), `each pose held for ${counts / 2} seconds`).toBeGreaterThanOrEqual(32)
+    }
+  })
+
+  it('two of them: both are found two seconds apart, and one of the two at least a second apart', () => {
+    const two = (apart: number) => {
+      const on = (i: number) => (i >= 8 && i < 12) || (i >= 12 + apart && i < 16 + apart)
+      return MANY.map((s) => {
+        const d = routine(s, COUNTS).map((p, i) => (on(i) ? { ...p, la: 150, le: 0 } : p))
+        return findMoments(looksOf(d, {}, { seconds: SECONDS, seed: s }), hers(s, (i) => (on(i) ? { la: 10, le: 0 } : null), {}, () => 0, d), SAME, WHOLE)
+      })
+    }
+    expect(two(4).filter((f) => near(f, 4, 6).length === 1 && near(f, 8, 10).length === 1 && f.moments.length === 2).length, 'both').toBeGreaterThanOrEqual(36)
+    expect(arms(two(2), 4, 9), 'one of the two').toBeGreaterThanOrEqual(28)
   })
 
   it('a pose they both hold, with her arm somewhere else, is found', () => {

@@ -96,7 +96,9 @@ const cameOfIt = async (page: Page) => {
  */
 export async function untilMoment(page: Page, reopen: () => Promise<unknown> = () => page.reload()): Promise<void> {
   const arms = page.locator('.moment[data-part="arms"]')
-  const said: string[] = []
+  await expect(page.locator('.moments'), 'nothing before they have played').toBeHidden()
+  const before = (await cameOfIt(page))?.why
+  const said: string[] = before === 'busy' ? [before] : []
   let [opened, through] = [1, 0]
   while (!(await arms.isVisible())) {
     if (said.at(-1) === 'busy') {
@@ -112,6 +114,8 @@ export async function untilMoment(page: Page, reopen: () => Promise<unknown> = (
     said.push((await cameOfIt(page))?.why ?? 'no answer')
   }
   await expect(arms, `what came of it: ${said.join(', ')}`).toBeVisible()
+  // Passed, but not at once: whoever reads the results should know.
+  if (said.length > 1) console.log(`a moment came after: ${said.join(', ')}`)
   await speedTo(page, 100)
 }
 /** Both videos from the start of her part to its end. */

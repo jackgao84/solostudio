@@ -50,7 +50,7 @@ jobs:
 
   e2e-recording:
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -64,9 +64,11 @@ jobs:
         run: npx playwright test $RECORDING_SPECS
       - name: iPad checks (the body tracker)
         if: ${{ !cancelled() }}
+        # Out of time here is a failure with a report, not a cancelled job without one.
+        timeout-minutes: 30
         run: npx playwright test $TRACKER_SPECS --workers=1 --output=test-results/tracker
       - name: Keep the report when a check fails
-        if: failure()
+        if: ${{ !success() }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report-macos

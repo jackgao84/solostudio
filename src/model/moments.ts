@@ -202,6 +202,10 @@ const EVEN = 0.2
 /** How far back and ahead it is looked how long she has been standing, and how long something goes on (tenths of a second). */
 const STANDS = 30
 const LONG = 60
+/** A limb out of sight in the middle of it for this long (tenths of a second) doesn't end it: about half a second, and the windows it is in. */
+const UNSEEN = 17
+/** This different from how someone stood at first is another pose, not only breathing or a shift of weight. */
+const ELSE = 0.4
 
 /** What counts as standing out. Set from made-up dances through the real tracker: see "Version 1.15" in PROGRESS.md. */
 export interface Tuning {
@@ -314,18 +318,22 @@ export function findMoments(demo: Track, hers: Track, pair: Pair, whole: { from:
   // Different only one way round, with that not settled, is no difference.
   const all = first
     .filter((m) => rest.every((others) => others.some((o) => o.part === m.part && o.from < m.to && o.to > m.from)))
-    .map((m) => ({ ...m, from: part.from + m.from, to: part.from + m.to }))
-  const moments: Moment[] = []
+  const best: Place[] = []
   for (const x of all.sort((p, q) => q.weight - p.weight)) {
-    if (moments.length === 3) break
-    if (moments.every((y) => x.from >= y.to + 0.5 || x.to <= y.from - 0.5)) moments.push(x)
+    if (best.length === 3) break
+    // One thing that went on for long is one moment.
+    const again = (y: Place) => x.part === y.part && !!y.all && x.from >= y.all[0] - step / 2 && x.to <= y.all[1] + step / 2
+    if (best.every((y) => (x.from >= y.to + 0.5 || x.to <= y.from - 0.5) && !again(y))) best.push(x)
   }
-  moments.sort((p, q) => p.from - q.from)
+  const moments = best.sort((p, q) => p.from - q.from).map(({ part: name, from, to, weight }): Moment => ({ part: name, from: part.from + from, to: part.from + to, weight }))
   return { moments, ...part, why: moments.length ? 'found' : 'nothing', turned: kept.every((w) => w.turned === kept[0].turned) ? kept[0].turned : null, same }
 }
 
+/** `all`: from where to where that limb was elsewhere, when it went on for longer. */
+type Place = Moment & { all?: [number, number] }
+
 /** Every place where the two differ, laid on each other one way (from and to in seconds from the start of `a`; `h` starts `L` earlier). */
-function standsOut(a: (Shape | null)[], h: (Shape | null)[], usual: number, L: number, tune: Tuning): Moment[] {
+function standsOut(a: (Shape | null)[], h: (Shape | null)[], usual: number, L: number, tune: Tuning): Place[] {
   const step = 1 / EACH_S
   const n = a.length
   const W = Math.round(1.2 / step)
@@ -335,7 +343,7 @@ function standsOut(a: (Shape | null)[], h: (Shape | null)[], usual: number, L: n
   const slack = Math.round(EVEN / step)
   const near = shifts.filter((s) => Math.abs(s - usual) <= slack)
   const starts = Array.from({ length: Math.max(0, n - W) }, (_, i) => i)
-  const found: Moment[] = []
+  const found: Place[] = []
   const time = (i: number) => i * step
 
   // Early or late: the same moves, a little after (or before) the dance, for a couple of seconds.
@@ -366,9 +374,9 @@ function standsOut(a: (Shape | null)[], h: (Shape | null)[], usual: number, L: n
 
   // Somewhere else: a hand or a foot at another height for a second and more, even allowing for a little
   // early or late. How high it is looks the same from any side; how far out it is doesn't.
-  /** How much a body moves around each window. */
-  const moves = (of: (Shape | null)[], first: number): number[] =>
-    starts.map((i) => middle(Array.from({ length: W + 10 }, (_, j) => apart(of[first + i + j - 5] ?? null, of[first + i + j - 2] ?? null, EVERY, 5)).filter((x) => x != null)))
+  /** How much a body moves around each window: for this share of it at most. */
+  const moves = (of: (Shape | null)[], first: number, most = 0.5): number[] =>
+    starts.map((i) => share(Array.from({ length: W + 10 }, (_, j) => apart(of[first + i + j - 5] ?? null, of[first + i + j - 2] ?? null, EVERY, 5)).filter((x) => x != null), most))
   const [danceMoves, sheMoves] = [moves(a, 0), moves(h, L + usual)]
   // One measure for both: someone who stands for half her video would else seem to move when she only breathes.
   const stands = tune.still * Math.max(middle(danceMoves), middle(sheMoves))
@@ -379,16 +387,24 @@ function standsOut(a: (Shape | null)[], h: (Shape | null)[], usual: number, L: n
     while (sheMoves[to] < stands && to - i < STANDS) to++
     return danceMoves.slice(from + 1, to).filter((x) => x >= stands).length >= 0.5 / step
   }
-  /** How long one of the two only stands there at the start, while the other dances: not joined in yet (or, from the end, done). */
-  const alone = (dance: number[], she: number[]): number => {
-    const still = tune.still * Math.max(share(dance, 0.8), share(she, 0.8))
-    return Math.max(...[[dance, she], [she, dance]].map(([one, other]) => {
-      const moves = one.findIndex((x) => x >= still)
-      const n = moves < 0 ? one.length : moves
-      return other.slice(0, n).filter((x) => x >= still).length >= 0.5 / step ? n + W / 2 : 0
+  /** How long one of the two only stands there at the start, while the other dances: not joined in yet (or, `back` from the end, done). */
+  const alone = (back: boolean): number => {
+    const both = ([[a, 0], [h, L + usual]] as const).map(([of, first]) => {
+      const at = (i: number) => first + (back ? starts.length - 1 - i : i)
+      // In a slow dance a pose is held for most of a second: what counts is whether anything moves.
+      const moving = moves(of, first, 0.8)
+      const other = starts.map((i) => mean(Array.from({ length: W }, (_, j) => apart(of[at(i) + j] ?? null, of[at(0) + j] ?? null, EVERY, 5)), W * 0.3) ?? 0)
+      return { moving: back ? moving.reverse() : moving, other }
+    })
+    const still = tune.still * Math.max(...both.map((x) => share(x.moving, 0.8)))
+    return Math.max(...both.map((one, k) => {
+      // Someone who moves, or stands otherwise than at first: a calm verse before a lively chorus is dancing too.
+      const n = one.moving.findIndex((x, i) => x >= still || one.other[i] >= ELSE)
+      const until = n < 0 ? starts.length : n
+      return both[1 - k].moving.slice(0, until).filter((x) => x >= still).length >= 0.5 / step ? until + W / 2 : 0
     }))
   }
-  const [joined, done] = [alone(danceMoves, sheMoves), starts.length - alone([...danceMoves].reverse(), [...sheMoves].reverse())]
+  const [joined, done] = [alone(false), starts.length - alone(true)]
 
   type Ends = ([number, number] | null)[]
   type Apart = { d: number; up: number } | null
@@ -467,16 +483,26 @@ function standsOut(a: (Shape | null)[], h: (Shape | null)[], usual: number, L: n
       // Just before and just after she dances along: otherwise she is only joining in, or has stopped. When it
       // goes on for longer than this, a whole phrase, that is before it began and after it ended.
       const off = (j: number) => !!costs[j] && costs[j]!.d >= bar * 0.8
-      let [from, to] = [i, i]
-      while (i - from < LONG && off(from - 1)) from--
-      while (to - i < LONG && off(to + 1)) to++
+      /** A hand may be out of sight for a moment in the middle of it. */
+      const end = (way: 1 | -1): number => {
+        let j = i
+        for (let k = 1; k <= UNSEEN; k++) {
+          if (Math.abs(j + way * k - i) > LONG) break
+          if (!costs[j + way * k]) continue
+          if (!off(j + way * k)) break
+          j += way * k
+          k = 0
+        }
+        return j
+      }
+      const [from, to] = [end(-1), end(1)]
       const goesAlong = (first: number, last: number) =>
         [first - W, last + W].every((at, way) => {
           const by = Array.from({ length: V }, (_, j) => (way ? at + j : at - j)).filter((j) => costs[j])
           return by.length >= 0.5 / step && by.filter(dancing).length >= by.length * tune.around
         })
       if (!goesAlong(i, i) && !goesAlong(from, to)) continue
-      found.push({ part: name, from: time(i), to: time(i + W), weight: c.d / bar })
+      found.push({ part: name, from: time(i), to: time(i + W), weight: c.d / bar, all: [time(from), time(to + W)] })
     }
   }
   return found

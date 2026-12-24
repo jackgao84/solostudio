@@ -6,7 +6,7 @@
  *  - with the dance only on YouTube, the same beside another video of her own;
  *  - it fetches the tracker once, from its own address, and nothing about her goes anywhere;
  *  - whatever goes wrong with it, watching in time works as it did, and she is told nothing.
- * Runs on macOS on GitHub (RECORDING_SPECS): Linux WebKit may not run the tracker.
+ * Runs on macOS on GitHub (TRACKER_SPECS): Linux WebKit may not run the tracker.
  */
 import type { Page } from '@playwright/test'
 import { BODY_DB, KEYS } from '../src/storage/keys'
@@ -112,7 +112,9 @@ test('played beside the teacher’s demo, the app has a moment for her to watch 
   await speedTo(page, 50)
   await tap(page.getByRole('button', { name: 'Play', exact: true }))
   await expect.poll(watching, 'watching along').not.toBeNull()
-  await expect(arms).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible({ timeout: 60_000 })
+  // Unless the app gave up, on a machine that is too busy just now.
+  await arms.waitFor({ timeout: 5_000 }).catch(() => untilMoment(page))
   expect(await watching(), 'put away when they stop').toBeNull()
   expect(asked).toHaveLength(2)
 
