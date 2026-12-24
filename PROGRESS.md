@@ -229,10 +229,14 @@ is the second, and needs a trial on the iPad first.
   quick Mac the listening was over before she had left. Then every iPad check passed here, 344 of 344. On
   GitHub (pull request 10) the two that film failed at first, as Linux WebKit has no MediaRecorder: they
   are now in `in-time-filming.spec.ts`, with the recording specs that run on GitHub's Mac.
-- **An older check that can fail by chance:** `guide.spec.ts` "a grown-up loads the voice on its own…" takes one
-  instant reading of the test voice and wants more than 0.03. Of 300 readings here with the voice playing
-  properly, 10 were at or under that (about 1 in 30). It failed once on GitHub with 0.028, then passed on the
-  rerun and 12 of 12 here. Not changed: steadying it (the loudest of a few readings) needs the owner's OK.
+- **An existing check changed, with the owner's OK (2026-12-24):** `guide.spec.ts` "a grown-up loads the voice on
+  its own…" took one instant reading at Full, Off and Light, and failed once on GitHub (0.028, limit 0.03).
+  Slowed to 75%, a steady tone swells and fades, so about 1 instant in 30 is under the limit with nothing
+  wrong. It now takes the loudest over one second at Full and two at Off and Light; every limit is the same.
+  Tried on three broken copies of the app: a silent voice, a faint one at Off and one too loud at Light were
+  each caught 4 times of 4 (the old check missed the last one every time). On the real app, 20 of 20.
+  One second at Off is too short: a faint voice can sit in a dip. On branch `steady-voice-check`, not pushed:
+  it goes out with the next update, as a push to `main` would make her iPad update for nothing.
 - **Measured in WebKit at iPad size:** playing side by side at full speed, the two stay 18 to 28 thousandths
   of a second apart, about one frame.
 - **New checks:** `in-time` and `pair-player` (unit), `in-time` and `in-time-filming` (e2e), and two small iPhone-style videos of
