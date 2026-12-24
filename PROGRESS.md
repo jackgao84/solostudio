@@ -220,9 +220,9 @@ films to test with (the full model and the films are not in the repo).
   for 3 seconds in the middle, 3, and for 5 seconds, 0; she lifts the other arm, found in 107 or more. Only the
   teacher turns and the tracker takes that back for a front: 6 at most, but 36 when both dance with straight
   legs, as nothing in the points tells it from the other arm then. A stop of 2 seconds in the middle gives a
-  button on 18: she did leave something out. Looking less often
-  makes it say less, not something else: the test film's moment is found every time at 9 looks a second, 9
-  times in 10 at 6, in about a third at 5, never under 4. Deciding takes 20 ms for 12 seconds of dance and
+  button on 18: she did leave something out. Looking less often makes it say less, not something else: the test
+  film's moment is found every time at 9 looks a second, 9 times in 10 at 6, in about a third at 5, never
+  under 4. Deciding takes 40 ms for 12 seconds of dance and
   0.3 s for three minutes, on this Mac.
 - **Three designs, a judge and an attack (2026-12-24)** came before the build. The attack ran the rule on cases
   nobody had tried and found the two worst faults: a button on 117 of 120 pairs when she waits before she
@@ -232,15 +232,14 @@ films to test with (the full model and the films are not in the repo).
   when she fidgets), and its check would have passed without it; a back taken for a front gave up to 44 of 120.
   The first answer to that one, the reviewer's own, would have hidden every time she lifts the other arm; the
   one who checked it saw that. Now as measured above, with no planted change lost, and the rule was broken on
-  purpose in 15 ways: each time a check fails. The screens: nudged while the two play, the moments went by the old line-up;
-  a page she had left could still start the tracker; two pages waiting for one download got it once; the page
+  purpose in 15 ways: each time a check fails. The screens: nudged while the two play, the moments went by the
+  old line-up; a page she had left could still start the tracker; two pages waiting for one download got it once; the page
   dying while the tracker starts didn't count; a full iPad fetched the 20 MB again each time; **Videos** didn't
   say when the app had given up on this iPad, or that the tracker wouldn't run. All fixed, with checks.
 - **Not tried:** a real iPad (speed, heat, memory), a child, a real room, loose clothes, long hair over the
   arms, real iPhone videos of a dance. Google's notes don't mention tests on children.
 - **New checks:** unit `moments`, `moments-kept`, `watch-along`, `watch-guard`, `body-files`,
-  `body-tracker`; WebKit `moments` and `moments-offline` (the
-  real tracker on two films of a drawn dancer; `tests/fixtures/make-dance-video.mjs` makes them). Both run on
+  `body-tracker`; WebKit `moments` and `moments-offline` (the real tracker on two films of a drawn dancer; `tests/fixtures/make-dance-video.mjs` makes them). Both run on
   GitHub's Mac, with the recording specs.
 - **Waiting for the owner:** the check in `tests/unit/lyrics.test.ts` that lists every file allowed to use the network
   fails on `src/media/body-files.ts`, as it should: that file fetches the tracker's two files from the app's
