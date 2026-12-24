@@ -213,22 +213,30 @@ films to test with (the full model and the films are not in the repo).
   tell which), or when two other videos of hers have it too (her own way). A teacher filmed from behind works.
   "When the moves start" is offered only when both places in the song are known by sound.
 - **Measured, with made-up dancers only.** Drawn dancers seen by the real tracker, nothing planted: silent for
-  60 pairs of 60, and for one old film against itself, 16 of 16. One clear change planted: found in 50 of 100
-  pairs, always the right one, nothing else said. With simulated bodies, 200 pairs each: nothing planted, 6
-  false buttons; a rough tracker, 2; another dance or standing still, 0. With 120 pairs each: either of the two
-  waits 3 to 7 seconds, or stops as early, 0 (up to 1 in 20 in a slow dance); her arm down where it is up, for
-  2 to 5 seconds, found in 112 or more, for one second in 80; the other arm, 108 or more; left for right, 0; only
-  one of them turns and the tracker takes that back for a front, 5 at most. Looking less often makes it say
-  less, not something else: the test film's moment is found every time at 8 to 9 looks a second, 9 times in 10
-  at 6, in about a third at 5, never under 4. Deciding takes 0.05 s for 12 seconds of dance and half a second
-  for three minutes, on this Mac on battery.
-- **What it can't see, and says nothing about:** anything in the first or last second and a half of a part, so a
-  wrong final pose; a knee lifted or a step with the other foot (of the legs, only a high kick); a few seconds
-  danced the other way round, which looks like a turn; the other arm in a dance that is the same on both sides;
-  half of the clear differences when she dances small. **What it may get wrong:** only one of the two turns
-  round, the tracker takes the back for a front, and both have straight legs: a button on 37 of 120. When she
-  stops for a few seconds in the middle there may be a button there, nearly always in a slow dance: that is
-  meant, as she did leave something out.
+  60 pairs of 60. One clear change planted: found in 50 of 100 pairs, always the right one, nothing else said.
+  With simulated bodies, 200 pairs each: nothing planted, 6 false buttons; a rough tracker, 2; another dance or
+  standing still, 0. With 120 pairs each: either of the two waits 3 to 7 seconds, or stops as early, 0; her arm
+  down where it is up, for 2 to 5 seconds, found in 112 or more, for one second in 80; the other arm, 107 or
+  more, 95 with her feet out of the picture; facing the camera, left for right, 0; only one of them turns and
+  the tracker takes that back for a front, 5 at most, 10 with her feet out of the picture. In a slow dance, with
+  both standing there for the first or last 2 seconds and she for 3 or 4 more: 4 of 40 at most. Looking less
+  often makes it say less, not something else: the test film's moment is found every time at 8 to 9 looks a
+  second, 9 times in 10 at 6, in about a third at 5, never under 4. Deciding takes a third of a second for four
+  minutes of dance, on this Mac.
+- **What it can't see, and says nothing about:** it only sees a difference when she dances along before it and
+  after it, so never one that begins with the part or lasts to its end, however long, such as a wrong final
+  pose or a wrong last phrase. Two that are less than a second and a half apart, or one right after she joins
+  in, often hide each other. An arm down where the dance has it less than about 80 degrees up; a knee lifted or
+  a step with the other foot (of the legs, only a high kick); a few seconds danced the other way round, which
+  looks like a turn; the other arm in a dance that is the same on both sides; half of the clear differences
+  when she dances small.
+- **What it may get wrong:** only one of the two turns round, the tracker takes the back for a front, and both
+  have straight legs: a button on 37 of 120. Both stand sideways and the tracker takes left for right in every
+  turn: 8 of 120. The tracker puts a hand somewhere else for 2 seconds or more and is sure of it: 1 in 10 to 1
+  in 4; how often it does that isn't known. She waits and waves meanwhile: 1 of 40.
+- **When she stops for a few seconds in the middle** there may be a button there: on 18 of 120 for 2 seconds, 9
+  for 3, 3 for 5, and nearly always in a slow dance. That is meant, as she did leave something out, and it
+  always was about the time she stood. The same goes for an opening pose she gets into late.
 - **Three designs, a judge and an attack (2026-12-24)** came before the build. The attack ran the rule on cases
   nobody had tried and found the two worst faults: a button on 117 of 120 pairs when she waits before she
   dances and stops early, and on up to 67 of 120 when the tracker takes left for right.
@@ -243,15 +251,26 @@ films to test with (the full model and the films are not in the repo).
 - **A second attack, on the rule after those fixes (2026-12-24)**, found that they had cost something: a mistake of
   4 seconds was found in 9 pairs of 60 (55 before them, 59 now), the other arm straight up in 2 of 60 when she
   stands on both feet, and with one arm out of sight left for right gave a button on up to 15 of 60 (now 0).
-  Its two halves were to be checked by others; the Mac lost its connection, so each claim was measured again here
-  instead, against every case tried before. Then the rule was broken on purpose in 20 ways: a check fails for 19.
-  The other, how still is still in a slow dance, makes a difference too small for a check to see.
+  Its two halves were to be checked by others; the Mac lost its connection, so that came after:
+- **A review of the rule, its checks and these notes (2026-12-24)**, by three, each finding checked by another.
+  The rule: a slow dance with both standing there first or last gave a button in 14 to 39 pairs of 40 when she
+  was later or sooner; a calm verse before a full chorus was taken for not having joined in, so a mistake
+  there was found in as few as 20 of 40 (36 or more now); one of 4 seconds was lost when a hand was out of
+  sight in the middle of it; one that long gave two buttons. All fixed, with checks. Turned down: silence
+  whenever both are seen from the side, which would have hidden the other arm there (45 of 60, then 2).
+  The checks: "don't hide each other" passed while they mostly did, and a check of mine for stopping in the
+  middle had been taken out without a word here. The notes: the old film of a real dancer was given as proof of
+  silence, but the app couldn't follow the dancer in any of 16 tries, so it says nothing about real people.
+- **The rule, broken on purpose** in 31 ways: a check fails for 29. The other two (what counts as another pose,
+  and whether a mistake ends where she is right for a moment) change too little for a check. The second one is
+  an idea for later: two mistakes half a second apart were then found in 40 pairs of 40 instead of 14. Nobody
+  has tried to break it yet.
 - **Not tried:** a real iPad (speed, heat, memory), a child, a real room, loose clothes, long hair over the
-  arms, real iPhone videos of a dance. Google's notes don't mention tests on children.
+  arms, any real dancer, iPhone videos of a dance, GitHub's Mac. Google's notes don't mention tests on children.
 - **New checks:** unit `moments`, `moments-kept`, `watch-along`, `watch-guard`, `body-files`,
   `body-tracker`; WebKit `moments` and `moments-offline` (the real tracker on two films of a drawn dancer;
-  `tests/fixtures/make-dance-video.mjs` makes them). Both run on GitHub's Mac, in a step of their own. Where a
-  button has to come, they play at half speed: at full speed they failed whenever this Mac was busy, as the app
+  `tests/fixtures/make-dance-video.mjs` makes them). Both are set up to run on GitHub's Mac, in a step of their own;
+  they haven't run there yet. Where a button has to come, they play at half speed: at full speed they failed whenever this Mac was busy, as the app
   gave up at 200 ms a look, as it should (147 to 217 ms here, on battery). If it still gives up, they open the
   page again, twice at most; any other answer fails, by name. Full speed is covered by `watch-along` and the
   measurements above.

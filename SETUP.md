@@ -205,9 +205,12 @@ and when the app isn't sure she sees nothing.
 - **It works best with one dancer in each video, the dance video too:** head to feet in the picture, no mirror
   behind them, plain light, the camera standing still and within about four metres. A studio demo with a
   mirror or other dancers in it will usually give nothing.
-- **Expect one moment, or none.** With the made-up dancers it was tested on, it found about half of the
-  clear differences, and it leaves out small ones on purpose. It sees arms best. Of the legs it only sees a
-  high kick, and it can't see anything in the first and last second or two of a part, such as the final pose.
+- **Expect one moment, or none.** It was only tested on made-up dancers so far. With those it found about half
+  of the clear differences, and it leaves out small ones on purpose. It sees arms best. Of the legs it only
+  sees a high kick. It only notices something when she dances along before it and after it, so it says nothing
+  about the very start or the ending, such as the final pose.
+- **It can be wrong.** A button may play a place where nothing is different, most likely when only one of the
+  two turns round, or when a hand or the feet are out of the picture. Then there is nothing to do about it.
 - **Videos** in the grown-ups' area says what came of the last look, and why when it found nothing.
 - **It needs about 20 MB on the iPad**, fetched once by itself the first time there is something to compare,
   and iPadOS 17 or later. After that it works offline.

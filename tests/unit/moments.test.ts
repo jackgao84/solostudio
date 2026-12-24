@@ -251,6 +251,16 @@ describe('what the app may point out', () => {
     }
   })
 
+  it('and in one where only the arms move, and slowly', () => {
+    const found = MANY.map((s) => {
+      const [calm, full] = [slow(s + 5000, 4), routine(s, COUNTS)]
+      const on = (i: number) => i >= 8 && i < 14
+      const d = full.map((p, i) => ({ ...(i < 16 ? { ...calm[i], ll: 5, lk: 0, rl: 5, rk: 0, lean: 0, hx: 0, dip: 0 } : p), ...(on(i) ? { la: 150, le: 0 } : {}) }))
+      return findMoments(looksOf(d, {}, { seconds: SECONDS, seed: s }), hers(s, (i) => (on(i) ? { la: 10, le: 0 } : null), {}, () => 0, d), SAME, WHOLE)
+    })
+    expect(arms(found, 4, 7)).toBeGreaterThanOrEqual(33)
+  })
+
   it('two of them: both are found two seconds apart, and one of the two at least a second apart', () => {
     const two = (apart: number) => {
       const on = (i: number) => (i >= 8 && i < 12) || (i >= 12 + apart && i < 16 + apart)
