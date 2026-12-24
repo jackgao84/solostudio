@@ -21,9 +21,16 @@ const LONGEST = 640
 /** Starting takes a second or two on an old iPad; much longer, and it isn't going to. */
 const START_MS = 30_000
 
-/** Whether this iPad can run it at all. (Before iPadOS 17 a worker has no WebGL, which the tracker asks for.) */
-export const canTrack = (): boolean =>
-  typeof Worker === 'function' && typeof WebAssembly === 'object' && typeof OffscreenCanvas === 'function' && 'requestVideoFrameCallback' in HTMLVideoElement.prototype
+let can: boolean | null = null
+/** Whether this iPad can run it at all: before iPadOS 17 there is no WebGL away from the page, which the tracker asks for. */
+export function canTrack(): boolean {
+  try {
+    can ??= typeof Worker === 'function' && typeof WebAssembly === 'object' && 'requestVideoFrameCallback' in HTMLVideoElement.prototype && !!new OffscreenCanvas(1, 1).getContext('webgl2')
+  } catch {
+    can = false
+  }
+  return can
+}
 
 export async function openTracker(): Promise<BodyTracker> {
   const { model, wasm } = await bodyFiles()

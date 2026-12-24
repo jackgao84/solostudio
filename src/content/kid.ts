@@ -338,6 +338,17 @@ export const KID_COPY = {
     notInIt: 'This video doesn’t have your part of the song in it, so here is yours by itself.',
     tryOther: 'Try another one to watch with.',
     noDemo: 'There’s no dance video to watch with yet. A grown-up can add one in Videos.',
+    myOther: 'My other video, {when}',
+  },
+  moments: {
+    title: 'Moments to watch again',
+    titleMine: 'What do you notice in your two videos?',
+    how: 'Tap one. Both videos play it slowly, round and round.',
+    arms: 'Watch the arms',
+    legs: 'Watch the legs',
+    timing: 'Watch when the moves start',
+    withMine: 'Watch it with my other video',
+    guess: 'These are the app’s guesses. You and your teacher know the dance best.',
   },
   home: {
     todayTitle: 'Today’s lessons',

@@ -1,7 +1,7 @@
 /**
  * A made-up dancer for the checks (never a real person): every joint is known, so what the app says can
  * be held against what was really different. `looksOf` gives what the body tracker would say of them, with
- * its kinds of mistakes; `draw` draws them, for the two test films (see make-dance-video.mjs).
+ * its kinds of mistakes; `theDance` and `herArms` are what the two test films show (make-dance-video.mjs).
  * Angles are in degrees: 0 straight down, 90 out to the side, 180 straight up. Lengths are in metres.
  */
 import type { Look, Track } from '../../src/model/moments'
@@ -63,6 +63,12 @@ export function routine(seed: number, counts: number): Pose[] {
   }
   return out
 }
+
+/** The dance in the two test films, 104 counts a minute: the left arm stays up and out from 12.1 to 16.2 seconds of the song (straight
+ * up, beside the head, the tracker isn't sure of it). */
+export const theDance = (): Pose[] => routine(11, 48).map((p, i) => (i >= 21 && i < 28 ? { ...p, la: 135, le: 0 } : p))
+/** In hers it is down for four of those counts, 13.3 to 15.6 seconds. */
+export const herArms = (count: number): Partial<Pose> | null => (count >= 23 && count < 27 ? { la: 10, le: 0 } : null)
 
 export interface How {
   /** Seconds to a count, and to get into a pose. */

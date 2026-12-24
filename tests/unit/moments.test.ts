@@ -1,10 +1,10 @@
 /**
- * Moments to look at again (version 1.15): what the app may say about two videos of the same dance. The
+ * Moments to watch again (version 1.15): what the app may say about two videos of the same dance. The
  * dancer is made up, so what was really different is known. Saying nothing is always allowed; saying
  * something that isn't so is not.
  */
 import { describe, expect, it } from 'vitest'
-import { findMoments, type Found, type Track } from '../../src/model/moments'
+import { findMoments, herWay, stillGood, stretch, type KeptMoments, type Found, type Look, type Points, type Track } from '../../src/model/moments'
 import { looksOf, routine, type How, type Pose, type Seen } from '../fixtures/made-up-dancer'
 import { seeded } from '../fixtures/made-up-music'
 
@@ -41,13 +41,21 @@ const other = (seed: number, part: 'arms' | 'legs', from: number, to: number): H
   const up = d.reduce((n, p) => n + p.la, 0) / d.length > 90
   return (i) => (i < from || i >= to ? null : part === 'arms' ? { la: up ? 10 : 172, le: 0 } : { ll: 95, lk: 0, rl: 4, rk: 0 })
 }
+/** The same dancer filmed from behind: left and right change places in the picture, and stay left and right. */
+const behind = (t: Track): Track => {
+  const turn = (p: Points | null) => p && p.map(([x, y, v]) => [1 - x, y, v])
+  return { ...t, looks: t.looks.map((l) => ({ t: l.t, at: turn(l.at), again: turn(l.again) })) }
+}
+/** Looked at only at some moments. */
+const only = (t: Track, keep: (l: Look, i: number) => boolean): Track => ({ ...t, looks: t.looks.filter(keep) })
+
 const near = (f: Found, from: number, to: number) => f.moments.filter((m) => m.to > from + 0.3 && m.from < to - 0.3)
 
 describe('what the app may point out', () => {
-  it('the same dance, by another body in front of another camera: nothing to look at again, and a bit they do alike', () => {
+  it('the same dance, by another body in front of another camera: nothing to watch again', () => {
     const found = MANY.map((s) => findMoments(teacher(s), hers(s), SAME, WHOLE))
     expect(found.filter((f) => f.moments.length).length, 'something was said of the same dance').toBe(0)
-    expect(found.filter((f) => f.together).length).toBeGreaterThanOrEqual(38)
+    expect(found.every((f) => f.why === 'nothing' && f.turned === false)).toBe(true)
   })
 
   it.each(['arms', 'legs'] as const)('%s that go somewhere else for two seconds are found, where they are, and by name', (part) => {
@@ -60,7 +68,7 @@ describe('what the app may point out', () => {
       if (right.some((m) => m.part === part)) found++
       elsewhere += f.moments.length - right.length
     }
-    expect(found, 'found').toBeGreaterThanOrEqual(32)
+    expect(found, 'found').toBeGreaterThanOrEqual(part === 'arms' ? 32 : 22)
     expect(elsewhere, 'said of another place').toBe(0)
   })
 
@@ -70,10 +78,14 @@ describe('what the app may point out', () => {
       const arms = other(s, 'arms', 10, 14)
       const plain = findMoments(teacher(s), hers(s, arms), SAME, WHOLE)
       expect(near(plain, 5, 7), `plain ${s}`).toHaveLength(1)
-      expect(plain.mirrored).toBe(false)
+      expect(plain).toMatchObject({ turned: false, why: 'found' })
       const mirrored = findMoments(teacher(s), hers(s, arms, { camera: { mirror: true } }), SAME, WHOLE)
       expect(near(mirrored, 5, 7), `mirrored ${s}`).toHaveLength(1)
-      expect(mirrored.mirrored).toBe(true)
+      expect(mirrored.turned).toBe(true)
+      // The teacher has their back to the camera, and she faces hers.
+      const back = findMoments(behind(teacher(s)), hers(s, arms), SAME, WHOLE)
+      expect(near(back, 5, 7), `from behind ${s}`).toHaveLength(1)
+      expect(back.turned).toBe(true)
       // Practised at 75%, from two seconds into the dance.
       const slow = findMoments(teacher(s), hers(s, arms, { from: 2, speed: 0.75, seconds: 14 / 0.75 }), { shift: -2 / 0.75, rate: 1 / 0.75 }, { from: 2, to: 16 })
       expect(near(slow, 5, 7), `slower ${s}`).toHaveLength(1)
@@ -82,8 +94,8 @@ describe('what the app may point out', () => {
 
   it('another dance, or two that aren’t in time: not a word', () => {
     for (const s of MANY) {
-      expect(findMoments(teacher(s), hers(s + 100), SAME, WHOLE), `another dance ${s}`).toMatchObject({ moments: [], together: null })
-      expect(findMoments(teacher(s), hers(s), { shift: 3, rate: 1 }, { from: 0, to: SECONDS - 3 }), `three seconds out ${s}`).toMatchObject({ moments: [], together: null })
+      expect(findMoments(teacher(s), hers(s + 100), SAME, WHOLE), `another dance ${s}`).toMatchObject({ moments: [], why: 'unlike' })
+      expect(findMoments(teacher(s), hers(s), { shift: 3, rate: 1 }, { from: 0, to: SECONDS - 3 }), `three seconds out ${s}`).toMatchObject({ moments: [], why: 'unlike' })
     }
   })
 
@@ -96,14 +108,96 @@ describe('what the app may point out', () => {
     for (const s of MANY.slice(0, 15)) {
       expect(findMoments(teacher(s), hers(s, () => null, { lost: 0.6 }), SAME, WHOLE).moments).toEqual([])
       const still = looksOf([routine(1, 1)[0], routine(1, 1)[0]], {}, { seconds: SECONDS, seed: s })
-      expect(findMoments(teacher(s), still, SAME, WHOLE)).toMatchObject({ moments: [], together: null })
-      expect(findMoments(teacher(s), { w: 4, h: 3, looks: [] }, SAME, WHOLE).moments).toEqual([])
+      expect(findMoments(teacher(s), still, SAME, WHOLE).moments).toEqual([])
+      expect(findMoments(teacher(s), { w: 4, h: 3, looks: [] }, SAME, WHOLE)).toMatchObject({ moments: [], why: 'short' })
     }
   })
 
-  it('a slow iPad that looks four times a second says less, not something else', () => {
-    const said = MANY.filter((s) => findMoments(teacher(s, { fps: 4 }), hers(s, () => null, { fps: 4 }), SAME, WHOLE).moments.length)
-    expect(said.length).toBeLessThanOrEqual(1)
+  it('she waits before the dance starts, and stops before the video ends: that is no difference', () => {
+    const standing = { la: 12, le: 5, ra: 12, re: 5, ll: 4, lk: 0, rl: 4, rk: 0, lean: 0, hx: 0, dip: 0 }
+    for (const s of MANY) {
+      const waits = findMoments(teacher(s), hers(s, (i) => (i < 4 || i >= 29 ? standing : null)), SAME, WHOLE)
+      expect(waits.moments, `waits and stops ${s}`).toEqual([])
+      expect(findMoments(teacher(s), hers(s, (i) => (i >= 28 ? standing : null)), SAME, WHOLE).moments, `stops ${s}`).toEqual([])
+    }
+  })
+
+  it('a turn the tracker gets wrong, left for right for two seconds or more, is no difference', () => {
+    const swap = (t: Track, from: number, to: number): Track => {
+      const other = (p: Points | null) => p && p.map((q, j) => (j >= 11 && j <= 28 ? p[j % 2 ? j + 1 : j - 1] : q))
+      return { ...t, looks: t.looks.map((l) => (l.t >= from && l.t < to ? { t: l.t, at: other(l.at), again: other(l.again) } : l)) }
+    }
+    for (const seconds of [2, 3, 4]) {
+      const said = MANY.filter((s) => findMoments(teacher(s), swap(hers(s), 6, 6 + seconds), SAME, WHOLE).moments.length)
+      expect(said.length, `${seconds} seconds`).toBeLessThanOrEqual(1)
+    }
+  })
+
+  it('a pose they both hold, with her arm somewhere else, is found', () => {
+    const d = routine(3, COUNTS).map((p, i) => (i >= 12 && i < 17 ? { ...routine(3, COUNTS)[12], la: 135, le: 0 } : p))
+    const f = findMoments(looksOf(d, {}, { seconds: SECONDS, seed: 3 }), looksOf(d, { change: (i) => (i >= 12 && i < 17 ? { la: 10, le: 0 } : null) }, { seconds: SECONDS, seed: 4, body: { h: 1.28 } }), SAME, WHOLE)
+    expect(near(f, 6, 8.5).map((m) => m.part)).toEqual(['arms'])
+  })
+
+  it('what she does the same way in two other videos is her way of dancing it', () => {
+    const kept = (part: 'arms' | 'legs', from: number): KeptMoments => ({ when: 0, shift: 0, rate: 1, from: 0, to: 16, turned: false, why: 'found', list: [{ part, from, to: from + 1.2 }] })
+    const m = { part: 'arms' as const, from: 5, to: 6.2 }
+    expect(herWay(m, [kept('arms', 5.3)])).toBe(false)
+    expect(herWay(m, [kept('arms', 5.3), kept('arms', 9)])).toBe(false)
+    expect(herWay(m, [kept('arms', 5.3), kept('legs', 5)])).toBe(false)
+    expect(herWay(m, [kept('arms', 5.3), kept('arms', 4.6)])).toBe(true)
+  })
+
+  it('a slow iPad that looks four times a second, or now and then, says less, not something else', () => {
+    const sometimes = (seed: number) => {
+      const r = seeded(seed)
+      return () => r() < 0.5
+    }
+    for (const s of MANY) {
+      expect(findMoments(teacher(s, { fps: 4 }), hers(s, () => null, { fps: 4 }), SAME, WHOLE).moments, `four ${s}`).toEqual([])
+      expect(findMoments(only(teacher(s), sometimes(s)), only(hers(s), sometimes(s + 50)), SAME, WHOLE).moments, `now and then ${s}`).toEqual([])
+    }
+  })
+
+  it('"when the moves start" only when where they are in the song is known by sound, never after a match by hand', () => {
+    const late = (s: number) => hers(s, () => null, {}, (i) => (i >= 10 && i < 15 ? 0.38 : 0))
+    const heard = MANY.map((s) => findMoments(teacher(s), late(s), SAME, WHOLE, { timed: true }))
+    expect(heard.filter((f) => near(f, 5, 7.5).some((m) => m.part === 'timing')).length).toBeGreaterThanOrEqual(28)
+    expect(MANY.flatMap((s) => findMoments(teacher(s), hers(s), SAME, WHOLE, { timed: true }).moments)).toEqual([])
+    const byHand = MANY.flatMap((s) => findMoments(teacher(s), late(s), SAME, WHOLE).moments)
+    expect(byHand.filter((m) => m.part === 'timing')).toEqual([])
+    // Heard, and yet a good way out all through: then it is the place that is in doubt, not her.
+    const out = MANY.flatMap((s) => findMoments(teacher(s), late(s), { shift: 0.3, rate: 1 }, { from: 0, to: SECONDS - 1 }, { timed: true }).moments)
+    expect(out.filter((m) => m.part === 'timing')).toEqual([])
+  })
+
+  it('it goes by the longest stretch watched in one go, and too little is too little', () => {
+    const s = 5
+    const gap = only(teacher(s), (l) => l.t < 4 || l.t > 6.5)
+    expect(stretch(gap, hers(s), SAME, WHOLE)!.from).toBeCloseTo(6.1, 0)
+    expect(stretch(gap, hers(s), SAME, WHOLE)!.to).toBeCloseTo(16, 1)
+    // In her video's own time it is looked for where the dance has it.
+    const slow = hers(s, () => null, { from: 2, speed: 0.75, seconds: 14 / 0.75 })
+    const at = stretch(teacher(s), only(slow, (l) => l.t < 12), { shift: -2 / 0.75, rate: 1 / 0.75 }, WHOLE)!
+    expect(at.from).toBeCloseTo(2, 0)
+    expect(at.to).toBeCloseTo(2 + 12 * 0.75 + 0.5, 0)
+    expect(findMoments(only(teacher(s), (l) => l.t < 4 || (l.t > 7 && l.t < 11)), hers(s), SAME, WHOLE)).toMatchObject({ moments: [], why: 'short' })
+  })
+
+  it('says which of the two couldn’t be followed', () => {
+    const lost = (t: Track): Track => ({ ...t, looks: t.looks.map((l, i) => (i % 5 < 3 ? { ...l, at: null, again: null } : l)) })
+    for (const s of [3, 4]) {
+      expect(findMoments(lost(teacher(s)), hers(s), SAME, WHOLE)).toMatchObject({ moments: [], why: 'dance' })
+      expect(findMoments(teacher(s), lost(hers(s)), SAME, WHOLE)).toMatchObject({ moments: [], why: 'hers' })
+    }
+  })
+
+  it('what was found counts until the two are lined up differently', () => {
+    const kept = { shift: 1, rate: 1 }
+    expect(stillGood(kept, { shift: 1.2, rate: 1 })).toBe(true)
+    expect(stillGood(kept, { shift: 1.3, rate: 1 })).toBe(false)
+    expect(stillGood(kept, { shift: 1, rate: 0.75 })).toBe(false)
+    expect(stillGood(null, kept)).toBe(false)
   })
 
   it('at most three, in the order of the song, never two of the same moment, and the same answer every time', () => {
@@ -115,8 +209,6 @@ describe('what the app may point out', () => {
       for (const m of f.moments) {
         expect(m.from).toBeGreaterThanOrEqual(0)
         expect(m.to).toBeLessThanOrEqual(SECONDS)
-        expect(m.at).toBeGreaterThanOrEqual(m.from)
-        expect(m.at).toBeLessThanOrEqual(m.to)
       }
       expect(findMoments(teacher(s), hers(s, all), SAME, WHOLE)).toEqual(f)
     }

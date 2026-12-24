@@ -24,6 +24,12 @@ export function clipsOf<T extends { owner?: string }>(clips: readonly T[], owner
   return clips.filter((c) => clipOwner(c.owner) === owner)
 }
 
+/** Which of her other videos to watch beside this one (version 1.15): the newest before it, or the newest there is. */
+export function nearest<T extends { createdAt: number }>(others: readonly T[], clip: T): T | null {
+  const newest = [...others].sort((a, b) => b.createdAt - a.createdAt)
+  return newest.find((c) => c.createdAt <= clip.createdAt) ?? newest[0] ?? null
+}
+
 /** 'run' for run-throughs, 'section:<id>' for a section. */
 export function groupOf(target: string): string {
   return target === 'run' ? 'run' : `section:${target}`

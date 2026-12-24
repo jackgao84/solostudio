@@ -73,6 +73,23 @@ async function get({ files = import.meta.env.BODY_FILES, factory = indexedDB, lo
   }
 }
 
+/** Fetches what isn't on the iPad yet, for later; with both there it does nothing. */
+export async function fetchAhead(opts: Opts = {}): Promise<void> {
+  if (!(await onIpad(opts))) await bodyFiles(opts)
+}
+
+/** Whether both files are on the iPad. */
+export async function onIpad({ files = import.meta.env.BODY_FILES, factory = indexedDB }: Opts = {}): Promise<boolean> {
+  if (!files) return false
+  const db = await open(factory)
+  try {
+    const kept = (await done(db.transaction(STORE).objectStore(STORE).getAllKeys())).map(String)
+    return Object.values(files).every((f) => kept.includes(f.file))
+  } finally {
+    db.close()
+  }
+}
+
 let going: Promise<BodyFiles> | null = null
 
 /** Both files, from the iPad, or fetched and kept. Asking twice at once fetches once. */

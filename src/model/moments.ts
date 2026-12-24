@@ -1,6 +1,6 @@
 /**
- * Moments to look at again (version 1.15): where her dancing and the dance she copies differ, from the
- * two bodies the tracker followed (see media/track-body.ts). The tracker is sometimes wrong and sure of
+ * Moments to watch again (version 1.15): where her dancing and the dance she copies differ, from the
+ * two bodies the tracker followed (see media/watch-along.ts). The tracker is sometimes wrong and sure of
  * itself, bodies and cameras differ, and everyone is a little uneven, so this looks for what stands out
  * from how the two usually compare, and says nothing when it can't tell. It never says how well she did.
  * Pure, so the checks can read it.
@@ -45,22 +45,23 @@ export interface Moment {
   /** In the demo's own time (seconds). */
   from: number
   to: number
-  /** The clearest instant in it. */
-  at: number
-  /** Timing: how many seconds after the dance (minus: before it). */
-  late?: number
-  /** How far it stands out (1 is just enough). */
+  /** How far it stands out (1 is just enough). For choosing only: nobody is shown it. */
   weight: number
 }
+/**
+ * What came of it, for the grown-ups: something was found; both were followed and nothing stood out; one of
+ * the two couldn't be followed; they weren't alike enough to compare; too little was watched.
+ */
+export type Why = 'found' | 'nothing' | 'dance' | 'hers' | 'unlike' | 'short'
 export interface Found {
   moments: Moment[]
-  /** A stretch where the two move together, to start with. */
-  together: { from: number; to: number } | null
-  /** How much of the shared part both bodies could be followed in (0 to 1). */
-  seen: number
-  /** She dances it as in a mirror. */
-  mirrored: boolean
-  /** How the two compare at the right place in the song, against wrong places (under 1: the same dance). */
+  why: Why
+  /** The stretch of the demo it is about (seconds). */
+  from: number
+  to: number
+  /** Her picture is the other way round from the dance's; null when that isn't settled. */
+  turned: boolean | null
+  /** How the two compare at the right place in the song, against wrong places (well under 1: the same dance). */
   same?: number
 }
 
@@ -162,11 +163,10 @@ function finder(track: Track): (t: number) => Shape | null {
   }
 }
 
-const mirror = (s: Shape | null): Shape | null =>
-  s && PIECES.map(([, , other]) => {
-    const a = s[other]
-    return a ? [-a[0], a[1]] : null
-  })
+/** The other arm and leg: what is her left in the picture is taken for her right. */
+const swapped = (s: Shape | null): Shape | null => s && PIECES.map(([, , other]) => s[other])
+/** The picture the other way round, with left still left. */
+const negated = (s: Shape | null): Shape | null => s && s.map((a) => a && [-a[0], a[1]])
 
 /** How differently some pieces point (0: the same way, 2: opposite); null when too few are known in both. */
 function apart(a: Shape | null, b: Shape | null, pieces: readonly number[], least: number): number | null {
@@ -210,64 +210,135 @@ export interface Tuning {
   /** Before and after it, this share of the pictures has that limb alike in both, and what alike is. */
   around: number
   alike: number
+  /** Moving less than this much of what is usual is standing still. */
+  still: number
   /** Early or late: at least this long (seconds), and this much more alike that much later. */
   lateBy: number
   lateGain: number
 }
-export const TUNING: Tuning = { shape: 0.55, usual: 2.2, side: 0.5, up: 0.45, oneWay: 0.8, around: 0.5, alike: 0.3, lateBy: 0.22, lateGain: 0.5 }
+export const TUNING: Tuning = { shape: 0.75, usual: 2.2, side: 0.5, up: 0.6, oneWay: 0.8, around: 0.5, alike: 0.3, still: 0.4, lateBy: 0.22, lateGain: 0.5 }
+
+/** Less than this in one go is too little to say anything about (seconds). */
+export const LEAST_S = 6
+/** No look for longer than this is a gap (seconds). */
+const GAP_S = 1
+/** A body has to be known in this much of it. */
+const KNOWN = 0.6
+/** More different than this, whatever the rest: the two aren't doing the same. */
+const UNLIKE = 0.75
+/** Which way round she dances it is only settled when the others are this much worse. */
+const SETTLED = 0.8
+/** Lined up by sound, the two are at most this far out (seconds); more, and "when" may only be the line-up. */
+const IN_TIME = 0.15
+
+/** The longest stretch of a part that was watched in one go in both videos (the demo's seconds). */
+export function stretch(demo: Track, hers: Track, pair: Pair, part: { from: number; to: number }): { from: number; to: number } | null {
+  const step = 1 / EACH_S
+  const n = Math.floor((part.to - part.from) / step + 1e-6)
+  const watched = (times: number[]) => {
+    const out = new Array<boolean>(Math.max(0, n)).fill(false)
+    for (const t of times) for (let i = Math.max(0, Math.ceil((t - GAP_S / 2 - part.from) / step)); i < n && part.from + i * step <= t + GAP_S / 2; i++) out[i] = true
+    return out
+  }
+  const [a, b] = [watched(demo.looks.map((l) => l.t)), watched(hers.looks.map((l) => (l.t - pair.shift) / pair.rate))]
+  let best: { from: number; to: number } | null = null
+  for (let i = 0; i < n; i++) {
+    if (!a[i] || !b[i]) continue
+    let j = i
+    while (j < n && a[j] && b[j]) j++
+    if (!best || (j - i) * step > best.to - best.from + 1e-6) best = { from: part.from + i * step, to: part.from + j * step }
+    i = j
+  }
+  return best
+}
+
+export interface How {
+  /** Where both are in the song is known by sound, or by the app having started the music: then "when" means something. */
+  timed?: boolean
+  tune?: Tuning
+}
 
 /** What stands out between the dance and hers. `pair`: where hers is for a moment of the dance. */
-export function findMoments(demo: Track, hers: Track, pair: Pair, part: { from: number; to: number }, tune: Tuning = TUNING): Found {
-  const none: Found = { moments: [], together: null, seen: 0, mirrored: false }
+export function findMoments(demo: Track, hers: Track, pair: Pair, whole: { from: number; to: number }, { timed = false, tune = TUNING }: How = {}): Found {
+  const part = stretch(demo, hers, pair, whole) ?? { from: whole.from, to: whole.from }
+  const none = { moments: [], ...part, turned: null }
+  if (part.to - part.from < LEAST_S) return { ...none, why: 'short' }
   const step = 1 / EACH_S
   const D = finder(demo)
   const H = finder(hers)
-  const n = Math.floor((part.to - part.from) / step)
-  if (n < 2 / step) return none
+  const n = Math.floor((part.to - part.from) / step + 1e-6)
   const a = Array.from({ length: n }, (_, i) => D(part.from + i * step))
   const L = Math.round(MOST_LATE / step)
   const b = Array.from({ length: n + 2 * L }, (_, i) => H((part.from + (i - L) * step) * pair.rate + pair.shift))
-  const m = b.map(mirror)
-  const seen = a.filter((s, i) => s && b[i + L]).length / n
-  if (seen < 0.6) return { ...none, seen }
-  const all = EVERY
-  /** How far apart over the whole part, at one shift. */
-  const whole = (h: (Shape | null)[], late: number) => mean(a.map((s, i) => apart(s, h[i + L + late], all, 5)), n * 0.4) ?? 9
+  const [mine, both] = [b.slice(L, L + n).filter(Boolean).length / n, a.filter((s, i) => s && b[i + L]).length / n]
+  if (both < KNOWN) return { ...none, why: a.filter(Boolean).length / n < mine ? 'dance' : 'hers' }
+
+  /** How far apart over the whole stretch, at one shift. */
+  const overall = (h: (Shape | null)[], late: number) => mean(a.map((s, i) => apart(s, h[i + L + late], EVERY, 5)), n * 0.4) ?? 9
   const shifts = Array.from({ length: 2 * L + 1 }, (_, i) => i - L)
   const small = shifts.filter((s) => Math.abs(s * step) <= LINED + 0.01)
-  const best = (h: (Shape | null)[]) => small.reduce((o, s) => (whole(h, s) < whole(h, o) - 1e-9 ? s : o), 0)
-  const [sa, sm] = [best(b), best(m)]
-  const mirrored = whole(m, sm) < whole(b, sa)
-  const h = mirrored ? m : b
-  const usual = mirrored ? sm : sa
-  // Two dances that hardly meet anywhere: not the same moves, or not followed well enough to say.
-  const here = whole(h, usual)
+  /**
+   * She may dance it as it is or as in a mirror, and the dance may be filmed from behind: four ways to lay
+   * one body on the other. Left and right in the picture and left and right of the body turn separately.
+   */
+  const ways = [
+    { h: b, turned: false },
+    { h: b.map(swapped).map(negated), turned: true },
+    { h: b.map(negated), turned: true },
+    { h: b.map(swapped), turned: false },
+  ]
+    .map(({ h, turned }) => {
+      const usual = small.reduce((o, s) => (overall(h, s) < overall(h, o) - 1e-9 ? s : o), 0)
+      return { h, turned, usual, cost: overall(h, usual) }
+    })
+    .sort((x, y) => x.cost - y.cost)
+  const { h, usual, cost } = ways[0]
   // The same dance is much more alike at its own place than a second or more away; anything else isn't it,
   // or isn't in time, or can't be followed.
   const away = [-3, -2.5, -2, -1.5, 1.5, 2, 2.5, 3]
     .map((s) => usual + Math.round(s / step))
-    .map((late) => mean(a.map((x, i) => apart(x, h[i + L + late] ?? null, all, 5)), n * 0.3))
+    .map((late) => mean(a.map((x, i) => apart(x, h[i + L + late] ?? null, EVERY, 5)), n * 0.3))
     .filter((x) => x != null)
-  const same = away.length >= 4 ? here / middle(away) : 9
-  if (here > 0.75 || same > SAME) return { ...none, seen, mirrored, same }
+  const same = away.length >= 4 ? cost / middle(away) : 9
+  if (cost > UNLIKE || same > SAME) return { ...none, why: 'unlike', same }
 
+  const kept = ways.filter((w) => w.cost <= cost / SETTLED)
+  const [first, ...rest] = kept.map((w) => standsOut(a, w.h, w.usual, L, tune).filter((m) => m.part !== 'timing' || (timed && Math.abs(w.usual * step) <= IN_TIME + 0.01)))
+  // Different only one way round, with that not settled, is no difference.
+  const all = first
+    .filter((m) => rest.every((others) => others.some((o) => o.part === m.part && o.from < m.to && o.to > m.from)))
+    .map((m) => ({ ...m, from: part.from + m.from, to: part.from + m.to }))
+  const moments: Moment[] = []
+  for (const x of all.sort((p, q) => q.weight - p.weight)) {
+    if (moments.length === 3) break
+    if (moments.every((y) => x.from >= y.to + 0.5 || x.to <= y.from - 0.5)) moments.push(x)
+  }
+  moments.sort((p, q) => p.from - q.from)
+  return { moments, ...part, why: moments.length ? 'found' : 'nothing', turned: kept.every((w) => w.turned === kept[0].turned) ? kept[0].turned : null, same }
+}
+
+/** Every place where the two differ, laid on each other one way (from and to in seconds from the start of `a`; `h` starts `L` earlier). */
+function standsOut(a: (Shape | null)[], h: (Shape | null)[], usual: number, L: number, tune: Tuning): Moment[] {
+  const step = 1 / EACH_S
+  const n = a.length
   const W = Math.round(1.2 / step)
+  const shifts = Array.from({ length: 2 * L + 1 }, (_, i) => i - L)
   const gaps = (i: number, late: number, pieces: readonly number[], least: number, len: number) => Array.from({ length: len }, (_, j) => apart(a[i + j] ?? null, h[i + j + L + late] ?? null, pieces, least))
   const cost = (i: number, late: number, pieces: readonly number[], least: number, len = W) => mean(gaps(i, late, pieces, least, len), len * 0.6)
   const slack = Math.round(EVEN / step)
   const near = shifts.filter((s) => Math.abs(s - usual) <= slack)
   const starts = Array.from({ length: Math.max(0, n - W) }, (_, i) => i)
   const found: Moment[] = []
-  const time = (i: number) => part.from + i * step
+  const time = (i: number) => i * step
 
   // Early or late: the same moves, a little after (or before) the dance, for a couple of seconds.
   const V = Math.round(2 / step)
   const lates = Array.from({ length: Math.max(0, n - V) }, (_, i) => {
-    const now = cost(i, usual, all, 5, V)
+    const now = cost(i, usual, EVERY, 5, V)
     if (now == null || now < 0.22) return null
     let o = { s: usual, c: now }
     for (const s of shifts) {
-      const c = cost(i, s, all, 5, V)
+      const c = cost(i, s, EVERY, 5, V)
       if (c != null && c < o.c) o = { s, c }
     }
     const by = (o.s - usual) * step
@@ -281,20 +352,28 @@ export function findMoments(demo: Track, hers: Track, pair: Pair, part: { from: 
     // Seen in one place only, it is as likely to be luck.
     if (j - i >= 0.4 / step) {
       const top = lates.slice(i, j + 1).reduce((o, y, k) => (y!.gain > lates[i + o]!.gain ? k : o), 0) + i
-      found.push({ part: 'timing', from: time(top), to: time(top + V), at: time(top + (V >> 1)), late: lates[top]!.by * pair.rate, weight: lates[top]!.gain })
+      found.push({ part: 'timing', from: time(top), to: time(top + V), weight: lates[top]!.gain })
     }
     i = j
   }
 
   // Somewhere else: a hand or a foot at another height for a second and more, even allowing for a little
   // early or late. How high it is looks the same from any side; how far out it is doesn't.
-  for (const [name, [upper, lower]] of LIMBS) {
-    const end = (x: Shape | null): [number, number] | null => {
+  /** How much a body moves around each window, as a share of what is usual for it. */
+  const moves = (of: (Shape | null)[], first: number): number[] => {
+    const all = starts.map((i) => middle(Array.from({ length: W + 10 }, (_, j) => apart(of[first + i + j - 5] ?? null, of[first + i + j - 2] ?? null, EVERY, 5)).filter((x) => x != null)))
+    const often = middle(all) || 1
+    return all.map((x) => x / often)
+  }
+  const [danceMoves, sheMoves] = [moves(a, 0), moves(h, L + usual)]
+  type Ends = ([number, number] | null)[]
+  const ends = (of: (Shape | null)[], upper: number, lower: number): Ends =>
+    of.map((x) => {
       const [u, l] = [x?.[upper], x?.[lower]]
       return u && l ? [(u[0] + l[0]) / 2, (u[1] + l[1]) / 2] : null
-    }
-    const A = a.map(end)
-    const B = h.map(end)
+    })
+  /** For each second and a bit: how far this limb of the dance is from that one of hers, and how much higher or lower. */
+  const compare = (A: Ends, B: Ends): ({ d: number; up: number } | null)[] => {
     /** Each picture may slip a tenth of a second by itself: a fast arm is somewhere else by then. */
     const slip = (i: number, s: number): { d: number; up: number } | null => {
       const x = A[i]
@@ -310,7 +389,7 @@ export function findMoments(demo: Track, hers: Track, pair: Pair, part: { from: 
       return o
     }
     const all = near.map((s) => A.map((_, i) => slip(i, s)))
-    const costs = starts.map((i) => {
+    return starts.map((i) => {
       let o: { d: number; up: number } | null = null
       for (const g of all) {
         const w = g.slice(i, i + W).filter((x) => x != null)
@@ -323,38 +402,63 @@ export function findMoments(demo: Track, hers: Track, pair: Pair, part: { from: 
       }
       return o
     })
+  }
+  for (const [name, [upper, lower]] of LIMBS) {
+    const others = [PIECES[upper][2], PIECES[lower][2]] as const
+    const [A, B, A2, B2] = [ends(a, upper, lower), ends(h, upper, lower), ends(a, ...others), ends(h, ...others)]
+    const costs = compare(A, B)
+    // The tracker may take left for right in one of the videos for a while, in a turn: then each limb is
+    // where the other's other one is.
+    const crossed = [compare(A, B2), compare(A2, B)]
     const known = costs.filter((x) => x != null).map((x) => x.d)
     if (known.length < starts.length * 0.5) continue
     const usually = middle(known)
     const bar = Math.max(tune.shape, usually * tune.usual)
     /** Close to each other here: what is seen of this limb can be believed around then. */
-    const alike = (i: number) => costs[i] != null && costs[i]!.d <= Math.max(tune.alike, usually * 1.5)
+    const close = Math.max(tune.alike, usually * 1.5)
+    const alike = (i: number) => costs[i] != null && costs[i]!.d <= close
     for (const i of starts) {
       const c = costs[i]
       if (!c || c.d < bar || c.up < tune.up) continue
       const around = costs.slice(Math.max(0, i - W), i + W + 1).filter((x) => x != null)
       if (c.d < Math.max(...around.map((x) => x.d))) continue
-      const by = Array.from({ length: 2 * V }, (_, j) => (j < V ? i - W - j : i + W + j - V)).filter((j) => j >= 0 && j < costs.length && costs[j])
-      if (by.filter(alike).length < Math.max(4, by.length * tune.around)) continue
-      found.push({ part: name, from: time(i), to: time(i + W), at: time(i + (W >> 1)), weight: c.d / bar })
+      // The dance moves and she stands there: she is waiting, or done. (Both still is a pose they hold.)
+      if (sheMoves[i] < tune.still && danceMoves[i] >= tune.still) continue
+      if (crossed.every((x) => x[i] && x[i]!.d <= close)) continue
+      // Before it and after it: at either end of a video she may be waiting, or on her way to the iPad.
+      const sides = [-1, 1].map((way) => Array.from({ length: V }, (_, j) => i + way * (W + j)).filter((j) => costs[j]))
+      if (sides.some((by) => by.length < 5 || by.filter(alike).length < 3)) continue
+      const by = sides.flat()
+      if (by.filter(alike).length < by.length * tune.around) continue
+      found.push({ part: name, from: time(i), to: time(i + W), weight: c.d / bar })
     }
   }
-  const moments: Moment[] = []
-  for (const x of found.sort((p, q) => q.weight - p.weight)) {
-    if (moments.length === 3) break
-    if (moments.every((y) => x.from >= y.to + 0.5 || x.to <= y.from - 0.5)) moments.push(x)
-  }
-  moments.sort((p, q) => p.from - q.from)
-  // Together: the best couple of seconds, with something going on in them.
-  let together: Found['together'] = null
-  let low = 0.3
-  for (let i = 0; i + V <= n; i++) {
-    const c = cost(i, usual, all, 5, V)
-    const moves = mean(Array.from({ length: V - 3 }, (_, j) => apart(a[i + j], a[i + j + 3], all, 5)), V * 0.6) ?? 0
-    if (c != null && c < low && moves > 0.12 && moments.every((y) => time(i) >= y.to || time(i + V) <= y.from)) {
-      low = c
-      together = { from: time(i), to: time(i + V) }
-    }
-  }
-  return { moments, together, seen, mirrored, same }
+  return found
 }
+
+/** What is kept with her video, so the moments are there when she comes back: no pictures, and no body. */
+export interface KeptMoments {
+  /** When it was found out (ms). */
+  when: number
+  /** How the two were lined up then. Moved since, and it no longer counts. */
+  shift: number
+  rate: number
+  /** The stretch of the demo it is about. */
+  from: number
+  to: number
+  turned: boolean | null
+  /** Or this iPad couldn't keep up. */
+  why: Why | 'busy'
+  /** `known`: she keeps doing it this way, so it is a choice, hers or her teacher's, and isn't shown. */
+  list: (Pick<Moment, 'part' | 'from' | 'to'> & { known?: true })[]
+}
+
+/** This many of her other videos with the same limb kept at the same moment make it her way of dancing it. */
+const HER_WAY = 2
+export function herWay(m: Pick<Moment, 'part' | 'from' | 'to'>, others: readonly KeptMoments[]): boolean {
+  return others.filter((k) => k.list.some((x) => x.part === m.part && x.from < m.to && x.to > m.from)).length >= HER_WAY
+}
+
+/** Lined up differently since by more than this (seconds), and what was found no longer counts. */
+const MOVED = 0.25
+export const stillGood = (k: Pick<KeptMoments, 'shift' | 'rate'> | null | undefined, p: Pair): boolean => !!k && Math.abs(k.shift - p.shift) <= MOVED && Math.abs(k.rate - p.rate) < 0.01

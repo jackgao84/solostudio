@@ -9,10 +9,11 @@ import { KID_COPY } from '../../content/kid'
 import { media, type MediaMeta } from '../../storage/media'
 import { keepClip } from '../../media/clip-store'
 import { hear, onTrack, type Heard } from '../../media/hear-song'
-import { knownSpan, partOf, type SongLine } from '../../model/in-time'
+import { demoChoices, knownSpan, partOf, type SongLine } from '../../model/in-time'
 import { button, confirmButton, filePick } from '../../ui/components'
 import { fill, h } from '../../ui/dom'
-import { kidScreen, topbar } from './common'
+import { kidScreen, topbar, whenOf } from './common'
+import { getReady } from './moments'
 import { revokeLater } from '../../media/blob-url'
 import { clipsOf } from '../../model/clips'
 import { me } from '../../app/profiles'
@@ -162,6 +163,9 @@ export const clipsScreen: Screen = (root) => {
     const clips = clipsOf(await (await media()).list('clip'), me().id)
     if (gone) return
     if (!clips.length) return list.replaceChildren(h('p', { class: 'note' }, C.none))
+    // Something to compare: a dance that is a file on the iPad, or two videos of one part (version 1.15).
+    const here = clips.filter(inThisSong)
+    if (here.length && (demoChoices(save()).some((r) => r.kind === 'local' && r.synced) || new Set(here.map((c) => c.group)).size < here.length)) getReady()
     const names = new Map(save().sections.map((s) => [`section:${s.id}`, s.name]))
     const groups = [...new Set(clips.map((c) => c.group))].sort((a, b) => (a === 'run' ? 1 : b === 'run' ? -1 : 0))
     list.replaceChildren(
@@ -177,7 +181,7 @@ export const clipsScreen: Screen = (root) => {
               h(
                 'div',
                 { class: 'clip-row' },
-                h('p', { class: 'clip-row__when' }, new Date(c.createdAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })),
+                h('p', { class: 'clip-row__when' }, whenOf(c)),
                 button(C.watch, () => void watch(c)),
                 inThisSong(c) ? button(C.together, () => go(`/compare/${c.id}`)) : null,
                 confirmButton(C.delete, C.deleteSure, async () => {

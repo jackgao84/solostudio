@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 748 lines in 34 groups
+- 757 lines in 35 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -615,7 +615,7 @@ The list of clips kept on the iPad, and adding a video from Photos. {part} is a 
 - That file isn’t a video this iPad can play. Try another one. <sub>`kid.clips.notVideo`</sub>
 - That video couldn’t be kept. The iPad may be full: ask a grown-up. <sub>`kid.clips.cantKeep`</sub>
 
-## 26. Watch in time (20)
+## 26. Watch in time (21)
 
 Version 1.14: her video beside the demo at the same moment of the song, and matching the two by one move when the app can’t tell.
 
@@ -639,8 +639,22 @@ Version 1.14: her video beside the demo at the same moment of the song, and matc
 - This video doesn’t have your part of the song in it, so here is yours by itself. <sub>`kid.inTime.notInIt`</sub>
 - Try another one to watch with. <sub>`kid.inTime.tryOther`</sub>
 - There’s no dance video to watch with yet. A grown-up can add one in Videos. <sub>`kid.inTime.noDemo`</sub>
+- My other video, {when} <sub>`kid.inTime.myOther`</sub>
 
-## 27. The singer’s voice (6)
+## 27. Moments to watch again (8)
+
+Version 1.15: when her video and the dance have played side by side, up to three buttons for moments worth watching again. One tap plays that moment slowly in both. A button names what to watch, never what is different or how well she did; when the app isn’t sure of anything, there is nothing here at all. The second title is for her video beside another one of her own, which the last button offers when the dance is only on YouTube.
+
+- Moments to watch again <sub>`kid.moments.title`</sub>
+- What do you notice in your two videos? <sub>`kid.moments.titleMine`</sub>
+- Tap one. Both videos play it slowly, round and round. <sub>`kid.moments.how`</sub>
+- Watch the arms <sub>`kid.moments.arms`</sub>
+- Watch the legs <sub>`kid.moments.legs`</sub>
+- Watch when the moves start <sub>`kid.moments.timing`</sub>
+- Watch it with my other video <sub>`kid.moments.withMine`</sub>
+- These are the app’s guesses. You and your teacher know the dance best. <sub>`kid.moments.guess`</sub>
+
+## 28. The singer’s voice (6)
 
 Version 1.4: wherever her track plays, the singer’s voice from the guide file a grown-up loaded, at Off, Light or Full. {singer} is the name a grown-up types on the iPad. With no guide file, one line for a grown-up instead.
 
@@ -651,7 +665,7 @@ Version 1.4: wherever her track plays, the singer’s voice from the guide file 
 - Full <sub>`kid.voice.full`</sub>
 - A grown-up can add a guide file in Grown-ups → Her track. <sub>`kid.voice.noGuide`</sub>
 
-## 28. The coach’s voice (4)
+## 29. The coach’s voice (4)
 
 The buttons for the coach reading a lesson aloud.
 
@@ -660,7 +674,7 @@ The buttons for the coach reading a lesson aloud.
 - Replay <sub>`kid.narrator.replay`</sub>
 - Skip <sub>`kid.narrator.skip`</sub>
 
-## 29. Her own loop (9)
+## 30. Her own loop (9)
 
 Looping any bit of a video or her track herself: tap Loop start and Loop end while it plays, then nudge either end.
 
@@ -674,7 +688,7 @@ Looping any bit of a video or her track herself: tap Loop start and Loop end whi
 - Loop end earlier <sub>`kid.video.endEarlier`</sub>
 - Loop end later <sub>`kid.video.endLater`</sub>
 
-## 30. The practice room (37)
+## 31. The practice room (37)
 
 Practice that needs no setup: any video or her track, her own loop with the count-in, and her parts (saved loops she names, ticks at 50, 75 and 100% speed, renames or deletes).
 
@@ -716,7 +730,7 @@ Practice that needs no setup: any video or her track, her own loop with the coun
 - Find your part in this video. Tap Loop start where it begins, and Loop end where it finishes. <sub>`kid.room.stepHint1`</sub>
 - Then rap along with it, and tap I did it when you’re ready. <sub>`kid.room.stepHint2`</sub>
 
-## 31. Show day (18)
+## 32. Show day (18)
 
 Version 1.5: on the show date, home is this calm page instead of the plan. Five steps in order: the warm-up, one marking run with her track, the walk-on and bow with no music, the breathing circle, and “I’m excited”. A grown-up can open it early to try it.
 
@@ -739,7 +753,7 @@ Version 1.5: on the show date, home is this calm page instead of the plan. Five 
 - You’re ready. Enjoy your show! <sub>`kid.showDay.ready`</sub>
 - This is your Show day page. On the day of the show, it’s your home page. <sub>`kid.showDay.tryEarly`</sub>
 
-## 32. After the show (10)
+## 33. After the show (10)
 
 Version 1.5: from the day after the show date, home celebrates what she did to get there (days practised, parts learned, stage lights; only counts above zero, never a score), asks once for one thing that went well and one to work on, and a grown-up can press and hold to set the next show.
 
@@ -754,7 +768,7 @@ Version 1.5: from the day after the show date, home celebrates what she did to g
 - Now think back to your show. <sub>`kid.afterShow.thinkBack`</sub>
 - Grown-ups: hold to set the next show <sub>`kid.afterShow.nextShowHold`</sub>
 
-## 33. Lessons (79)
+## 34. Lessons (79)
 
 The eight skill lessons, in full, each read aloud by the coach word for word, with its “try it” and the line that puts her teachers first.
 
@@ -862,7 +876,7 @@ The eight skill lessons, in full, each read aloud by the coach word for word, wi
 - Try it: do one part for someone at home, with your eyes up and a big expression. <sub>`lesson.performing.tryIt`</sub>
 - Your own teachers come first. If they say something different, do it their way. <sub>`lesson.performing.teachersFirst`</sub>
 
-## 34. Moves (129)
+## 35. Moves (129)
 
 Version 1.9: sixteen skills for any song, in four groups. Each has a few short steps beside a video, something to try, and the line that puts her teachers first (not repeated here). She ticks the ones she has done.
 

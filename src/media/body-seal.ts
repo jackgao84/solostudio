@@ -11,14 +11,18 @@ scope.fetch = (from: RequestInfo | URL, how?: RequestInit): Promise<Response> =>
   const address = from instanceof Request ? from.url : String(from)
   return address.startsWith('blob:') ? read(from, how) : Promise.reject(new TypeError('sealed'))
 }
-for (const way of ['XMLHttpRequest', 'WebSocket', 'WebSocketStream', 'EventSource', 'WebTransport', 'Worker', 'BroadcastChannel', 'importScripts']) {
-  try {
-    Object.defineProperty(self, way, { value: undefined, configurable: false, writable: false })
-  } catch {
-    // Not there, or can't be taken away: the build has no address in it either.
+/** Every other way a worker has to reach another address, by the start of its name: a newer kind is caught too. */
+const WAYS_OUT = /^(XMLHttp|WebSocket|EventSource|WebTransport|Worker$|SharedWorker|BroadcastChannel|importScripts|caches$|RTC)/
+for (let o: object | null = self; o; o = Object.getPrototypeOf(o) as object | null) {
+  for (const name of Object.getOwnPropertyNames(o)) {
+    if (!WAYS_OUT.test(name)) continue
+    try {
+      Object.defineProperty(self, name, { value: undefined, configurable: false, writable: false })
+    } catch {
+      // Can't be taken away: there is no address left in the tracker's code either.
+    }
   }
 }
 
 // The tracker tells the console all it does; what matters (it failed) is told to the page.
 for (const say of ['log', 'info', 'warn', 'error', 'debug'] as const) console[say] = () => undefined
-

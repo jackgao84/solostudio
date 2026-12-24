@@ -22,6 +22,11 @@ export const KEYS = {
    * child; never in a save, a backup or the app's code.
    */
   youtubeKey: `${PREFIX}youtube-key`,
+  /**
+   * The app is watching two videos along right now (version 1.15): its version, and how many times in a row
+   * it began. Cleared when they stop; still there, the page died meanwhile (see screens/kid/moments.ts).
+   */
+  watching: `${PREFIX}watching`,
 } as const
 
 /**
@@ -57,4 +62,4 @@ export const CACHE_PREFIX = `${PREFIX}precache:`
 export const SW_SKIP_WAITING = `${PREFIX}skip-waiting`
 
 /** Every name above, for the prefix check. */
-export const ALL_NAMES: readonly string[] = [KEYS.save, KEYS.backup, KEYS.profiles, KEYS.beforeProfiles, PROFILE_PREFIX, MEDIA_DB, BODY_DB, CACHE_PREFIX, SW_SKIP_WAITING]
+export const ALL_NAMES: readonly string[] = [KEYS.save, KEYS.backup, KEYS.profiles, KEYS.beforeProfiles, KEYS.watching, PROFILE_PREFIX, MEDIA_DB, BODY_DB, CACHE_PREFIX, SW_SKIP_WAITING]
