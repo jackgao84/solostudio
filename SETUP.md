@@ -246,8 +246,10 @@ opened from the Home Screen: tap **Allow**. Her voice stays on the iPad.
 you have heard and kept.
 
 - **With a guide file** in **Her track** the app finds the tunes by itself: from the singer's voice on its own, or
-  from the full song when her track is the karaoke of the *same recording*. Tap **Play this part**, listen for a
-  wrong tone, tap that line to put a note right, then **Keep this part**. Lines that sound rapped are left out.
+  from the full song when her track is the karaoke of the *same recording*. Tap **Play this part** and listen to the
+  end for a wrong tone. Tap a line to put a note right; a dashed box is a note the app isn't sure of. Then **Keep
+  this part**. Lines that sound rapped are left out. Expect a tune for a quarter to three quarters of the lines,
+  fewer when the karaoke was made by taking the voice out of the song.
 - **Without one**, someone who plays, such as her teacher, can tap a line on the keys. You can also sing a line
   twice: it is only taken when both times agree. Start with the chorus: the same words elsewhere get the same tune.
 - **A wrong note here means she is told that a right one is wrong**, so leave out a line you aren't sure of.
@@ -426,8 +428,8 @@ These can't be checked anywhere else:
   says the iPad couldn't keep up, turn off Low Power Mode, open the video again and play it at 50%: that gives
   the app twice the time. If it still can't, or points at nothing, it needs work before she uses this.
 - **Sing** (1.16), about 20 minutes, before she uses it. **Test the microphone** first. In **Copy the tune**, sing a
-  tune right, then one note clearly low: the arrow should be at that note and say higher. Hum, talk, and stay
-  silent: it should never say she sang the tune. Then **Record my voice** on the speaker and with wired
+  tune right, then one note clearly low: the arrow should be at that note and say higher. Talk, and stay silent: it
+  should never say she sang the tune. (A hum that happens to fit a very short tune can be taken for it.) Then **Record my voice** on the speaker and with wired
   headphones: is her voice in time in **Hear it back**, and is **Studio sound** nicer than without? Is the music
   loud enough while it records? Does a call or Siri in the middle end in "The microphone stopped", and is her
   music back to normal on other pages afterwards?
