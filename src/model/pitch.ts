@@ -9,8 +9,8 @@
 import { slower } from './dsp'
 
 export const PITCH = {
-  /** The notes looked for, in Hz. A child sings about 200 to 700; a grown-up giving the tune may go lower. */
-  low: 150,
+  /** The notes looked for, in Hz. A child sings about 200 to 700; a grown-up trying it with her may go an octave lower. */
+  low: 100,
   high: 1000,
   /** Seconds compared with themselves, and how often. */
   win: 0.025,
@@ -24,6 +24,9 @@ export const PITCH = {
   quiet: -62,
   /** A shorter repeat wins if it is nearly as good as the best one: this stops slips an octave down. */
   near: 0.12,
+  /** A child hardly ever sings under this (Hz). Down there a repeat must be this much better than any above it, or it is a slip down from her own note. */
+  deep: 150,
+  deeper: 0.2,
   /** Breath and hiss sit above this. */
   cut: 1800,
   /** A lone odd reading among this many is dropped. */
@@ -46,8 +49,8 @@ export interface PitchTracker {
   push: (samples: Float32Array) => Heard[]
 }
 
-/** The repeat in x at `at`, in samples, and how clear it is. `d` is room to work in. */
-function repeat(x: Float32Array, at: number, win: number, min: number, max: number, dip: number, near: number, d: Float32Array): { period: number; clear: number } {
+/** The repeat in x at `at`, in samples, and how clear it is. `d` is room to work in; from `deep` on, a repeat has more to prove. */
+function repeat(x: Float32Array, at: number, win: number, min: number, max: number, o: { dip: number; near: number; deeper: number }, deep: number, d: Float32Array): { period: number; clear: number } {
   let run = 0
   d[0] = 1
   for (let t = 1; t <= max; t++) {
@@ -60,12 +63,20 @@ function repeat(x: Float32Array, at: number, win: number, min: number, max: numb
     d[t] = run > 0 ? (s * t) / run : 1
   }
   let low = min
-  for (let t = min; t < max; t++) if (d[t] < d[low]) low = t
-  const bar = Math.max(dip, d[low] + near)
+  let end = Math.min(max, deep)
+  for (let t = min; t < end; t++) if (d[t] < d[low]) low = t
+  // Still going down where the deep ones begin: that is the side of a deep one, not a repeat of its own.
+  const usual = low === end - 1 && d[end] < d[low] ? 1 : d[low]
+  for (let t = end; t < max; t++)
+    if (d[t] < d[low] && d[t] < usual - o.deeper) {
+      low = t
+      end = max
+    }
+  const bar = Math.max(o.dip, d[low] + o.near)
   let best = low
-  for (let t = min; t < max; t++)
+  for (let t = min; t < end; t++)
     if (d[t] < bar) {
-      while (t + 1 < max && d[t + 1] < d[t]) t++
+      while (t + 1 < end && d[t + 1] < d[t]) t++
       best = t
       break
     }
@@ -85,6 +96,7 @@ export function pitchTracker(sampleRate: number, tuning: Partial<PitchTuning> = 
   const win = Math.round(o.win * rate)
   const min = Math.max(2, Math.floor(rate / o.high))
   const max = Math.ceil(rate / o.low) + 1
+  const deep = Math.ceil(rate / o.deep) + 1
   const long = win + max + 1
   const hop = Math.round(o.hop * rate)
   const d = new Float32Array(max + 2)
@@ -113,7 +125,7 @@ export function pitchTracker(sampleRate: number, tuning: Partial<PitchTuning> = 
         const level = 10 * Math.log10(e / long + 1e-12)
         // The room: down quickly to anything quieter, up half a dB a second.
         room = level < room ? room + (level - room) * 0.2 : Math.min(room + 0.005, -35)
-        const r = level > o.quiet ? repeat(buf, at, win, min, max, o.dip, o.near, d) : null
+        const r = level > o.quiet ? repeat(buf, at, win, min, max, o, deep, d) : null
         const hz = r ? rate / r.period : 0
         const good = !!r && r.clear >= o.clear && level > room + o.above && hz <= o.high && hz >= o.low
         recent.push(good ? hz : 0)

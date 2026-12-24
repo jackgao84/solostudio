@@ -120,6 +120,14 @@ describe('which note she is on', () => {
       }
   })
 
+  it('reads a grown-up’s low notes too', () => {
+    for (const hz of [110, 131, 147]) {
+      const h = hearAll(tone(hz, 0.6, 48000), 48000).filter((x) => x.hz > 0)
+      expect(h.length, String(hz)).toBeGreaterThan(35)
+      expect(Math.abs(centsOff(median(h.map((x) => x.hz)), semitoneOf(hz))), String(hz)).toBeLessThan(6)
+    }
+  })
+
   it.each([0, 1, 2, 3])('follows voice %i: what it shows is right, and it shows most of it', (kid) => {
     const all = [11, 12].map((seed) => {
       const { sound, v } = sung(kid, seed + 100 * kid)
