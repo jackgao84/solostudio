@@ -18,6 +18,10 @@ export function kidScreen(root: HTMLElement, name: string, ...children: Child[])
   return el
 }
 
+/** When a clip was made, as My clips writes it. */
+export const whenOf = (c: { createdAt: number }): string =>
+  new Date(c.createdAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+
 export function todayButton(): HTMLButtonElement {
   return button(KID_COPY.nav.today, () => go('/today'), { variant: 'quiet' })
 }

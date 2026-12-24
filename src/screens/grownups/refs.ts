@@ -26,6 +26,7 @@ import { button, confirmButton, filePick, toggle } from '../../ui/components'
 import { h } from '../../ui/dom'
 import { referencePlayer } from '../../ui/video'
 import { field, grownScreen, savedNote } from './common'
+import { MOMENTS, lastLook } from './last-look'
 import { tapper } from './tapper'
 import { findAnother, videoSearch } from './video-search'
 
@@ -45,6 +46,7 @@ async function listenToOld(here: () => boolean): Promise<void> {
 
 export const refsScreen: Screen = (root) => {
   const list = h('div', { class: 'stack' })
+  const look = h('p', { class: 'note last-look', role: 'status' })
   const localLabel = h('input', { name: 'localLabel', type: 'text', placeholder: 'For example: Teacher demo', autocomplete: 'off', maxlength: VIDEO_NAME_MAX })
   const addStatus = h('div', { class: 'form-status' })
   /** The searches open on this screen, closed when it redraws or she leaves. */
@@ -222,10 +224,11 @@ export const refsScreen: Screen = (root) => {
     h('section', { class: 'card stack find-video-card' }, h('h2', null, 'Find a video'), h('p', { class: 'note' }, 'Search YouTube for a tutorial, a slower version or anything else. Start with the song’s name.'), finder.el),
     list,
     addYouTube,
-    h('section', { class: 'card stack add-local' }, h('h2', null, 'Add a local video'), h('p', { class: 'note' }, 'For example a teacher’s demo from Photos. It stays on the iPad. If her track is playing in it, the app marks her sections on it, and her own videos play in time with it.'), field('Name', localLabel), h('div', { class: 'row' }, pick), addStatus),
+    h('section', { class: 'card stack add-local' }, h('h2', null, 'Add a local video'), h('p', { class: 'note' }, 'For example a teacher’s demo from Photos. It stays on the iPad. If her track is playing in it, the app marks her sections on it, and her own videos play in time with it.'), field('Name', localLabel), h('div', { class: 'row' }, pick), addStatus, h('p', { class: 'note' }, MOMENTS), look),
   )
   let here = true
   void listenToOld(() => here)
+  void lastLook().then((words) => look.replaceChildren(words), (err: unknown) => console.warn('[solostudio] no last look', err))
   return () => {
     here = false
     finder.destroy()

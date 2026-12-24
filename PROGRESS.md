@@ -7,8 +7,16 @@
 
 ## Status
 
-- **Version 1.14.0 is built on branch `in-time`, not live:** her video in time with the demo (see "Version
-  1.14" below). It is pull request 10; the owner's OK to go live came on 2026-12-24, once GitHub's checks pass.
+- **Version 1.15.0 is built, not live** (branch `moments`, 2026-12-24): moments to watch again (see "Version
+  1.15" below). It waits for the owner's OK to push, and for one existing check (see "Waiting for the
+  owner" there). The steadier voice check of 1.14 goes out with it.
+- **Version 1.14.0 is live (2026-12-24), build 058e631**, pull request 10 with the owner's OK: her video in
+  time with the demo (see "Version 1.14" below). Merged after GitHub's iPad checks (run 51496990828) passed
+  344/344, the recording job on its second try (see "Checks" there). The live site was checked in WebKit at
+  iPad size, both ways up: the version line; an older save unchanged; one cache of 370 files (361 clips); a
+  demo marked by its sound, a video added and named as the Chorus, the two 19 and 27 thousandths of a second
+  apart, and nothing sent off the site; her home; a real song to "All set" (one way up). Not yet tried: a
+  real iPad, a real song in a real room, real iPhone videos, YouTube's real player on the new screen.
 - **Version 1.13.0 is live (2026-12-24), build cbdc0c3**, pull request 9 with the owner's OK: one button
   starts her day (see "Version 1.13" below). Merged after GitHub's iPad checks (run 51408241934) all
   passed; the WebKit download stalled twice and the job was rerun each time. The live site was checked in
@@ -173,7 +181,109 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.14 (on branch `in-time`, not live)
+## Version 1.15: moments to watch again (built 2026-12-24, not live)
+
+The owner (2026-12-24, "Go for the next major update") chose to have the app point out moments, with no
+scores, and "some of each" for where the dance is: a demo on the iPad, or only YouTube. The downloads were
+approved one by one: `@mediapipe/tasks-vision` 1.5.0, the light and full pose models, and two public-domain
+films to test with (the full model and the films are not in the repo).
+
+- **What she sees:** Watch in time as it was. While the two play the app watches along and says nothing about
+  it. When they stop there may be one to three buttons (**Watch the arms**, **the legs**, **when the moves
+  start**); a tap plays that moment at half speed in both, round and round. When it isn't sure there is
+  nothing to see, and **Videos** tells the grown-ups why (`src/screens/grownups/last-look.ts`).
+- **With the dance only on YouTube** it still opens first, as the app can't see YouTube's picture. Once they
+  have played, **Watch it with my other video** puts another of her own videos of that part beside it
+  (`nearest`: the newest before this one), and the same thing works between the two.
+- **The tracker** (`vite-body-tracker.ts`, `src/media/body-*.ts`): Google's MediaPipe pose landmarker, light
+  model, on the processor, in a worker of its own. 20 MB, not in the service worker's list: fetched once,
+  quietly, from My clips or Watch in time when there is something to compare, and kept in the database
+  `solostudio:body`. Its usage reporting is cut out when the app is built (the build stops if that no longer
+  fits), and the worker closes every way out the tracker could use before it starts (`body-seal.ts`).
+- **Watching along** (`src/media/watch-along.ts`): up to ten looks a second of each video while it plays, each
+  picture both as it is and flipped: where the two answers differ, it isn't believed. It stops by itself if a
+  look usually takes over 200 ms for about four seconds (twice that at half speed), and if the page died twice
+  in a row while it was on, this version leaves that iPad alone (`src/media/watch-guard.ts`).
+- **Finding them** (`src/model/moments.ts`): how high a hand is from its shoulder and a foot from its hip, in
+  body lengths, over 1.2 seconds. It has to stand out from how the two usually compare and go one way, and
+  just before and just after it (or before it began and after it ended, when it lasts a whole phrase)
+  everything seen of her has to go along with the dance. It is no difference while one of the two only stands
+  there at the start or the end, when the tracker takes left for right for a while (her shoulders and hips say
+  so) or a back for a front (that looks like her using the other arm, which is worth watching again: her legs
+  tell which), or when two other videos of hers have it too (her own way). A teacher filmed from behind works.
+  "When the moves start" is offered only when both places in the song are known by sound.
+- **Measured, with made-up dancers only.** Drawn dancers seen by the real tracker, nothing planted: silent for
+  60 pairs of 60. One clear change planted: found in 50 of 100 pairs, always the right one, nothing else said.
+  With simulated bodies, 200 pairs each: nothing planted, 6 false buttons; a rough tracker, 2; another dance or
+  standing still, 0. With 120 pairs each: either of the two waits 3 to 7 seconds, or stops as early, 0; her arm
+  down where it is up, for 2 to 5 seconds, found in 112 or more, for one second in 80; the other arm, 107 or
+  more, 95 with her feet out of the picture; facing the camera, left for right, 0; only one of them turns and
+  the tracker takes that back for a front, 5 at most, 10 with her feet out of the picture. In a slow dance, with
+  both standing there for the first or last 2 seconds and she for 3 or 4 more: 4 of 40 at most. Looking less
+  often makes it say less, not something else: the test film's moment is found every time at 8 to 9 looks a
+  second, 9 times in 10 at 6, in about a third at 5, never under 4. Deciding takes a third of a second for four
+  minutes of dance, on this Mac.
+- **What it can't see, and says nothing about:** it only sees a difference when she dances along before it and
+  after it, so never one that begins with the part or lasts to its end, however long, such as a wrong final
+  pose or a wrong last phrase. Two that are less than a second and a half apart, or one right after she joins
+  in, often hide each other. An arm down where the dance has it less than about 80 degrees up; a knee lifted or
+  a step with the other foot (of the legs, only a high kick); a few seconds danced the other way round, which
+  looks like a turn; the other arm in a dance that is the same on both sides; half of the clear differences
+  when she dances small.
+- **What it may get wrong:** only one of the two turns round, the tracker takes the back for a front, and both
+  have straight legs: a button on 37 of 120. Both stand sideways and the tracker takes left for right in every
+  turn: 8 of 120. The tracker puts a hand somewhere else for 2 seconds or more and is sure of it: 1 in 10 to 1
+  in 4; how often it does that isn't known. She waits and waves meanwhile: 1 of 40.
+- **When she stops for a few seconds in the middle** there may be a button there: on 18 of 120 for 2 seconds, 9
+  for 3, 3 for 5, and nearly always in a slow dance. That is meant, as she did leave something out, and it
+  always was about the time she stood. The same goes for an opening pose she gets into late.
+- **Three designs, a judge and an attack (2026-12-24)** came before the build. The attack ran the rule on cases
+  nobody had tried and found the two worst faults: a button on 117 of 120 pairs when she waits before she
+  dances and stops early, and on up to 67 of 120 when the tracker takes left for right.
+- **A review from four sides (2026-12-24)** came after it, each finding checked by someone who tried to refute it.
+  The rule: the fix for waiting held for 2 seconds only (a button on 24 of 120 when she waits 6 seconds, 67
+  when she fidgets), and its check would have passed without it; a back taken for a front gave up to 44 of 120.
+  The first answer to that one, the reviewer's own, would have hidden every time she lifts the other arm; the
+  one who checked it saw that. The screens: nudged while the two play, the moments went by the old line-up; a
+  page she had left could still start the tracker; two pages waiting for one download got it once; the page
+  dying while the tracker starts didn't count; a full iPad fetched the 20 MB again each time; **Videos** didn't
+  say when the app had given up on this iPad, or that the tracker wouldn't run. All fixed, with checks.
+- **A second attack, on the rule after those fixes (2026-12-24)**, found that they had cost something: a mistake of
+  4 seconds was found in 9 pairs of 60 (55 before them, 59 now), the other arm straight up in 2 of 60 when she
+  stands on both feet, and with one arm out of sight left for right gave a button on up to 15 of 60 (now 0).
+  Its two halves were to be checked by others; the Mac lost its connection, so that came after:
+- **A review of the rule, its checks and these notes (2026-12-24)**, by three, each finding checked by another.
+  The rule: a slow dance with both standing there first or last gave a button in 14 to 39 pairs of 40 when she
+  was later or sooner; a calm verse before a full chorus was taken for not having joined in, so a mistake
+  there was found in as few as 20 of 40 (36 or more now); one of 4 seconds was lost when a hand was out of
+  sight in the middle of it; one that long gave two buttons. All fixed, with checks. Turned down: silence
+  whenever both are seen from the side, which would have hidden the other arm there (45 of 60, then 2).
+  The checks: "don't hide each other" passed while they mostly did, and a check of mine for stopping in the
+  middle had been taken out without a word here. The notes: the old film of a real dancer was given as proof of
+  silence, but the app couldn't follow the dancer in any of 16 tries, so it says nothing about real people.
+- **The rule, broken on purpose** in 31 ways: a check fails for 29. The other two (what counts as another pose,
+  and whether a mistake ends where she is right for a moment) change too little for a check. The second one is
+  an idea for later: two mistakes half a second apart were then found in 40 pairs of 40 instead of 14. Nobody
+  has tried to break it yet.
+- **Not tried:** a real iPad (speed, heat, memory), a child, a real room, loose clothes, long hair over the
+  arms, any real dancer, iPhone videos of a dance, GitHub's Mac. Google's notes don't mention tests on children.
+- **New checks:** unit `moments`, `moments-kept`, `watch-along`, `watch-guard`, `body-files`,
+  `body-tracker`; WebKit `moments` and `moments-offline` (the real tracker on two films of a drawn dancer;
+  `tests/fixtures/make-dance-video.mjs` makes them). Both are set up to run on GitHub's Mac, in a step of their own;
+  they haven't run there yet. Where a button has to come, they play at half speed: at full speed they failed whenever this Mac was busy, as the app
+  gave up at 200 ms a look, as it should (147 to 217 ms here, on battery). If it still gives up, they open the
+  page again, twice at most; any other answer fails, by name. Full speed is covered by `watch-along` and the
+  measurements above.
+- **One existing check changed, with the owner's OK (2026-12-24):** the one in `tests/unit/lyrics.test.ts` that lists
+  every file allowed to use the network has a fourth named exception, `src/media/body-files.ts`: one call, to
+  the app's own address, for the tracker's two files. `src/media/body-seal.ts` isn't on that list, and the
+  check doesn't see it: it only switches the ways out off, by the start of their names.
+
+- D60. The app watches along while she plays them, and never says that it does.
+- D61. Silence beats a guess: when it isn't sure she sees nothing, and the grown-ups can see why.
+- D62. A button names a part of the body and plays the place. It never says what is different, or whose is right.
+
+## Version 1.14 (live 2026-12-24)
 
 The owner (2026-12-24, "Go for the next major update on this overnight"). The owner had asked whether
 practice videos can be uploaded and analysed (2026-12-23); the answer offered two stages, and this is the
@@ -224,6 +334,14 @@ is the second, and needs a trial on the iPad first.
   quick Mac the listening was over before she had left. Then every iPad check passed here, 344 of 344. On
   GitHub (pull request 10) the two that film failed at first, as Linux WebKit has no MediaRecorder: they
   are now in `in-time-filming.spec.ts`, with the recording specs that run on GitHub's Mac.
+- **An existing check changed, with the owner's OK (2026-12-24):** `guide.spec.ts` "a grown-up loads the voice on
+  its own…" took one instant reading at Full, Off and Light, and failed once on GitHub (0.028, limit 0.03).
+  Slowed to 75%, a steady tone swells and fades, so about 1 instant in 30 is under the limit with nothing
+  wrong. It now takes the loudest over one second at Full and two at Off and Light; every limit is the same.
+  Tried on three broken copies of the app: a silent voice, a faint one at Off and one too loud at Light were
+  each caught 4 times of 4 (the old check missed the last one every time). On the real app, 20 of 20.
+  One second at Off is too short: a faint voice can sit in a dip. On branch `steady-voice-check`, not pushed:
+  it goes out with the next update, as a push to `main` would make her iPad update for nothing.
 - **Measured in WebKit at iPad size:** playing side by side at full speed, the two stay 18 to 28 thousandths
   of a second apart, about one frame.
 - **New checks:** `in-time` and `pair-player` (unit), `in-time` and `in-time-filming` (e2e), and two small iPhone-style videos of

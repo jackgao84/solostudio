@@ -7,6 +7,7 @@
  * bytes are stored as an ArrayBuffer instead; either way a Blob comes back out.
  */
 import type { Pair } from '../model/in-time'
+import type { KeptMoments } from '../model/moments'
 import { MEDIA_DB, MEDIA_STORE, META_STORE } from './keys'
 import type { SongLine } from './schema'
 
@@ -34,6 +35,8 @@ export interface MediaMeta {
   pairs?: Record<string, Pair>
   /** Clips (version 1.14): she has said what went well in it. */
   thought?: true
+  /** Clips (version 1.15): the moments the app found to watch again, by what it was beside. */
+  moments?: Record<string, KeptMoments>
 }
 
 export interface MediaRecord extends MediaMeta {
@@ -126,6 +129,7 @@ export class MediaDb {
       ...(rec.lined ? { lined: rec.lined } : {}),
       ...(rec.pairs ? { pairs: rec.pairs } : {}),
       ...(rec.thought ? { thought: rec.thought } : {}),
+      ...(rec.moments ? { moments: rec.moments } : {}),
     }
     if (this.blobsWork) {
       try {
@@ -154,7 +158,7 @@ export class MediaDb {
   }
 
   /** Change what is known about a record; its bytes aren't touched. False when it is gone. */
-  async note(id: string, change: Partial<Pick<MediaMeta, 'group' | 'name' | 'lined' | 'pairs' | 'thought'>>): Promise<boolean> {
+  async note(id: string, change: Partial<Pick<MediaMeta, 'group' | 'name' | 'lined' | 'pairs' | 'thought' | 'moments'>>): Promise<boolean> {
     const tx = this.db.transaction(META_STORE, 'readwrite')
     const finished = done(tx)
     const store = tx.objectStore(META_STORE)

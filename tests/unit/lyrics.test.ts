@@ -90,7 +90,7 @@ describe('no lyrics in the repo', () => {
     expect(hits).toEqual([])
   })
 
-  it('fetches nothing but its own voice clips, YouTube’s search and the words lookup: no other network calls in the app', () => {
+  it('fetches nothing but its own voice clips and body tracker, YouTube’s search and the words lookup: no other network calls in the app', () => {
     const hits: string[] = []
     const NET = /\bfetch\s*\(|XMLHttpRequest|sendBeacon|new\s+WebSocket|new\s+EventSource/
     for (const f of files.filter((f) => f.startsWith('src/') && f !== 'src/sw/sw-template.js')) {
@@ -119,6 +119,14 @@ describe('no lyrics in the repo', () => {
         const api = /export const WORDS_API = 'https:\/\/lrclib\.net\/api\/search'/.test(text)
         const hosts = [...text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1])
         if (calls.length !== 1 || !api || hosts.some((x) => x !== 'lrclib.net') || /XMLHttpRequest|sendBeacon|new\s+WebSocket|new\s+EventSource/.test(text)) hits.push(f)
+        continue
+      }
+      if (f === 'src/media/body-files.ts') {
+        // The fourth exception (1.15): the body tracker's two files, from the app's own address, by one call.
+        const text = read(f)
+        const calls = text.match(/\bfetch\s*\(/g) ?? []
+        const own = /\bfetch\s*\(\s*`\$\{import\.meta\.env\.BASE_URL\}\$\{file\}`\s*\)/.test(text)
+        if (calls.length !== 1 || !own || /https?:|XMLHttpRequest|sendBeacon|new\s+WebSocket|new\s+EventSource/.test(text)) hits.push(f)
         continue
       }
       if (NET.test(read(f))) hits.push(f)

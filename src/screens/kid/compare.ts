@@ -2,25 +2,31 @@
  * Her video in time with the demo (version 1.14): the two side by side at the same moment of the song,
  * at any speed, with her own loop. The app knows where each is in the song by its sound, its marks, or
  * having started the music itself; when it doesn't, one tap on the same move in both matches them, and
- * that is kept. Nothing here says how well she did: she picks one thing that went well and one to work on.
+ * that is kept. Beside a dance that is a file on the iPad, or another video of her own when there is
+ * none, the app picks out moments to watch again (version 1.15, see moments.ts). Nothing here says how well
+ * she did: she picks one thing that went well and one to work on.
  */
 import { go, save, sectionById, update } from '../../app/ctx'
+import { me } from '../../app/profiles'
 import type { Screen } from '../../app/router'
 import { KID_COPY } from '../../content/kid'
 import { hear, hearDemo, onDemo, onTrack, unheard } from '../../media/hear-song'
 import { localVideoPlayer, setMirrored } from '../../media/local-video'
 import { pairPlayer, type PairPlayer } from '../../media/pair-player'
 import type { Player } from '../../media/player'
-import { clipFromPair, clipLine, demoChoices, demoKey, demoLine, firstDemo, knownSpan, lineFromPair, outOfDate, pairOf, sharedPart, trackKey, type Pair } from '../../model/in-time'
+import { clipFromPair, clipLine, demoChoices, demoKey, demoLine, firstDemo, knownSpan, lineFromPair, MINE, outOfDate, pairOf, sharedPart, timeOf, trackKey, type Pair } from '../../model/in-time'
+import { clipsOf, nearest } from '../../model/clips'
+import { LEAST_S } from '../../model/moments'
 import { videoName } from '../../model/room'
 import { media, type MediaMeta } from '../../storage/media'
 import type { Reference } from '../../storage/schema'
 import { button, chips, toggle } from '../../ui/components'
-import { h } from '../../ui/dom'
+import { fill, h } from '../../ui/dom'
 import { reflectView } from '../../ui/reflect'
 import { referencePlayer } from '../../ui/video'
-import { videoControls } from '../../ui/video-controls'
-import { kidScreen, topbar } from './common'
+import { videoControls, type VideoControls } from '../../ui/video-controls'
+import { kidScreen, topbar, whenOf } from './common'
+import { momentsPart, type MomentsPart } from './moments'
 
 const T = KID_COPY.inTime
 /** One nudge moves her video this much (seconds). */
@@ -29,6 +35,12 @@ const NUDGE_S = 0.1
 const LOAD_MS = 20_000
 /** YouTube is told to be quiet this long before hers is heard: an iPad plays one video with sound at a time. */
 const QUIET_MS = 300
+
+/** Another video of her own, to watch beside like any dance on the iPad (version 1.15). */
+const asDemo = (m: MediaMeta): Reference => {
+  const lined = clipLine(save(), m)
+  return { id: MINE, role: 'local', label: fill(T.myOther, { when: whenOf(m) }), kind: 'local', youtubeId: '', mediaId: m.id, fileName: '', synced: true, alreadyMirrored: false, mirror: !m.added && save().settings.mirrorClips, ...(lined ? { lined } : {}) }
+}
 
 const pause = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms))
 
@@ -44,8 +56,9 @@ export const compareScreen: Screen = (root, { params }) => {
   const pick = h('div')
   const status = h('p', { class: 'note compare-status', role: 'status' })
   const controls = h('div', { class: 'stack' })
+  const again = h('div')
   const after = h('div')
-  kidScreen(root, 'compare', topbar(button(KID_COPY.clips.title, () => go('/clips'), { variant: 'quiet' })), title, pick, panes, status, controls, after)
+  kidScreen(root, 'compare', topbar(button(KID_COPY.clips.title, () => go('/clips'), { variant: 'quiet' })), title, pick, panes, status, controls, after, again)
 
   let gone = false
   let clip: MediaMeta | null = null
@@ -55,8 +68,12 @@ export const compareScreen: Screen = (root, { params }) => {
   let demo: Player | null = null
   let ref: Reference | null = null
   let demos: Reference[] = []
+  /** Her other videos of this part, and the one to watch beside when no dance is a file on the iPad. */
+  let others: MediaMeta[] = []
+  let withMine: (() => void) | null = null
   let pair: PairPlayer | null = null
   let stopControls: (() => void) | null = null
+  let moments: MomentsPart | null = null
   /** Which demo is being looked at: an answer about an earlier one is dropped. */
   let turn = 0
 
@@ -67,11 +84,14 @@ export const compareScreen: Screen = (root, { params }) => {
   const clearControls = () => {
     stopControls?.()
     stopControls = null
+    moments?.destroy()
+    moments = null
+    again.replaceChildren()
     pair?.destroy()
     pair = null
     controls.replaceChildren()
   }
-  const note = async (change: Partial<Pick<MediaMeta, 'lined' | 'pairs' | 'thought'>>) => {
+  const note = async (change: Partial<Pick<MediaMeta, 'lined' | 'pairs' | 'thought' | 'moments'>>) => {
     if (!clip) return
     clip = { ...clip, ...change }
     // Known for this visit even when it can't be written down (a full iPad).
@@ -102,6 +122,11 @@ export const compareScreen: Screen = (root, { params }) => {
     }
     const where = clipLine(save(), clip)
     let demoWhere = demoLine(save(), r, section)
+    // Two videos of hers, each matched to something else by hand, can be a few tenths out between them.
+    if (r.id === MINE && (where?.by === 'hand' || demoWhere?.by === 'hand')) {
+      const heardBoth = await hearBoth()
+      if (heardBoth || !here()) return heardBoth
+    }
     // One heard on an earlier track is listened to again; what its marks say stands in when that finds nothing.
     const again = outOfDate(save(), r) && !unheard(r)
     if ((!demoWhere || again) && r.kind === 'local' && save().track.mediaId) {
@@ -110,20 +135,25 @@ export const compareScreen: Screen = (root, { params }) => {
       if (!here()) return null
     }
     if (where && demoWhere) return pairOf(demoWhere, where)
-    if (r.kind !== 'local' || !r.mediaId) return null
-    say(T.listening)
-    const a = await blob(r.mediaId)
-    const b = heard ? null : await blob(clip.id)
-    const [demoHeard, mineHeard] = [a ? await hear(a) : null, heard ?? (b ? await hear(b) : null)]
-    const found = demoHeard && mineHeard && here() ? await onDemo(demoHeard, mineHeard) : null
-    if (found) await keepPair(r, found)
-    return found
+    return r.kind === 'local' ? await hearBoth() : null
+
+    async function hearBoth(): Promise<Pair | null> {
+      if (!r.mediaId || !clip) return null
+      say(T.listening)
+      const a = await blob(r.mediaId)
+      const b = heard ? null : await blob(clip.id)
+      const [demoHeard, mineHeard] = [a ? await hear(a) : null, heard ?? (b ? await hear(b) : null)]
+      const found = demoHeard && mineHeard && here() ? await onDemo(demoHeard, mineHeard) : null
+      if (found) await keepPair(r, found)
+      return found
+    }
   }
 
-  const showControls = (player: Player, more: HTMLElement[]) => {
+  const showControls = (player: Player, more: HTMLElement[]): VideoControls => {
     const vc = videoControls(player)
     stopControls = vc.destroy
     controls.replaceChildren(vc.el, ...more)
+    return vc
   }
 
   const flipper = () =>
@@ -165,6 +195,7 @@ export const compareScreen: Screen = (root, { params }) => {
     clearControls()
     say('')
     let now = p
+    let shared = part
     const both = pairPlayer(demo, mine, p, part, { joins: true })
     pair = both
     hearHers(false)
@@ -175,16 +206,67 @@ export const compareScreen: Screen = (root, { params }) => {
       const where = sharedPart(next, demo?.duration() ?? null, mine?.duration() ?? null)
       if (!where) return
       now = next
+      shared = where
       both.setPair(next, where)
       void keepPair(r, next)
       learn(r, next)
+      moments?.moved()
     }
     nudges.append(button(T.sooner, () => nudge(NUDGE_S)), button(T.later, () => nudge(-NUDGE_S)), button(T.matchAgain, () => matchUp(r), { variant: 'quiet' }))
     const fix = button(T.notInTime, () => {
       nudges.hidden = !nudges.hidden
     }, { variant: 'quiet' })
-    showControls(both, [h('div', { class: 'row' }, toggle(T.hearMine, false, hearHers), flipper(), fix), nudges])
+    const flip = flipper()
+    let flipped = false
+    flip.addEventListener('click', () => (flipped = true))
+    const vc = showControls(both, [h('div', { class: 'row' }, toggle(T.hearMine, false, hearHers), flip, fix), nudges])
+    const [theirs, hers] = [demoBox, myBox].map((b) => b.querySelector('video'))
+    // The app can't see a YouTube video's picture, and a tutorial that stops to talk is no one dance.
+    if (r.kind === 'local' && r.synced && theirs && hers) {
+      const part = momentsPart({
+        demo: { video: theirs, flipped: r.mirror },
+        mine: hers,
+        own: r.id === MINE,
+        timed: () => !clip?.pairs?.[demoKey(r)] && [clip && clipLine(save(), clip), demoLine(save(), r, section)].every((l) => l?.by === 'sound' || l?.by === 'start'),
+        pair: () => now,
+        part: () => herPart(r, shared),
+        kept: clip?.moments?.[demoKey(r)] ?? null,
+        others: others.flatMap((c) => c.moments?.[demoKey(r)] ?? []),
+        busy: () => !!after.firstChild,
+        keep: (k) => void note({ moments: { ...clip?.moments, [demoKey(r)]: k } }),
+        turn: (on) => {
+          // She has it the way she wants it.
+          if (flipped) return
+          setMirrored(myBox, on)
+          flip.setAttribute('aria-checked', on ? 'true' : 'false')
+        },
+        around: (bit, speed, over) => {
+          panes.scrollIntoView({ block: 'nearest' })
+          vc.around(bit, speed, over)
+        },
+      })
+      moments = part
+      again.replaceChildren(part.el)
+      both.onChange = part.playing
+    } else if (r.kind === 'youtube' && withMine) {
+      // The app can't see this dance; beside another video of her own there may be something to find.
+      const offer = h('div', { class: 'row', hidden: true }, button(KID_COPY.moments.withMine, withMine))
+      again.replaceChildren(offer)
+      both.onChange = (on) => {
+        if (!on) offer.hidden = false
+      }
+    }
     return true
+  }
+
+  /** The stretch of a dance that is her part of the song, as far as that is known: before it she is waiting. */
+  function herPart(r: Reference, shared: { from: number; to: number }): { from: number; to: number } {
+    const line = demoLine(save(), r, section)
+    const spans = (section ? [section] : save().sections.map((s) => s.id)).map((s) => knownSpan(save(), s)).filter((s) => s != null)
+    if (!line || !spans.length) return shared
+    const from = Math.max(shared.from, timeOf(line, Math.min(...spans.map((s) => s.start))))
+    const to = Math.min(shared.to, timeOf(line, Math.max(...spans.map((s) => s.end))))
+    return to - from >= LEAST_S ? { from, to } : shared
   }
 
   /**
@@ -348,7 +430,12 @@ export const compareScreen: Screen = (root, { params }) => {
     const s = clip.group === 'run' ? null : sectionById(clip.group.replace(/^section:/, ''))
     section = s?.id ?? null
     title.textContent = s?.name ?? KID_COPY.clips.whole
-    demos = demoChoices(save())
+    const dances = demoChoices(save())
+    // With no dance on the iPad itself, another video of her own of this part is one she can watch beside.
+    others = clipsOf(await (await media()).list('clip'), me().id).filter((c) => c.id !== clip!.id && c.group === clip!.group && c.song === clip!.song)
+    if (gone) return
+    const other = dances.some((r) => r.kind === 'local') ? null : nearest(others, clip)
+    demos = [...dances, ...(other ? [asDemo(other)] : [])]
     openMine()
     if (demos.length) {
       const where = clipLine(save(), clip)
@@ -359,13 +446,14 @@ export const compareScreen: Screen = (root, { params }) => {
         const line = demoLine(save(), r, section)
         return clip?.pairs?.[demoKey(r)] ?? (line && where ? pairOf(line, where) : null)
       }
-      const first = firstDemo(demos, pairFor, mine!.duration())!
+      const first = firstDemo(dances.length ? dances : demos, pairFor, mine!.duration())!
       if (demos.length > 1) {
         const names = demos.map((r) => videoName({ role: r.role, ref: r })).map((n, i, all) => (all.indexOf(n) === i ? n : `${n} (${all.slice(0, i + 1).filter((x) => x === n).length})`))
         const group = chips(T.watchWith, names, (name) => {
           const r = demos[names.indexOf(name)]
           if (r !== ref) void show(r)
         })
+        if (other) withMine = () => group.querySelectorAll<HTMLElement>('[role="radio"]')[demos.length - 1].click()
         group.querySelectorAll('[role="radio"]')[demos.indexOf(first)]?.setAttribute('aria-checked', 'true')
         pick.append(h('p', { class: 'note' }, T.watchWith), group)
       }

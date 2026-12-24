@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { CACHE_PREFIX, PREFIX, SW_SKIP_WAITING } from './src/storage/keys'
+import { BODY_DIR, bodyFiles, bodyTracker, CHANGED } from './vite-body-tracker'
 
 /**
  * GitHub Pages serves this repo at /<repo>/. Override with VITE_BASE=/other/ if the repo is renamed.
@@ -73,7 +74,9 @@ function serviceWorker(): Plugin {
       const template = readFileSync(resolve(config.root, 'src/sw/sw-template.js'), 'utf8')
       const hash = createHash('sha256')
       hash.update(template)
-      const bundled = Object.keys(bundle).sort()
+      // The body tracker's big files are fetched once, when they are first needed, and kept by the app itself
+      // (src/media/body-files.ts): in this list every update would download them again.
+      const bundled = Object.keys(bundle).filter((f) => !f.startsWith(BODY_DIR)).sort()
       if (!bundled.includes('index.html')) throw new Error('index.html is not in the bundle; cannot precache it')
       for (const fileName of bundled) {
         const item = bundle[fileName]
@@ -108,8 +111,10 @@ export default defineConfig({
     'import.meta.env.APP_VERSION': JSON.stringify(VERSION.version),
     'import.meta.env.APP_BUILD': JSON.stringify(VERSION.build),
     'import.meta.env.APP_BUILT': JSON.stringify(VERSION.built),
+    'import.meta.env.BODY_FILES': JSON.stringify(bodyFiles()),
   },
-  plugins: [serviceWorker()],
+  plugins: [bodyTracker({ files: true }), serviceWorker()],
+  worker: { format: 'es', plugins: () => [bodyTracker()], rolldownOptions: { output: { postBanner: (chunk) => (chunk.name === 'body-worker' ? CHANGED : '') } } },
   build: {
     target: 'safari16',
     assetsInlineLimit: 0,

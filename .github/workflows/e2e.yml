@@ -2,7 +2,8 @@
 # It only tests: it never deploys, and main is published only by deploy.yml.
 #
 # Every spec runs, split across two machines, because neither WebKit build suits all of them:
-# - Linux WebKit has no MediaRecorder, so the specs that record run on macOS.
+# - Linux WebKit has no MediaRecorder, so the specs that record run on macOS. So do the two with the
+#   body tracker (moments), which needs WebGL in a worker.
 # - The macOS machine's audio clock is unreliable (Showtime never reaches its end, the beat
 #   check times out), so everything else runs on Linux.
 name: iPad checks
@@ -18,6 +19,8 @@ env:
   RECORDING_SPECS: >-
     e2e/countin-everywhere.spec.ts e2e/filming.spec.ts e2e/guide.spec.ts
     e2e/in-time-filming.spec.ts e2e/recording.spec.ts e2e/short-recording.spec.ts e2e/youtube.spec.ts
+  # The body tracker has to keep up with two videos: these run on the Mac too, with nothing beside them.
+  TRACKER_SPECS: e2e/moments.spec.ts e2e/moments-offline.spec.ts
 
 jobs:
   e2e:
@@ -34,7 +37,7 @@ jobs:
         run: npx playwright install --with-deps webkit
       - name: iPad checks (all but the recording specs)
         run: |
-          skip="$(echo "$RECORDING_SPECS" | tr ' ' '\n' | grep . | sed 's#.*/##; s#\.#\\.#g' | paste -sd'|' -)"
+          skip="$(echo "$RECORDING_SPECS $TRACKER_SPECS" | tr ' ' '\n' | grep . | sed 's#.*/##; s#\.#\\.#g' | paste -sd'|' -)"
           specs="$(ls e2e/*.spec.ts | grep -vE "/($skip)$")"
           npx playwright test $specs
       - name: Keep the report when a check fails
@@ -47,7 +50,7 @@ jobs:
 
   e2e-recording:
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -59,8 +62,13 @@ jobs:
         run: npx playwright install webkit
       - name: iPad checks (the recording specs)
         run: npx playwright test $RECORDING_SPECS
+      - name: iPad checks (the body tracker)
+        if: ${{ !cancelled() }}
+        # Out of time here is a failure with a report, not a cancelled job without one.
+        timeout-minutes: 30
+        run: npx playwright test $TRACKER_SPECS --workers=1 --output=test-results/tracker
       - name: Keep the report when a check fails
-        if: failure()
+        if: ${{ !success() }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report-macos

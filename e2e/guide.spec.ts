@@ -94,8 +94,26 @@ interface VoiceState {
 type VoiceHook = { __solostudio: { voice(): VoiceState | null; hear(freqs: number[]): number[] } }
 
 const voice = (page: Page) => page.evaluate(() => (window as unknown as VoiceHook).__solostudio.voice())
-/** How loud each tone is in what she hears right now. */
-const hear = (page: Page, freqs: number[]) => page.evaluate((f) => (window as unknown as VoiceHook).__solostudio.hear(f), freqs)
+/**
+ * How loud each tone gets in what she hears over the next `ms`. Slowed to 75%, a steady tone swells and
+ * fades, and an instant can catch it almost silent: about 1 in 30 did. Two seconds span a whole swell, so
+ * a faint voice at Off is heard too.
+ */
+const hear = (page: Page, freqs: number[], ms = 2000) =>
+  page.evaluate(
+    ([freqs, ms]) =>
+      new Promise<number[]>((done) => {
+        const most = freqs.map(() => 0)
+        const until = performance.now() + ms
+        const listen = () => {
+          ;(window as unknown as VoiceHook).__solostudio.hear(freqs).forEach((v, i) => (most[i] = Math.max(most[i], v)))
+          if (performance.now() < until) window.setTimeout(listen, 20)
+          else done(most)
+        }
+        listen()
+      }),
+    [freqs, ms] as const,
+  )
 const plainTrackPlaying = (page: Page) => page.evaluate(() => !!document.querySelector<HTMLAudioElement>('audio.track-audio') && !document.querySelector<HTMLAudioElement>('audio.track-audio')!.paused)
 
 /** In Grown-ups → Her track: load her track, then the guide, and confirm (or correct) what the app worked out. */
@@ -153,7 +171,7 @@ test('a grown-up loads the voice on its own; she hears it in time with her track
   expect(v.guide).toBeCloseTo(1, 2)
   expect(await plainTrackPlaying(page)).toBe(false)
   await page.waitForTimeout(800)
-  let [f440, f330, f660] = await hear(page, [440, 330, 660])
+  let [f440, f330, f660] = await hear(page, [440, 330, 660], 1000)
   expect(f440, 'her track').toBeGreaterThan(0.03)
   expect(f660, 'the voice').toBeGreaterThan(0.03)
   // At 75% the pitch is kept: her 440 Hz tone is still 440 Hz, not 330.

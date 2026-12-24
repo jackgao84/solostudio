@@ -3171,3 +3171,18 @@ html[data-theme='mint'] {
 .song-row.is-current {
   box-shadow: inset 6px 0 0 var(--lime);
 }
+
+/* Moments to watch again (1.15): one to three big buttons under the two videos. */
+.moments h2,
+.moments p {
+  margin: 0;
+}
+.moments__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.moment[aria-pressed='true'] {
+  border-color: var(--cyan);
+  box-shadow: 0 0 14px rgba(69, 227, 255, 0.4);
+}

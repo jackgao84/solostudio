@@ -98,6 +98,12 @@ headset mic while dancing, at a showcase and again at a talent show.
   speed and with her own loop. The app hears her track in the video to know which part it is of, and
   hears it in the demo to mark her sections there. When it can't tell, one tap on the same move in both
   matches them. Nothing is scored, and the videos and their sound never leave the iPad.
+- **Moments to watch again** (1.15): while the two play, the app follows both dancers on the iPad itself.
+  When they stop it may offer up to three moments ("Watch the arms"), and a tap plays one slowly in both,
+  round and round. It never says what is different or how well she did, and when it isn't sure it says
+  nothing. It needs the dance as a video on the iPad; with a YouTube dance it can compare two of her own
+  videos instead, since an app can't see YouTube's picture. The tracker is about 20 MB, fetched once from
+  this site.
 - **A routine type per child** (1.6): Rap and dance (as before), or Dance only, which leaves out the
   rap and rap-and-dance ladders, the drills, the voice lessons and the word quizzes, and plans dance,
   run-throughs and a family show instead.
@@ -143,3 +149,8 @@ shared with other family apps.
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+The body tracker is Google's MediaPipe pose landmarker, under the Apache License 2.0
+([vendor/LICENSE-mediapipe.txt](vendor/LICENSE-mediapipe.txt)). It is changed in two ways when the app is built
+(`vite-body-tracker.ts`): its usage reporting is taken out, so it sends nothing to Google, and it no longer looks
+for its files on another site, as the app hands them over.

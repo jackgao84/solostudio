@@ -28,6 +28,9 @@ export function trackKey(d: Pick<SaveData, 'track'>): string {
 }
 
 /** A demo and the very video in it: swap the video and what was known about the old one no longer counts. */
+/** Another video of her own standing in for the dance (version 1.15): its id, and how its key starts. */
+export const MINE = 'mine'
+
 export function demoKey(ref: Pick<Reference, 'id' | 'kind' | 'youtubeId' | 'mediaId'>): string {
   return `${ref.id}:${ref.kind === 'youtube' ? ref.youtubeId : ref.mediaId}`
 }
