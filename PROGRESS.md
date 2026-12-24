@@ -274,9 +274,10 @@ films to test with (the full model and the films are not in the repo).
   gave up at 200 ms a look, as it should (147 to 217 ms here, on battery). If it still gives up, they open the
   page again, twice at most; any other answer fails, by name. Full speed is covered by `watch-along` and the
   measurements above.
-- **Waiting for the owner:** the check in `tests/unit/lyrics.test.ts` that lists every file allowed to use the network
-  fails on `src/media/body-files.ts`, as it should: that file fetches the tracker's two files from the app's
-  own address. It needs one more named exception, and no existing check is changed without the owner's OK.
+- **One existing check changed, with the owner's OK (2026-12-24):** the one in `tests/unit/lyrics.test.ts` that lists
+  every file allowed to use the network has a fourth named exception, `src/media/body-files.ts`: one call, to
+  the app's own address, for the tracker's two files. `src/media/body-seal.ts` isn't on that list, and the
+  check doesn't see it: it only switches the ways out off, by the start of their names.
 
 - D60. The app watches along while she plays them, and never says that it does.
 - D61. Silence beats a guess: when it isn't sure she sees nothing, and the grown-ups can see why.
