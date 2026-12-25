@@ -7,9 +7,13 @@
 
 ## Status
 
-- **Version 1.16.0 is built on the branch `singing`, on this Mac only (2026-12-25): Sing** (see "Version 1.16"
-  below). It goes live when the owner says so. Before she uses it: about 20 minutes with it on her iPad
-  (SETUP.md, the list of what only an iPad can show).
+- **Version 1.16.0 is live (2026-12-25), build 635453c**, pull request 12 with the owner's OK: Sing (see "Version 1.16"
+  below). Merged after GitHub's iPad checks (run 51709708318) passed 396/396 the first time (31 minutes). The live site was
+  checked in WebKit at iPad size, both ways up: a browser that had 1.15.0 was offered **New version**, took it, and its save
+  is unchanged; the version line; one cache of 375 files (361 clips); Sing under More; no errors and nothing sent off the
+  site. The `sing` and `tunes` specs against the live site: 35 of 36. The other one is a weak check, not the app: see
+  "Open" there. Not yet tried: a real iPad, a real child, a real song; nobody has listened to Studio sound. The owner's
+  20 minutes with it come before she uses it (SETUP.md).
 - **Version 1.15.0 is live (2026-12-24), build 0d52860**, pull request 11 with the owner's OK: moments to watch
   again (see "Version 1.15" below), and the steadier voice check. Merged after GitHub's iPad checks (run
   51619440292) passed 360/360 the first time, the 16 tracker checks among them on GitHub's Mac (9.2 minutes).
@@ -188,7 +192,7 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.16: Sing (built, not live)
+## Version 1.16: Sing
 
 The owner (2026-12-25, "maybe start with singing, to give real feedback, build some sort of pitch measuring bar …,
 record her actual singing, and try to simulate studio type of enhancement") chose: **say higher or lower**, at most
@@ -258,6 +262,13 @@ own song's tunes in this version. That changes D59 and D62 **for singing only**.
   `vite build`, which doesn't check types: the type check stopped at `e2e/sing.spec.ts` line 376, a new check, where
   `tempo.bpm` may be null. Now `tempo.bpm!`, with the owner's OK (2026-12-25): the type check and `npm run build` pass, and
   the `sing` and `tunes` specs passed again after it, 36/36.
+- **Open, a check that can fail by chance (found on the live site, 2026-12-25; waits for the owner's OK):** `e2e/sing.spec.ts`,
+  "a recording of another song says which", writes the next save into storage while the app is open, then reloads. The
+  practice-time counter ticks every 5 seconds and is written 150 ms later, or as the page closes: a check that writes in
+  between has its save written over, as it should be (8 of 8 when aimed there, 0 of 10 beside it). It also reloads while the
+  Studio sound worker is still loading, which WebKit reports as an error. The fix, tried 20 times on the live site, 10 of
+  them at the worst moment, all passed: wait for "My voice sooner", then `seedSave` instead of writing and reloading (both
+  places). Every other check that writes a save already does it with the app closed.
 
 - D63. Singing is the one place where the app says which way: higher or lower, never by how much, two places at most.
 - D64. Never while music plays. Record my voice records and says nothing about how it went.
