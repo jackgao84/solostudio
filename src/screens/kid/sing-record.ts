@@ -15,7 +15,6 @@ import { RangePlayer, type Player } from '../../media/player'
 import { soundPlayer, type SoundPlayer } from '../../media/sound-player'
 import { keepTake } from '../../media/take-store'
 import { COUNT_IN_LEAD_MS } from '../../model/countin'
-import { median } from '../../model/dsp'
 import { lineStarts } from '../../model/sync'
 import { joined, type Piece } from '../../model/take'
 import { playRange, spanOf } from '../../model/timing'
@@ -84,26 +83,31 @@ export const singRecordScreen: Screen = (root, { params }) => {
   let file: PartMusic | null = null
   let video: Player | null = null
   let ears: Ears | null = null
-  let end = (): void => undefined
+  /** Her video failed or stopped: the panel in its place says why, and there is nothing to sing with. */
+  let without = false
+  /** Ends what is going on. `keep`: what she has sung so far is hers. */
+  let end = (_keep?: boolean): void => undefined
 
   const ready = (text: string, name: string = S.record, stopped = false) => {
     now.className = 'sing-now'
     now.textContent = text
+    tip.hidden = without
+    if (without) return row.replaceChildren()
     const b = button(name, () => void record(), { variant: 'primary', class: 'btn--huge', disabled: stopped })
     if (stopped) window.setTimeout(() => (b.disabled = false), NOT_YET)
     row.replaceChildren(b)
-    tip.hidden = false
   }
 
   async function record(): Promise<void> {
+    // She may have started it herself, to hear it first.
+    video?.pause()
     row.replaceChildren()
     tip.hidden = true
     now.textContent = S.askMic
     const pieces: Piece[] = []
     let over = false
-    /** The audio clock's time when the music's first sample sounded; for a video, worked out from where it is. */
+    /** The audio clock's time when the music's first sample sounded; for a video, worked out from where it is once it really moves. */
     let musicAt: number | null = null
-    const guesses: number[] = []
     let music: SoundPlayer | null = null
     let playing: RangePlayer | null = null
     let cancelCount: (() => void) | null = null
@@ -121,16 +125,16 @@ export const singRecordScreen: Screen = (root, { params }) => {
       count.show(null)
       end = () => undefined
     }
-    end = put
+    end = (keep) => (keep && musicAt != null ? void finish(true) : put())
     try {
       ears = await openEars(left.signal, () => {
         // What she has sung so far is hers to keep.
-        if (musicAt != null || guesses.length) return void finish(true, S.micStopped)
+        if (musicAt != null) return void finish(true, S.micStopped)
         put()
         ready(S.micStopped, S.startAgain)
       })
     } catch (err) {
-      if (left.signal.aborted) return
+      if (left.signal.aborted || over) return
       console.warn('[solostudio] microphone failed', err)
       put()
       return ready(S.noMic, KID_COPY.practice.tryAgain)
@@ -147,7 +151,7 @@ export const singRecordScreen: Screen = (root, { params }) => {
       if (over) return
       over = true
       const first = pieces[0]?.at ?? 0
-      const began = musicAt ?? (guesses.length ? median(guesses) : null)
+      const began = musicAt
       const sangUntil = clock.currentTime
       put()
       const all = joined(pieces, rate)
@@ -173,7 +177,10 @@ export const singRecordScreen: Screen = (root, { params }) => {
         ready(S.cantKeep)
       }
     }
-    row.replaceChildren(button(S.stop, () => (cancelCount ? (put(), ready(S.recordHow, S.record, true)) : void finish(true)), { variant: 'primary', class: 'btn--huge' }))
+    // Nor does a second tap on Record stop it again.
+    const stop = button(S.stop, () => (cancelCount ? (put(), ready(S.recordHow, S.record, true)) : void finish(true)), { variant: 'primary', class: 'btn--huge', disabled: true })
+    window.setTimeout(() => (stop.disabled = false), NOT_YET)
+    row.replaceChildren(stop)
     cancelCount = runCountIn(d.tempo.bpm, 1, (w) => count.show(w), () => {
       cancelCount = null
       if (over) return
@@ -195,9 +202,13 @@ export const singRecordScreen: Screen = (root, { params }) => {
       } else if (video) {
         const p = video
         playing = new RangePlayer(p, from, to, 1)
+        let last = Infinity
         playing.onTick = (t) => {
           lyrics?.update(t, 1)
-          if (p.playing()) guesses.push(clock.currentTime - (t - from))
+          // A video that only loads says it plays, and may jump to its place while it does: only one that runs is music.
+          // Its first moment counts, so a wait later on takes nothing away from what she sang before it.
+          if (p.playing() && t > last && t < last + 1) musicAt ??= clock.currentTime - (t - from)
+          last = t
         }
         playing.onStop = ended
         void playing.playFromTop().then((ok) => ok || over || (put(), ready(S.nothing)))
@@ -213,16 +224,16 @@ export const singRecordScreen: Screen = (root, { params }) => {
     if (!file) {
       // Her track as a file plays from memory; a video has to be on the page.
       if (!d.track.standInYoutubeId) return void (now.textContent = S.needsMusic)
-      // It didn't load, or stopped: the panel in its place says why, and there is nothing to sing with.
-      const without = () => {
-        end()
-        row.replaceChildren()
-        now.className = 'sing-now'
-        now.textContent = ''
-        tip.hidden = true
+      const lost = () => {
+        without = true
+        end(true)
+        ready('')
       }
-      const back = () => left.signal.aborted || !!ears || ready(S.recordHow)
-      video = youTubeIn(area, d.track.standInYoutubeId, without, undefined, back)
+      const back = () => {
+        without = false
+        if (!left.signal.aborted && !ears) ready(S.recordHow)
+      }
+      video = youTubeIn(area, d.track.standInYoutubeId, lost, undefined, back)
       return void video.ready.then(back, () => undefined)
     }
     ready(S.recordHow)

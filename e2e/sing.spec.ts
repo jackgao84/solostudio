@@ -7,12 +7,13 @@
  *  - When the microphone is refused or taken away she is told, and can carry on.
  *  - Record my voice: the count-in, the part, and it stops by itself. She hears it back, with Studio sound on or
  *    off, finds it in My clips, and can delete it. It works with a video for her music too.
+ *  - Her video loads slowly, waits, or stops: only what was sung to music is kept, and all of that.
  *  - A dance-only routine has no Sing.
  * No real microphone is ever used: see singer.ts.
  */
 import type { Page } from '@playwright/test'
 import type { SaveData, TuneNote } from '../src/storage/schema'
-import { assertYouTubeRules, checkScreen, expectRoute, holdGate, loadTrack, openMore, readMedia, readSave, seedSave, setUpSave, tap } from './helpers'
+import { assertYouTubeRules, checkScreen, expectRoute, holdGate, loadTrack, openMore, readMedia, readSave, seedSave, setUpSave, tap, YT_API_STUB, ytPlayers } from './helpers'
 import { expect, loseMic, mic, refuseMic, sing, test, type Note } from './singer'
 
 const TUNE: TuneNote[] = [
@@ -211,9 +212,38 @@ test('record my voice with her track: it stops by itself, plays back, and is in 
   expect((await readMedia(page)).filter((m) => m.kind === 'take')).toEqual([])
 })
 
+/** What each sound that is started lasts, in seconds. */
+const LASTS = () => {
+  const w = window as unknown as { __lasts: number[] }
+  w.__lasts = []
+  const start = AudioBufferSourceNode.prototype.start
+  AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, ...at: [number?, number?, number?]) {
+    w.__lasts.push(this.buffer?.duration ?? 0)
+    return start.apply(this, at)
+  }
+}
+interface Take {
+  id: string
+  size: number
+  sung: { on: string; musicAt: number; quiet: [number, number] }
+}
+const takes = async (page: Page): Promise<Take[]> => (await readMedia(page)).filter((m) => m.kind === 'take') as unknown as Take[]
+/** Tap Hear it back: how long what she hears lasts, and how long her whole recording is. */
+async function heardOf(page: Page, take: Take): Promise<{ lasts: number; whole: number }> {
+  await expect(page.getByRole('button', { name: 'Hear it back' })).toBeEnabled({ timeout: 30_000 })
+  await page.evaluate(() => void ((window as unknown as { __lasts: number[] }).__lasts.length = 0))
+  await tap(page.getByRole('button', { name: 'Hear it back' }))
+  const [lasts] = await page.evaluate(() => (window as unknown as { __lasts: number[] }).__lasts)
+  return { lasts, whole: (take.size - 44) / 2 / 48_000 }
+}
+
 test('record my voice with a video for her music, stop early, and leave half way', async ({ page }) => {
   test.setTimeout(120_000)
-  await seedSave(page, setUpSave())
+  await page.addInitScript(LASTS)
+  // Her track is in the save, and not on this iPad: the video plays instead.
+  const d = setUpSave()
+  d.track = { ...d.track, mediaId: 'track-gone', fileName: 'practice-track.wav', duration: 20 }
+  await seedSave(page, d)
   await page.goto('./#/sing/sec-1/record')
   await expect(page.locator('.track-area iframe')).toBeVisible()
   await assertYouTubeRules(page, 'Record my voice')
@@ -223,15 +253,28 @@ test('record my voice with a video for her music, stop early, and leave half way
   await tap(page.getByRole('button', { name: 'Stop' }))
   await expect(page.locator('.count-in')).toBeHidden()
   expect(await mic(page)).toMatchObject({ asked: 1, open: 0 })
-  await tap(page.getByRole('button', { name: 'Record my voice' }))
+  // A second quick tap, on what has taken the button's place, doesn't stop it again.
+  await page.waitForTimeout(600)
+  await page.evaluate(async () => {
+    const find = (text: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === text)
+    find('Record my voice')!.click()
+    while (!find('Stop')) await new Promise(requestAnimationFrame)
+    find('Stop')!.click()
+  })
+  await expect(page.locator('.count-in')).toBeVisible()
   await expect(page.locator('.rec-dot')).toBeVisible({ timeout: 15_000 })
   await sing(page, [[1, 1, 62]])
   await page.waitForTimeout(3000)
   await tap(page.getByRole('button', { name: 'Stop' }))
   await expectRoute(page, /^\/sing\/back\/take-/)
   await expect(page.getByRole('button', { name: 'Hear it back' })).toBeEnabled({ timeout: 30_000 })
-  // By itself: there is no video on this page.
+  // By itself: there is no video on this page. Nor is there anything to hear before the music began.
   await expect(page.locator('iframe')).toHaveCount(0)
+  const [take] = await takes(page)
+  expect(take.sung.on).toMatch(/^yt:/)
+  expect(take.sung.musicAt).toBeGreaterThan(2.5)
+  const { lasts, whole } = await heardOf(page, take)
+  expect(lasts).toBeLessThan(whole * 1.1 - take.sung.musicAt + 1.7)
   await tap(page.getByRole('button', { name: 'Record again' }))
   await expectRoute(page, '/sing/sec-1/record')
   await tap(page.getByRole('button', { name: 'Record my voice' }))
@@ -263,20 +306,15 @@ test('her music doesn’t load: no recording without it, and it is there again w
 
 test('what she has sung is kept: when the iPad takes the microphone, and when it can’t be mixed', async ({ page }) => {
   test.setTimeout(120_000)
-  // Heard as it is when the part of the app that mixes doesn't load. What each sound that is started lasts, in seconds.
+  // Heard as it is when the part of the app that mixes doesn't load.
+  await page.addInitScript(LASTS)
   await page.addInitScript(() => {
-    const w = window as unknown as { Worker: typeof Worker; __lasts: number[] }
+    const w = window as unknown as { Worker: typeof Worker }
     const Real = w.Worker
     w.Worker = class extends Real {
       constructor(url: string | URL, o?: WorkerOptions) {
         super(String(url).includes('studio') ? 'data:text/javascript,throw new Error("no")' : url, o)
       }
-    }
-    w.__lasts = []
-    const start = AudioBufferSourceNode.prototype.start
-    AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, ...at: [number?, number?, number?]) {
-      w.__lasts.push(this.buffer?.duration ?? 0)
-      return start.apply(this, at)
     }
   })
   await seedSave(page, setUpSave())
@@ -286,17 +324,89 @@ test('what she has sung is kept: when the iPad takes the microphone, and when it
   await page.waitForTimeout(3000)
   await loseMic(page)
   await expectRoute(page, /^\/sing\/back\/take-/)
-  const [take] = (await readMedia(page)).filter((m) => m.kind === 'take') as { size: number; sung?: { on: string; musicAt: number } }[]
-  expect(take.sung!.on).toMatch(/^yt:/)
+  const [take] = await takes(page)
+  expect(take.sung.on).toMatch(/^yt:/)
   await expect(page.getByRole('button', { name: 'Hear it back' })).toBeEnabled({ timeout: 30_000 })
   await expect(page.getByText(/isn’t on this iPad|couldn’t be opened/)).toHaveCount(0)
   // With a video for her music there is nothing to hear before it began: the count-in is left out.
-  await page.evaluate(() => void ((window as unknown as { __lasts: number[] }).__lasts.length = 0))
-  await tap(page.getByRole('button', { name: 'Hear it back' }))
-  const [lasts] = await page.evaluate(() => (window as unknown as { __lasts: number[] }).__lasts)
-  const whole = (take.size - 44) / 2 / 48_000
-  expect(take.sung!.musicAt).toBeGreaterThan(2)
-  expect(lasts).toBeLessThan(whole * 1.1 - take.sung!.musicAt + 0.5)
+  const { lasts, whole } = await heardOf(page, take)
+  expect(take.sung.musicAt).toBeGreaterThan(2)
+  expect(lasts).toBeLessThan(whole * 1.1 - take.sung.musicAt + 0.5)
+})
+
+test('her video loads slowly, waits or stops: what was sung to music is kept, and nothing else', async ({ page, context }) => {
+  test.setTimeout(150_000)
+  // The stand-in for YouTube, which can also do what a slow connection does.
+  const slow = YT_API_STUB.replace(
+    'fake.players.push(st)',
+    `fake.players.push(st)
+    st.fail = () => { st.playing = false; fire('onError', 5) }
+    st.load = () => { st.pos = now(); st.playing = false; fire('onStateChange', 3) }
+    st.run = () => { st.base = performance.now(); st.playing = true; fire('onStateChange', 1) }`,
+  ).replace('if (st.destroyed || st.playing) return', `if (st.destroyed || st.playing) return
+      if (st.stuck) return fire('onStateChange', 3)`)
+  await context.route('https://www.youtube.com/iframe_api', (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: slow }))
+  const video = (what: 'fail' | 'load' | 'run' | 'stick') =>
+    page.evaluate((w) => {
+      const p = (window as unknown as { __ytFake: { players: Record<string, unknown>[] } }).__ytFake.players.filter((x) => !x.destroyed).at(-1)!
+      if (w === 'stick') p.stuck = true
+      else (p[w] as () => void)()
+    }, what)
+  const start = page.getByRole('button', { name: 'Record my voice' })
+  const recording = () => expect(page.locator('.rec-dot')).toBeVisible({ timeout: 15_000 })
+  const open = async () => {
+    await page.goto('./#/sing')
+    await page.goto('./#/sing/sec-1/record')
+    await expect(start).toBeVisible()
+  }
+  await seedSave(page, setUpSave())
+
+  // It waits in the middle: the beginning of what she sang is still part of it.
+  await open()
+  await tap(start)
+  await recording()
+  await page.waitForTimeout(1000)
+  await video('load')
+  await page.waitForTimeout(4000)
+  await video('run')
+  await page.waitForTimeout(500)
+  await tap(page.getByRole('button', { name: 'Stop' }))
+  await expectRoute(page, /^\/sing\/back\/take-/)
+  const [first] = await takes(page)
+  const countIn = (4 * 60) / (await readSave(page)).tempo.bpm
+  expect(first.sung.musicAt - first.sung.quiet[1]).toBeLessThan(countIn + 1)
+
+  // It never gets going: there is nothing to keep, so nothing older makes room for it.
+  await open()
+  await video('stick')
+  await tap(start)
+  await recording()
+  await page.waitForTimeout(2000)
+  await tap(page.getByRole('button', { name: 'Stop' }))
+  await expect(words(page)).toHaveText('Nothing was recorded that time. Try again.')
+  expect(await takes(page)).toHaveLength(1)
+
+  // It stops for good, while she sings: what she has sung is hers.
+  await open()
+  await tap(start)
+  await recording()
+  await page.waitForTimeout(2500)
+  await video('fail')
+  await expectRoute(page, /^\/sing\/back\/take-/)
+  expect(await takes(page)).toHaveLength(2)
+
+  // She has started it herself: it waits for the count-in. It stops then: no button to sing without it.
+  await open()
+  await video('run')
+  await tap(start)
+  await expect(page.locator('.count-in')).toBeVisible()
+  expect((await ytPlayers(page)).at(-1)!.playing).toBe(false)
+  await video('fail')
+  await expect(page.locator('.yt-error')).toBeVisible()
+  await expect(start).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Stop' })).toHaveCount(0)
+  expect(await takes(page)).toHaveLength(2)
+  expect(await mic(page)).toMatchObject({ open: 0 })
 })
 
 test('a recording of another song says which, and has that song’s music', async ({ page }) => {
@@ -325,6 +435,16 @@ test('a recording of another song says which, and has that song’s music', asyn
   // Mixed with the music it was sung to, so it can be moved.
   await expect(page.getByRole('button', { name: 'My voice sooner' })).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('button', { name: 'Record again' })).toHaveCount(0)
+
+  // The song has no name, as the first one often has none; then the part is taken out of it.
+  const heading = async (first: Partial<typeof song>, text: string) => {
+    await page.evaluate((v) => localStorage.setItem('solostudio:save', v), JSON.stringify({ ...other, songs: [...d.songs, { ...song, ...first }] }))
+    await page.reload()
+    await page.goto('./#/clips')
+    await expect(page.getByRole('heading', { name: text, exact: true })).toBeVisible()
+  }
+  await heading({ name: '' }, 'Song 1: Verse 1')
+  await heading({ sections: [] }, 'An old part')
 })
 
 test('a dance-only routine has no Sing', async ({ page }) => {

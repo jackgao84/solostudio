@@ -370,6 +370,7 @@ export const KID_COPY = {
     keepNote: 'You keep the newest 3 of each.',
     close: 'Close',
     whole: 'The whole routine',
+    partGone: 'An old part',
     together: 'Watch in time',
     add: 'Add a video from Photos',
     listening: 'Listening for your music…',

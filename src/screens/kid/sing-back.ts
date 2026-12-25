@@ -11,6 +11,7 @@ import { soundIsFor } from '../../media/ears'
 import { partMusic, type PartMusic } from '../../media/part-music'
 import { soundPlayer, type SoundPlayer } from '../../media/sound-player'
 import { hearBackSoon } from '../../media/studio'
+import { songList } from '../../model/songs'
 import type { BackOut } from '../../model/studio'
 import { tuneMusic } from '../../model/tunes-kept'
 import { media, type MediaRecord, type Sung } from '../../storage/media'
@@ -19,6 +20,7 @@ import { readSingLate, writeSingLate } from '../../storage/sing-late'
 import { button, toggle } from '../../ui/components'
 import { fill, h } from '../../ui/dom'
 import { kidScreen, topbar, whenOf } from './common'
+import { songTitle } from './songs'
 import { takeNotice } from './sing-record'
 
 const S = KID_COPY.sing
@@ -176,14 +178,15 @@ export const singBackScreen: Screen = (root, { params }) => {
       h(
         'div',
         { class: 'stack sing-back' },
-        h('p', { class: 'note' }, [section ? '' : 'name' in own ? own.name : '', part?.name, whenOf(rec)].filter(Boolean).join(' · ')),
+        h('p', { class: 'note' }, ['name' in own ? songTitle(own.name, songList(save()).findIndex((s) => s.id === own.id) + 1) : '', part?.name, whenOf(rec)].filter(Boolean).join(' · ')),
         h('div', { class: 'row' }, play),
         h('div', { class: 'sing-bar', 'aria-hidden': 'true' }, bar),
         state,
+        // Above what comes a little later, so it doesn't go from under her finger.
+        section ? h('div', { class: 'row' }, button(S.recordAgain, () => go(`/sing/${section.id}/record`))) : '',
         extra,
         h('p', { class: 'note' }, S.kept),
         room ? h('p', { class: 'notice', role: 'status' }, fill(S.deletedOne, { section: room })) : '',
-        section ? h('div', { class: 'row' }, button(S.recordAgain, () => go(`/sing/${section.id}/record`))) : '',
       ),
     )
     await open(rec, rec.sung)

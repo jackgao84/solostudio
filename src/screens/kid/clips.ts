@@ -14,8 +14,10 @@ import { button, confirmButton, filePick } from '../../ui/components'
 import { fill, h } from '../../ui/dom'
 import { kidScreen, topbar, whenOf } from './common'
 import { getReady } from './moments'
+import { songTitle } from './songs'
 import { revokeLater } from '../../media/blob-url'
 import { clipsOf } from '../../model/clips'
+import { songList } from '../../model/songs'
 import { me } from '../../app/profiles'
 
 const C = KID_COPY.clips
@@ -168,14 +170,15 @@ export const clipsScreen: Screen = (root) => {
     const here = clips.filter(inThisSong)
     if (here.length && (demoChoices(save()).some((r) => r.kind === 'local' && r.synced) || new Set(here.map((c) => c.group)).size < here.length)) getReady()
     // A part of another song says which: two songs may both have a Verse 1.
-    const names = new Map<string, string>([...save().songs.flatMap((o) => o.sections.map((s) => [`section:${s.id}`, `${o.name}: ${s.name}`] as const)), ...save().sections.map((s) => [`section:${s.id}`, s.name] as const)])
+    const songs = songList(save()).map((o) => o.id)
+    const names = new Map<string, string>([...save().songs.flatMap((o) => o.sections.map((s) => [`section:${s.id}`, `${songTitle(o.name, songs.indexOf(o.id) + 1)}: ${s.name}`] as const)), ...save().sections.map((s) => [`section:${s.id}`, s.name] as const)])
     const groups = [...new Set([...clips, ...takes].map((c) => c.group))].sort((a, b) => (a === 'run' ? 1 : b === 'run' ? -1 : 0))
     list.replaceChildren(
       ...groups.map((g) =>
         h(
           'section',
           { class: 'clip-group card' },
-          h('h2', null, g === 'run' ? C.runs : (names.get(g) ?? '')),
+          h('h2', null, g === 'run' ? C.runs : (names.get(g) ?? C.partGone)),
           ...clips
             .filter((c) => c.group === g)
             .reverse()
