@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 757 lines in 35 groups
+- 818 lines in 36 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -43,7 +43,7 @@ The first screen on a new iPad (the practice room needs no setup), and the press
 - Grown-ups: press and hold <sub>`kid.welcome.gate`</sub>
 - Keep holding… <sub>`kid.welcome.gateHolding`</sub>
 
-## 4. Buttons that appear everywhere (8)
+## 4. Buttons that appear everywhere (9)
 
 The buttons for getting around, and the "new version" button on Today.
 
@@ -53,6 +53,7 @@ The buttons for getting around, and the "new version" button on Today.
 - Lessons <sub>`kid.nav.lessons`</sub>
 - Moves <sub>`kid.nav.moves`</sub>
 - My clips <sub>`kid.nav.clips`</sub>
+- Sing <sub>`kid.nav.sing`</sub>
 - New version: tap to update <sub>`kid.nav.newVersion`</sub>
 - Sounds <sub>`kid.nav.sounds`</sub>
 
@@ -416,7 +417,71 @@ Start today’s practice: the buttons she taps between reps.
 - Next <sub>`kid.session.next`</sub>
 - Part {n} of {total} <sub>`kid.session.progress`</sub>
 
-## 17. Sounds (10)
+## 17. Sing (59)
+
+Version 1.16. Copy the tune and Line by line: soft tones, then her turn, and always one line of words after it. At most two places are pointed out, with the way the tune goes (higher or lower) and never how well she did. When the app isn’t sure, it says one of the lines that claim nothing. Then recording her voice with the music, and hearing it back. {section} is a section’s name.
+
+- Sing <sub>`kid.sing.title`</sub>
+- Copy the tune <sub>`kid.sing.copyTune`</sub>
+- Five short tunes. Listen, then sing each one back. <sub>`kid.sing.copyHow`</sub>
+- Start <sub>`kid.sing.copyStart`</sub>
+- Your song <sub>`kid.sing.yourSong`</sub>
+- Your song’s parts show here once a grown-up has added them. <sub>`kid.sing.noParts`</sub>
+- Line by line <sub>`kid.sing.lineByLine`</sub>
+- Listen first, then sing it back. Just your voice for this one. <sub>`kid.sing.lineHow`</sub>
+- The boxes are the tune. The line is your voice. <sub>`kid.sing.boxes`</sub>
+- The tune as boxes, higher up for higher notes <sub>`kid.sing.picture`</sub>
+- The iPad will ask to use the microphone. Tap Allow. <sub>`kid.sing.askMic`</sub>
+- The microphone didn’t start. A grown-up can check the microphone settings. <sub>`kid.sing.noMic`</sub>
+- The microphone stopped. Start again when you’re ready. <sub>`kid.sing.micStopped`</sub>
+- Start again <sub>`kid.sing.startAgain`</sub>
+- Listen <sub>`kid.sing.listen`</sub>
+- Listen… <sub>`kid.sing.listening`</sub>
+- Wait for “Your turn”, then sing. <sub>`kid.sing.waitTurn`</sub>
+- Your turn <sub>`kid.sing.yourTurn`</sub>
+- Again <sub>`kid.sing.again`</sub>
+- Next <sub>`kid.sing.next`</sub>
+- Tune {n} of {total} <sub>`kid.sing.tuneOf`</sub>
+- You sang the tune! <sub>`kid.sing.sang`</sub>
+- The tune goes a little higher here. Try that bit again. <sub>`kid.sing.higher`</sub>
+- The tune goes a little lower here. Try that bit again. <sub>`kid.sing.lower`</sub>
+- Follow the arrows and try those bits again. <sub>`kid.sing.places`</sub>
+- That’s the shape of the tune. Start a little higher this time. <sub>`kid.sing.startHigher`</sub>
+- That’s the shape of the tune. Start a little lower this time. <sub>`kid.sing.startLower`</sub>
+- Listen once more, then try it. <sub>`kid.sing.onceMore`</sub>
+- Sing it again, or go on to the next one. <sub>`kid.sing.unsure`</sub>
+- The iPad didn’t catch that one. Come a bit closer and try again. <sub>`kid.sing.unheard`</sub>
+- These are the app’s guesses. Your teacher’s ears come first. <sub>`kid.sing.guesses`</sub>
+- Have some water and rest your voice. <sub>`kid.sing.rest`</sub>
+- That was the last tune. Go again, or sing your song. <sub>`kid.sing.lastTune`</sub>
+- That was the last line. Now try it with the music. <sub>`kid.sing.lastLine`</sub>
+- That was the last line. <sub>`kid.sing.lastLineOnly`</sub>
+- Go again <sub>`kid.sing.goAgain`</sub>
+- Record my voice <sub>`kid.sing.record`</sub>
+- Sing or rap it with the music. It stops by itself. <sub>`kid.sing.recordHow`</sub>
+- With headphones on, the iPad records just your voice. <sub>`kid.sing.headphones`</sub>
+- This part is long. It records the first two minutes. <sub>`kid.sing.longPart`</sub>
+- A grown-up needs to add your music before you can sing with it. <sub>`kid.sing.needsMusic`</sub>
+- A grown-up needs to mark where this part starts before you can sing it with the music. <sub>`kid.sing.needsPlace`</sub>
+- Getting your music ready… <sub>`kid.sing.gettingReady`</sub>
+- Stop <sub>`kid.sing.stop`</sub>
+- Nothing was recorded that time. Try again. <sub>`kid.sing.nothing`</sub>
+- Your recording couldn’t be kept. The iPad may be full: ask a grown-up. <sub>`kid.sing.cantKeep`</sub>
+- Hear it back <sub>`kid.sing.hearBack`</sub>
+- Pause <sub>`kid.sing.pause`</sub>
+- Getting your voice ready… <sub>`kid.sing.mixing`</sub>
+- Studio sound <sub>`kid.sing.studio`</sub>
+- This is just as you sang it. For Studio sound, wear headphones when you record. <sub>`kid.sing.studioNeeds`</sub>
+- Record again <sub>`kid.sing.recordAgain`</sub>
+- It’s in My clips. It stays on this iPad. <sub>`kid.sing.kept`</sub>
+- Your oldest recording of {section} was deleted to make room. You keep the newest 3. <sub>`kid.sing.deletedOne`</sub>
+- Not in time? <sub>`kid.sing.notInTime`</sub>
+- My voice sooner <sub>`kid.sing.sooner`</sub>
+- My voice later <sub>`kid.sing.later`</sub>
+- That recording isn’t on this iPad any more. <sub>`kid.sing.gone`</sub>
+- Your recording couldn’t be opened just now. Try again later. <sub>`kid.sing.notNow`</sub>
+
+## 18. Sounds (10)
 
 Her volume and mute for the spoken cues and the sound effects.
 
@@ -431,7 +496,7 @@ Her volume and mute for the spoken cues and the sound effects.
 - Volume {n} of 5 <sub>`kid.sounds.volume`</sub>
 - Off <sub>`kid.sounds.muted`</sub>
 
-## 18. The first-run tour (10)
+## 19. The first-run tour (10)
 
 Five short slides, about 30 seconds, offered on Today the first time.
 
@@ -446,7 +511,7 @@ Five short slides, about 30 seconds, offered on Today the first time.
 - Let’s go <sub>`kid.tour.go`</sub>
 - Skip the tour <sub>`kid.tour.skip`</sub>
 
-## 19. Spoken cues (7)
+## 20. Spoken cues (7)
 
 What the coach says out loud (recorded; a custom section name is said in the iPad’s own voice). Only between reps, never over a video or her track.
 
@@ -458,7 +523,7 @@ What the coach says out loud (recorded; a custom section name is said in the iPa
 - Get to your spot <sub>`kid.cues.getToSpot`</sub>
 - Again <sub>`kid.cues.again`</sub>
 
-## 20. Her sections (18)
+## 21. Her sections (18)
 
 The list of sections and each section’s page.
 
@@ -481,7 +546,7 @@ The list of sections and each section’s page.
 - Back for a quick check today <sub>`kid.sections.checkToday`</sub>
 - ticked <sub>`kid.sections.rungTicked`</sub>
 
-## 21. Quick tests (14)
+## 22. Quick tests (14)
 
 Missing words and counts from memory.
 
@@ -500,7 +565,7 @@ Missing words and counts from memory.
 - Next line <sub>`kid.quiz.nextLine`</sub>
 - You built every line! <sub>`kid.quiz.allBuilt`</sub>
 
-## 22. Showtime (31)
+## 23. Showtime (31)
 
 The whole track from the top, with no stopping.
 
@@ -536,7 +601,7 @@ The whole track from the top, with no stopping.
 - Film my Showtime <sub>`kid.showtime.film`</sub>
 - Your Showtime is saved in My clips. <sub>`kid.showtime.filmSaved`</sub>
 
-## 23. Looking back (25)
+## 24. Looking back (25)
 
 After Showtime, a clip or performing for family: one thing that went well, one to work on.
 
@@ -572,7 +637,7 @@ After Showtime, a clip or performing for family: one thing that went well, one t
 - My face and eyes <sub>`reflect.workOn.7`</sub>
 - Keeping the mic still <sub>`reflect.workOn.8`</sub>
 
-## 24. Recording (16)
+## 25. Recording (16)
 
 The camera, recording beside the reference, and the note when an older clip is deleted.
 
@@ -593,7 +658,7 @@ The camera, recording beside the reference, and the note when an older clip is d
 - A grown-up needs to load your track before you can record. <sub>`kid.record.needsTrack`</sub>
 - Nothing was recorded that time. Tap Record to try again. <sub>`kid.record.nothingRecorded`</sub>
 
-## 25. Her clips (17)
+## 26. Her clips (18)
 
 The list of clips kept on the iPad, and adding a video from Photos. {part} is a section’s name, or the whole routine.
 
@@ -606,6 +671,7 @@ The list of clips kept on the iPad, and adding a video from Photos. {part} is a 
 - You keep the newest 3 of each. <sub>`kid.clips.keepNote`</sub>
 - Close <sub>`kid.clips.close`</sub>
 - The whole routine <sub>`kid.clips.whole`</sub>
+- An old part <sub>`kid.clips.partGone`</sub>
 - Watch in time <sub>`kid.clips.together`</sub>
 - Add a video from Photos <sub>`kid.clips.add`</sub>
 - Listening for your music… <sub>`kid.clips.listening`</sub>
@@ -615,7 +681,7 @@ The list of clips kept on the iPad, and adding a video from Photos. {part} is a 
 - That file isn’t a video this iPad can play. Try another one. <sub>`kid.clips.notVideo`</sub>
 - That video couldn’t be kept. The iPad may be full: ask a grown-up. <sub>`kid.clips.cantKeep`</sub>
 
-## 26. Watch in time (21)
+## 27. Watch in time (21)
 
 Version 1.14: her video beside the demo at the same moment of the song, and matching the two by one move when the app can’t tell.
 
@@ -641,7 +707,7 @@ Version 1.14: her video beside the demo at the same moment of the song, and matc
 - There’s no dance video to watch with yet. A grown-up can add one in Videos. <sub>`kid.inTime.noDemo`</sub>
 - My other video, {when} <sub>`kid.inTime.myOther`</sub>
 
-## 27. Moments to watch again (8)
+## 28. Moments to watch again (8)
 
 Version 1.15: when her video and the dance have played side by side, up to three buttons for moments worth watching again. One tap plays that moment slowly in both. A button names what to watch, never what is different or how well she did; when the app isn’t sure of anything, there is nothing here at all. The second title is for her video beside another one of her own, which the last button offers when the dance is only on YouTube.
 
@@ -654,7 +720,7 @@ Version 1.15: when her video and the dance have played side by side, up to three
 - Watch it with my other video <sub>`kid.moments.withMine`</sub>
 - These are the app’s guesses. You and your teacher know the dance best. <sub>`kid.moments.guess`</sub>
 
-## 28. The singer’s voice (6)
+## 29. The singer’s voice (6)
 
 Version 1.4: wherever her track plays, the singer’s voice from the guide file a grown-up loaded, at Off, Light or Full. {singer} is the name a grown-up types on the iPad. With no guide file, one line for a grown-up instead.
 
@@ -665,7 +731,7 @@ Version 1.4: wherever her track plays, the singer’s voice from the guide file 
 - Full <sub>`kid.voice.full`</sub>
 - A grown-up can add a guide file in Grown-ups → Her track. <sub>`kid.voice.noGuide`</sub>
 
-## 29. The coach’s voice (4)
+## 30. The coach’s voice (4)
 
 The buttons for the coach reading a lesson aloud.
 
@@ -674,7 +740,7 @@ The buttons for the coach reading a lesson aloud.
 - Replay <sub>`kid.narrator.replay`</sub>
 - Skip <sub>`kid.narrator.skip`</sub>
 
-## 30. Her own loop (9)
+## 31. Her own loop (9)
 
 Looping any bit of a video or her track herself: tap Loop start and Loop end while it plays, then nudge either end.
 
@@ -688,7 +754,7 @@ Looping any bit of a video or her track herself: tap Loop start and Loop end whi
 - Loop end earlier <sub>`kid.video.endEarlier`</sub>
 - Loop end later <sub>`kid.video.endLater`</sub>
 
-## 31. The practice room (37)
+## 32. The practice room (37)
 
 Practice that needs no setup: any video or her track, her own loop with the count-in, and her parts (saved loops she names, ticks at 50, 75 and 100% speed, renames or deletes).
 
@@ -730,7 +796,7 @@ Practice that needs no setup: any video or her track, her own loop with the coun
 - Find your part in this video. Tap Loop start where it begins, and Loop end where it finishes. <sub>`kid.room.stepHint1`</sub>
 - Then rap along with it, and tap I did it when you’re ready. <sub>`kid.room.stepHint2`</sub>
 
-## 32. Show day (18)
+## 33. Show day (18)
 
 Version 1.5: on the show date, home is this calm page instead of the plan. Five steps in order: the warm-up, one marking run with her track, the walk-on and bow with no music, the breathing circle, and “I’m excited”. A grown-up can open it early to try it.
 
@@ -753,7 +819,7 @@ Version 1.5: on the show date, home is this calm page instead of the plan. Five 
 - You’re ready. Enjoy your show! <sub>`kid.showDay.ready`</sub>
 - This is your Show day page. On the day of the show, it’s your home page. <sub>`kid.showDay.tryEarly`</sub>
 
-## 33. After the show (10)
+## 34. After the show (10)
 
 Version 1.5: from the day after the show date, home celebrates what she did to get there (days practised, parts learned, stage lights; only counts above zero, never a score), asks once for one thing that went well and one to work on, and a grown-up can press and hold to set the next show.
 
@@ -768,7 +834,7 @@ Version 1.5: from the day after the show date, home celebrates what she did to g
 - Now think back to your show. <sub>`kid.afterShow.thinkBack`</sub>
 - Grown-ups: hold to set the next show <sub>`kid.afterShow.nextShowHold`</sub>
 
-## 34. Lessons (79)
+## 35. Lessons (79)
 
 The eight skill lessons, in full, each read aloud by the coach word for word, with its “try it” and the line that puts her teachers first.
 
@@ -876,7 +942,7 @@ The eight skill lessons, in full, each read aloud by the coach word for word, wi
 - Try it: do one part for someone at home, with your eyes up and a big expression. <sub>`lesson.performing.tryIt`</sub>
 - Your own teachers come first. If they say something different, do it their way. <sub>`lesson.performing.teachersFirst`</sub>
 
-## 35. Moves (129)
+## 36. Moves (129)
 
 Version 1.9: sixteen skills for any song, in four groups. Each has a few short steps beside a video, something to try, and the line that puts her teachers first (not repeated here). She ticks the ones she has done.
 

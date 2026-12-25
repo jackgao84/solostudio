@@ -17,7 +17,9 @@ import { currentProject, projects } from '../../model/song-setup'
 import { button } from '../../ui/components'
 import { h } from '../../ui/dom'
 import { songTitle } from '../kid/songs'
+import { routineIn, usesVoice } from '../../model/routine-type'
 import { grownScreen } from './common'
+import { micTest } from './mic-test'
 import { projectWords, setupDots } from './project'
 import { setupButtonLabel } from './setup'
 
@@ -31,6 +33,7 @@ const MENU: readonly { title: string; items: readonly (readonly [string, string]
       ['Her track', '/grownups/track'],
       ['Sections', '/grownups/sections'],
       ['Tempo and counts', '/grownups/tempo'],
+      ['Tunes for singing', '/grownups/tunes'],
     ],
   },
   {
@@ -125,7 +128,15 @@ export const grownupsHome: Screen = (root) => {
       for (const id of mediaIdsIn(save())) if (!(await db.has(id))) lost.push(id)
       if (lost.length) {
         const trackLost = !!d.track.mediaId && lost.includes(d.track.mediaId)
-        missing.textContent = `${trackLost ? 'Her track needs loading again on this iPad (Her track).' : ''} ${lost.length - (trackLost ? 1 : 0) > 0 ? 'Some local videos need adding again (Videos).' : ''}`.trim()
+        const guideLost = !!d.guide.mediaId && lost.includes(d.guide.mediaId)
+        const videosLost = d.refs.some((r) => !!r.mediaId && lost.includes(r.mediaId))
+        missing.textContent = [
+          trackLost ? 'Her track needs loading again on this iPad (Her track).' : '',
+          guideLost ? 'The guide file needs loading again (Her track).' : '',
+          videosLost ? 'Some local videos need adding again (Videos).' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')
         missing.hidden = false
       }
     } catch (err) {
@@ -133,8 +144,12 @@ export const grownupsHome: Screen = (root) => {
     }
   })()
 
+  // Version 1.16: singing, when the routine uses her voice.
+  const sings = usesVoice(routineIn(d))
+  const mic = sings ? micTest() : null
+  const shown = (path: string) => sings || path !== '/grownups/tunes'
   el.append(
-    ...MENU.map((g) => h('section', { class: 'gu-group' }, h('h2', null, g.title), h('div', { class: 'gu-menu' }, ...g.items.map(([label, path]) => button(label, () => go(path)))))),
+    ...MENU.map((g) => h('section', { class: 'gu-group' }, h('h2', null, g.title), h('div', { class: 'gu-menu' }, ...g.items.filter(([, path]) => shown(path)).map(([label, path]) => button(label, () => go(path)))))),
     h(
       'section',
       { class: 'card yt-test' },
@@ -142,6 +157,7 @@ export const grownupsHome: Screen = (root) => {
       result,
       testBox,
     ),
+    ...(mic ? [mic.el] : []),
   )
 
   const storage = h('p', { class: 'storage-status note' }, d.setup.persisted ? 'Storage: the iPad has agreed to keep this app’s data.' : 'Storage: Safari may clear data if the iPad runs short of space. Export a backup now and then.')
@@ -156,6 +172,7 @@ export const grownupsHome: Screen = (root) => {
   )
   return () => {
     stop()
+    mic?.stop()
     testPlayer?.destroy()
   }
 }

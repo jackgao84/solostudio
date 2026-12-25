@@ -15,7 +15,9 @@ import { setupAlreadyDone } from '../storage/migrate'
 import { REQUIRED_WIZARD_STEPS, WIZARD_STEPS, type Line, type Marks, type SaveData, type Section, type Track, type WizardStep } from '../storage/schema'
 import { standardSection } from '../content/narration'
 import type { FoundSection } from './find-words'
-import { MIN_SECTION, round2, spanOf, type Span } from './timing'
+import { wordsOf } from './sync'
+import { MIN_SECTION, orderSections, round2, spanOf, type Span } from './timing'
+import { sameWords } from './tune'
 
 export interface ParsedLine {
   lyric: string
@@ -68,32 +70,70 @@ export function songText(sections: readonly Section[]): string {
 
 const key = (name: string) => name.trim().toLowerCase()
 
+/** The same words, or the same with another comma, capital or space, which counts a little less. */
+const alike = (a: string, b: string): number => (a === b ? 1.001 : sameWords(a, b) ? 1 : 0)
+
+/**
+ * Which of the old lines each new one is, each used once. As many as can stay in their order do, so a line that
+ * comes twice in a part keeps its own time when one is added or taken out above it; then lines that were moved.
+ */
+function sameLines(old: readonly Line[], now: readonly { lyric: string }[]): (Line | undefined)[] {
+  // The most that the old lines from i on and the new ones from k on have in common, in order.
+  const most = Array.from({ length: old.length + 1 }, () => new Array<number>(now.length + 1).fill(0))
+  for (let i = old.length - 1; i >= 0; i--)
+    for (let k = now.length - 1; k >= 0; k--) {
+      const same = alike(old[i].lyric, now[k].lyric)
+      most[i][k] = Math.max(most[i + 1][k], most[i][k + 1], same && same + most[i + 1][k + 1])
+    }
+  const left = new Set(old)
+  const out: (Line | undefined)[] = now.map(() => undefined)
+  const take = (k: number, was: Line) => {
+    out[k] = was
+    left.delete(was)
+  }
+  for (let i = 0, k = 0; i < old.length && k < now.length; ) {
+    const same = alike(old[i].lyric, now[k].lyric)
+    if (same && most[i][k] === same + most[i + 1][k + 1]) take(k++, old[i++])
+    else if (most[i + 1][k] > most[i][k + 1]) i++
+    else k++
+  }
+  for (const least of [1.001, 1])
+    now.forEach((l, k) => {
+      const was = out[k] ? undefined : [...left].find((x) => alike(x.lyric, l.lyric) >= least)
+      if (was) take(k, was)
+    })
+  return out
+}
+
 /**
  * The sections after saving the box: a section with the same name keeps its id, its marks and so
- * everything she has done in it; a line that is still there keeps its breaths and timing. Sections
- * not in the box are kept as they are (a grown-up deletes those in Sections).
+ * everything she has done in it; a line that is still there keeps its breaths, timing and tune, also when only a
+ * comma or a capital was put right. Two with one name are told apart by their order in the song. Sections not in
+ * the box are kept as they are (a grown-up deletes those in Sections).
  */
 export function applySongText(save: Pick<SaveData, 'sections'>, parsed: readonly ParsedSection[], now: Date): Section[] {
-  const old = new Map(save.sections.map((s) => [key(s.name), s]))
+  const old = orderSections(save.sections)
   const used = new Set<string>()
   const stamp = now.getTime().toString(36)
   const out: Section[] = parsed.map((p, si) => {
-    const was = old.get(key(p.name))
+    const was = old.find((s) => key(s.name) === key(p.name) && !used.has(s.id))
     const id = was?.id ?? `sec-${stamp}-${si + 1}`
     used.add(id)
-    const oldLines = was?.lines ?? []
+    const kept = sameLines(was?.lines ?? [], p.lines)
     const lines: Line[] = p.lines.map((l, li) => {
-      const same = oldLines.find((x, xi) => x.lyric === l.lyric && (xi === li || !p.lines.slice(0, li).some((y) => y.lyric === l.lyric)))
+      const same = kept[li]
+      const words = wordsOf(l.lyric).length
       return {
         id: same?.id ?? `${id}-l${li + 1}-${stamp}`,
         lyric: l.lyric,
         lang: l.meaning ? 'ko' : (same?.lang ?? 'en'),
         meaning: l.meaning,
-        breaths: same?.breaths ?? [],
+        breaths: (same?.breaths ?? []).filter((b) => b < words - 1),
         time: same?.time ?? null,
+        ...(same?.tune ? { tune: same.tune } : {}),
       }
     })
-    return was ? { ...was, name: p.name, lines } : { id, name: p.name, lines, track: { start: null, end: null }, refs: {}, createdAt: new Date(now.getTime() + si).toISOString() }
+    return was ? { ...was, ...(wasGuessed(was) ? { guessed: true } : {}), name: p.name, lines } : { id, name: p.name, lines, track: { start: null, end: null }, refs: {}, createdAt: new Date(now.getTime() + si).toISOString() }
   })
   return [...out, ...save.sections.filter((s) => !used.has(s.id))]
 }
@@ -117,11 +157,45 @@ export function nudgeStart(marks: readonly Marks[], i: number, delta: number, du
   return out
 }
 
+/** How far outside its section a line may be after the section's start or end was nudged (seconds). */
+const SLACK = 0.75
+/** In an older save, evenly timed lines are a guess when the section was nudged by no more than this since (seconds). */
+const NUDGED = 0.3
+
 /** A first guess at line timing: the section's lines evenly through it. */
 export function spreadLines(n: number, span: Span): number[] {
   if (n <= 0) return []
   const step = (span.end - span.start) / n
   return Array.from({ length: n }, (_, i) => round2(span.start + i * step))
+}
+
+/**
+ * A section's line times are only that first guess: too rough to cut a tune at (version 1.16). A save from before
+ * the app wrote that down is read by its times: evenly apart, whatever a nudge did to the section's own start or
+ * end since (two lines alone can't be told after one). Tapping along settles it either way.
+ */
+export function onlyGuessed(s: Pick<Section, 'lines' | 'track' | 'guessed'>): boolean {
+  if (s.guessed !== undefined) return s.guessed
+  const times = s.lines.map((l) => l.time)
+  if (times.length < 2 || times.some((t) => t == null)) return false
+  const span = spanOf(s.track)
+  if (!span) return false
+  const gaps = times.slice(1).map((t, i) => t! - times[i]!)
+  const rest = span.end - times[times.length - 1]!
+  const even = (some: readonly number[]) => some.every((g) => Math.abs(g - some[0]) < 0.022)
+  // One end moved by any amount, and the other still just where the lines were spread from.
+  if (gaps.length > 1 && even(gaps) && (Math.abs(times[0]! - span.start) < 0.011 || even([gaps[0], rest]))) return true
+  if (times[0]! - span.start > NUDGED + 0.01) return false
+  // A nudge of the start moves the first line; one of the end moves none, so the last line's share of it may differ.
+  if (gaps.length > 2) return even(gaps.slice(1)) && Math.abs(rest - gaps[1]) <= NUDGED + 0.01
+  return even([...gaps.slice(gaps.length - 1), rest])
+}
+
+const wasGuessed = (s: Section): boolean => s.guessed === undefined && onlyGuessed(s)
+
+/** Before a section's lines, times or marks change by hand: an older save's guess is written down, as it can't be read from them any more. */
+export function rememberGuess(s: Section): void {
+  if (wasGuessed(s)) s.guessed = true
 }
 
 /** Her track, her lines and where each section starts: enough to practise. */
@@ -175,6 +249,7 @@ export function fillWords(d: Pick<SaveData, 'sections' | 'wizard'>, found: reado
   d.sections = all.map((s, i) => ({
     ...s,
     track: { start: found[i].start, end: found[i].end },
+    ...(found[i].lines.every((l) => l.at != null) ? { guessed: false } : {}),
     lines: s.lines.map((l, k) => ({ ...l, lang: found[i].lines[k].ko ? 'ko' : 'en', time: found[i].lines[k].at })),
   }))
   d.wizard.done = d.wizard.done.filter((s) => s !== 'timing')
@@ -201,19 +276,31 @@ export function lineUp(d: Pick<SaveData, 'sections' | 'wizard'>, at: number, dur
   const last = d.sections.reduce((a, s) => ((s.track.start ?? -1) > (a?.track.start ?? -1) ? s : a), d.sections[0])
   for (const s of d.sections) {
     s.track = { start: move(s.track.start), end: s === last && duration ? round2(duration) : move(s.track.end) }
-    for (const l of s.lines) l.time = move(l.time)
+    for (const l of s.lines) {
+      l.time = move(l.time)
+      if (l.tune) l.tune.at = move(l.tune.at)
+    }
   }
   delete d.wizard.lineUp
 }
+
+const still = (times: readonly (number | null)[], span: Span): boolean => times.length > 0 && times.every((t) => t != null && t >= span.start - SLACK && t <= span.end + SLACK)
 
 /**
  * Line times after a section's start or end moved: the exact ones are kept (held inside the section)
  * when it was only nudged; otherwise, or with none, they are spread evenly as a first guess.
  */
 export function fitLines(times: readonly (number | null)[], span: Span): number[] {
-  const slack = 0.75
-  const exact = times.length > 0 && times.every((t) => t != null && t >= span.start - slack && t <= span.end + slack)
-  return exact ? times.map((t) => round2(Math.min(span.end, Math.max(span.start, t!)))) : spreadLines(times.length, span)
+  return still(times, span) ? times.map((t) => round2(Math.min(span.end, Math.max(span.start, t!)))) : spreadLines(times.length, span)
+}
+
+/** The same for a section after its start or end was tapped or nudged; it remembers when its times are only a guess. */
+export function fitSection(s: Section): void {
+  const span = spanOf(s.track)
+  if (!span || !s.lines.length) return
+  const times = s.lines.map((l) => l.time)
+  if (!still(times, span)) s.guessed = true
+  fitLines(times, span).forEach((t, k) => (s.lines[k].time = t))
 }
 
 /** The wizard steps that are done: the required ones from what's there, the optional ones when a grown-up did them. */

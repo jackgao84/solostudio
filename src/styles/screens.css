@@ -3186,3 +3186,214 @@ html[data-theme='mint'] {
   border-color: var(--cyan);
   box-shadow: 0 0 14px rgba(69, 227, 255, 0.4);
 }
+
+/* Sing (1.16): the tune as boxes, her voice as a line, and one line of words. */
+.screen[data-screen='sing'] > .card + .card {
+  margin-top: 20px;
+}
+.sing-words,
+.sing-more {
+  display: grid;
+  gap: 6px;
+}
+.sing-words:empty,
+.sing-more:empty {
+  display: none;
+}
+.screen[data-screen^='sing-'] > * + .tune,
+.screen[data-screen^='sing-'] > .sing-now,
+.screen[data-screen^='sing-'] > .sing-row,
+.screen[data-screen^='sing-'] > .sing-more {
+  margin-top: 16px;
+}
+.tune {
+  position: relative;
+  width: 100%;
+  height: clamp(190px, 30vh, 320px);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+/* Her line has to stand out from this theme's boxes and arrows. */
+html[data-theme='sunset'] .tune {
+  --cyan: #45e3ff;
+}
+@media (orientation: landscape) and (max-height: 780px) {
+  .tune {
+    height: 160px;
+  }
+}
+.tune__svg {
+  display: block;
+}
+.tune__box {
+  fill: rgba(167, 123, 255, 0.45);
+  stroke: var(--violet);
+  stroke-width: 2;
+}
+.tune__box.is-on {
+  fill: var(--pink);
+  stroke: var(--pink);
+}
+.tune__box.is-marked,
+.tune__box.is-picked {
+  stroke: var(--gold);
+  stroke-width: 4;
+}
+.tune__box.is-unsure {
+  stroke-dasharray: 6 5;
+}
+.tune__head {
+  stroke: var(--text);
+  stroke-width: 3;
+}
+.tune__level {
+  stroke: var(--cyan);
+  stroke-width: 2;
+  stroke-dasharray: 3 8;
+  stroke-linecap: round;
+}
+.tune__dot {
+  fill: var(--cyan);
+}
+.tune__voice {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tune__arrow {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sing-count {
+  margin: 0;
+  color: var(--muted);
+}
+.sing-line {
+  margin: 0;
+  font-size: 1.5em;
+  font-weight: 700;
+}
+.sing-now {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 1.35em;
+  font-weight: 700;
+}
+.sing-now.is-hers {
+  color: var(--cyan);
+}
+.sing-more p {
+  margin: 0;
+}
+.sing-row {
+  min-height: 72px;
+}
+.sing-ctl {
+  order: 2;
+  display: grid;
+  gap: 14px;
+}
+.track-area:empty {
+  display: none;
+}
+.sing-back > * {
+  margin: 0;
+}
+.sing-back > :empty:not([role='status']) {
+  display: none;
+}
+/* Always there, so nothing below it moves while her voice is made ready. */
+.sing-back > [role='status'] {
+  min-height: 1.6em;
+}
+.sing-bar {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--panel-strong);
+  overflow: hidden;
+}
+.sing-bar__done {
+  display: block;
+  height: 100%;
+  background: var(--cyan);
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+}
+
+/* Tunes for singing (1.16, grown-ups): lines to open, and a few piano keys. */
+.tune-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  width: 100%;
+  text-align: left;
+}
+.tune-line__words {
+  font-weight: 700;
+}
+[data-line].is-now > .tune-line {
+  border-color: var(--pink);
+  background: rgba(255, 95, 174, 0.25);
+}
+.tune-edit {
+  display: grid;
+  gap: 14px;
+}
+.tune-edit > * {
+  margin: 0;
+}
+.tune-edit > :empty {
+  display: none;
+}
+.tune-edit .tune {
+  height: 200px;
+}
+.mic-test summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  cursor: pointer;
+}
+.tune-edit .tune__svg {
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.keys {
+  position: relative;
+  height: 180px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.key {
+  position: absolute;
+  top: 0;
+  left: calc(100% / var(--keys) * var(--at));
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: calc(100% / var(--keys) - 3px);
+  height: 100%;
+  padding: 0 0 8px;
+  border: 0;
+  border-radius: 0 0 8px 8px;
+  background: #f8f4ff;
+  color: #2a2350;
+}
+.key--black {
+  z-index: 1;
+  left: calc(100% / var(--keys) * var(--at) - 24px);
+  width: 48px;
+  height: 58%;
+  background: #2a2350;
+}
+.key.is-down {
+  background: var(--pink);
+}

@@ -4,6 +4,7 @@
  */
 import { KID_COPY } from '../content/kid'
 import { DEFAULT_REFS } from '../content/references'
+import { cleanTune } from '../model/tunes-kept'
 import {
   CURRENT_SCHEMA_VERSION,
   DEFAULT_HOLIDAY_MINUTES,
@@ -75,6 +76,8 @@ function marks(v: unknown): Marks {
 
 function line(v: unknown, i: number): Line {
   const o = isObj(v) ? v : {}
+  // Version 1.16: a kept tune, or nothing at all, so an older save stays as it is.
+  const tune = cleanTune(o.tune)
   return {
     id: str(o.id, `line-${i + 1}`),
     lyric: str(o.lyric),
@@ -82,6 +85,7 @@ function line(v: unknown, i: number): Line {
     meaning: str(o.meaning),
     breaths: arr(o.breaths).filter((x): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0),
     time: num(o.time),
+    ...(tune ? { tune } : {}),
   }
 }
 
@@ -96,6 +100,7 @@ function section(v: unknown, i: number): Section {
     track: marks(o.track),
     refs,
     createdAt: str(o.createdAt, new Date(0).toISOString()),
+    ...(typeof o.guessed === 'boolean' ? { guessed: o.guessed } : {}),
   }
 }
 

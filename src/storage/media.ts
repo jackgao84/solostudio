@@ -11,8 +11,23 @@ import type { KeptMoments } from '../model/moments'
 import { MEDIA_DB, MEDIA_STORE, META_STORE } from './keys'
 import type { SongLine } from './schema'
 
-/** 'guide' (1.4): the guide file as loaded; 'mix': her track and the guide in one four-channel file. */
-export type MediaKind = 'track' | 'video' | 'clip' | 'guide' | 'mix'
+/** 'guide' (1.4): the guide file as loaded; 'mix': her track and the guide in one four-channel file; 'take' (1.16): her singing. */
+export type MediaKind = 'track' | 'video' | 'clip' | 'guide' | 'mix' | 'take'
+
+/** What the app needs to play her singing back in time (version 1.16). Seconds; `take` means the recording's own. */
+export interface Sung {
+  /** Where in the song the music began, and which music it was (see tuneMusic in src/model/tunes-kept.ts). */
+  from: number
+  on: string
+  /** When the music began, in the take, and how long the part ran. */
+  musicAt: number
+  seconds: number
+  /** In the take: nobody singing and no music yet; then the music, but not her yet. */
+  quiet: [number, number]
+  lead: [number, number]
+  /** How late her voice came, once that is known: found in the recording, or set with Sooner / Later. */
+  late: number | null
+}
 
 export interface MediaMeta {
   id: string
@@ -37,6 +52,8 @@ export interface MediaMeta {
   thought?: true
   /** Clips (version 1.15): the moments the app found to watch again, by what it was beside. */
   moments?: Record<string, KeptMoments>
+  /** Takes (version 1.16): how to play it back in time. */
+  sung?: Sung
 }
 
 export interface MediaRecord extends MediaMeta {
@@ -130,6 +147,7 @@ export class MediaDb {
       ...(rec.pairs ? { pairs: rec.pairs } : {}),
       ...(rec.thought ? { thought: rec.thought } : {}),
       ...(rec.moments ? { moments: rec.moments } : {}),
+      ...(rec.sung ? { sung: rec.sung } : {}),
     }
     if (this.blobsWork) {
       try {
@@ -158,7 +176,7 @@ export class MediaDb {
   }
 
   /** Change what is known about a record; its bytes aren't touched. False when it is gone. */
-  async note(id: string, change: Partial<Pick<MediaMeta, 'group' | 'name' | 'lined' | 'pairs' | 'thought' | 'moments'>>): Promise<boolean> {
+  async note(id: string, change: Partial<Pick<MediaMeta, 'group' | 'name' | 'lined' | 'pairs' | 'thought' | 'moments' | 'sung'>>): Promise<boolean> {
     const tx = this.db.transaction(META_STORE, 'readwrite')
     const finished = done(tx)
     const store = tx.objectStore(META_STORE)

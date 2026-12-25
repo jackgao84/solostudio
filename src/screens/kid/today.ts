@@ -32,7 +32,7 @@ import { ddayLabel } from '../../model/stage'
 import { stepById } from '../../model/ladders'
 import { PINNED_TYPES, applyOrder, moveBlock, type Block, type PlanDay } from '../../model/plan'
 import { dueItems } from '../../model/progress'
-import { laddersFor, routineIn } from '../../model/routine-type'
+import { laddersFor, routineIn, usesVoice } from '../../model/routine-type'
 import { button } from '../../ui/components'
 import { fill, h, type Child } from '../../ui/dom'
 import { icon, type IconName } from '../../ui/icons'
@@ -157,6 +157,8 @@ export const todayScreen: Screen = (root) => {
     place('list', KID_COPY.nav.sections, '/sections'),
     place('book', KID_COPY.nav.lessons, '/lessons'),
     place('dancer', KID_COPY.nav.moves, '/moves'),
+    // Version 1.16: only when the routine uses her voice.
+    usesVoice(routineIn(d)) ? place('sing', KID_COPY.nav.sing, '/sing') : null,
     place('film', KID_COPY.nav.clips, '/clips'),
     // Version 1.6: her song library, once a grown-up has added a second song.
     d.songs.length ? place('notes', KID_COPY.songs.nav, '/songs') : null,

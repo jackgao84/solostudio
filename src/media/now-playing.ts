@@ -34,8 +34,17 @@ export function videoStarting(): void {
   for (const f of [...starting]) f()
 }
 
+const sounds = new Set<object>()
+
+/** Something made in Web Audio that the voice must not talk over: the tones she copies, or her own singing (version 1.16). */
+export function soundPlaying(key: object, on: boolean): void {
+  if (on) sounds.add(key)
+  else sounds.delete(key)
+}
+
 /** Her track, a video or a YouTube player is playing (the camera preview doesn't count). */
 export function mediaPlaying(): boolean {
+  if (sounds.size) return true
   if (typeof document === 'undefined') return false
   for (const el of Array.from(document.querySelectorAll<HTMLMediaElement>('audio, video'))) {
     if (el.classList.contains('camera-preview')) continue

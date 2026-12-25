@@ -27,6 +27,11 @@ export const KEYS = {
    * it began. Cleared when they stop; still there, the page died meanwhile (see media/watch-guard.ts).
    */
   watching: `${PREFIX}watching`,
+  /**
+   * How late the sound comes back on this iPad when she sings with headphones (version 1.16): measured by itself
+   * whenever she sings with the speaker, in seconds. It is about the iPad, not about her.
+   */
+  singLate: `${PREFIX}sing-late`,
 } as const
 
 /**
@@ -62,4 +67,4 @@ export const CACHE_PREFIX = `${PREFIX}precache:`
 export const SW_SKIP_WAITING = `${PREFIX}skip-waiting`
 
 /** Every name above, for the prefix check. */
-export const ALL_NAMES: readonly string[] = [KEYS.save, KEYS.backup, KEYS.profiles, KEYS.beforeProfiles, KEYS.watching, PROFILE_PREFIX, MEDIA_DB, BODY_DB, CACHE_PREFIX, SW_SKIP_WAITING]
+export const ALL_NAMES: readonly string[] = [KEYS.save, KEYS.backup, KEYS.profiles, KEYS.beforeProfiles, KEYS.watching, KEYS.singLate, PROFILE_PREFIX, MEDIA_DB, BODY_DB, CACHE_PREFIX, SW_SKIP_WAITING]

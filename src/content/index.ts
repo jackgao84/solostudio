@@ -38,6 +38,7 @@ export const KID_GROUPS: readonly { id: string; title: string; about: string }[]
   { id: 'stage', title: 'Her stage', about: 'Naming her stage and choosing its colours and her light stick’s colour.' },
   { id: 'listen', title: 'The listening run', about: 'On light days: her track with no words on screen while she imagines performing it, eyes closed.' },
   { id: 'session', title: 'The guided session', about: 'Start today’s practice: the buttons she taps between reps.' },
+  { id: 'sing', title: 'Sing', about: 'Version 1.16. Copy the tune and Line by line: soft tones, then her turn, and always one line of words after it. At most two places are pointed out, with the way the tune goes (higher or lower) and never how well she did. When the app isn’t sure, it says one of the lines that claim nothing. Then recording her voice with the music, and hearing it back. {section} is a section’s name.' },
   { id: 'sounds', title: 'Sounds', about: 'Her volume and mute for the spoken cues and the sound effects.' },
   { id: 'tour', title: 'The first-run tour', about: 'Five short slides, about 30 seconds, offered on Today the first time.' },
   { id: 'cues', title: 'Spoken cues', about: 'What the coach says out loud (recorded; a custom section name is said in the iPad’s own voice). Only between reps, never over a video or her track.' },

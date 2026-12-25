@@ -46,6 +46,11 @@ export function effectsVolume(): number {
   return s.effectsOn ? s.effectsVolume : 0
 }
 
+/** Note a sound made elsewhere (the tones she copies), so checks can see it. */
+export function noteSound(name: string, volume: number): void {
+  played.push({ name, at: Date.now(), volume })
+}
+
 /** Everything played so far (for the debug hook). */
 export function playedSounds(): PlayedSound[] {
   return played.map((p) => ({ ...p }))

@@ -104,6 +104,11 @@ headset mic while dancing, at a showcase and again at a talent show.
   nothing. It needs the dance as a video on the iPad; with a YouTube dance it can compare two of her own
   videos instead, since an app can't see YouTube's picture. The tracker is about 20 MB, fetched once from
   this site.
+- **Sing** (1.16): she copies short tunes, or the lines of her own song, and the app shows her voice on the tune
+  and says at most twice where it goes higher or lower. No score, and nothing about it is kept. She can record
+  a part with the music and hear it back with Studio sound (less room noise, a steadier level, a little echo;
+  never other notes). Her song's tunes are found from a file of the singer's voice, or from the full song and its
+  karaoke, or tapped on on-screen keys, and a grown-up keeps them. Her voice never leaves the iPad.
 - **A routine type per child** (1.6): Rap and dance (as before), or Dance only, which leaves out the
   rap and rap-and-dance ladders, the drills, the voice lessons and the word quizzes, and plans dance,
   run-throughs and a family show instead.

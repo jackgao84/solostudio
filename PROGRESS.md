@@ -7,9 +7,16 @@
 
 ## Status
 
-- **Version 1.15.0 is built, not live** (branch `moments`, 2026-12-24): moments to watch again (see "Version
-  1.15" below). It waits for the owner's OK to push, and for one existing check (see "Waiting for the
-  owner" there). The steadier voice check of 1.14 goes out with it.
+- **Version 1.16.0 is built on the branch `singing`, on this Mac only (2026-12-25): Sing** (see "Version 1.16"
+  below). It goes live when the owner says so. Before she uses it: about 20 minutes with it on her iPad
+  (SETUP.md, the list of what only an iPad can show).
+- **Version 1.15.0 is live (2026-12-24), build 0d52860**, pull request 11 with the owner's OK: moments to watch
+  again (see "Version 1.15" below), and the steadier voice check. Merged after GitHub's iPad checks (run
+  51619440292) passed 360/360 the first time, the 16 tracker checks among them on GitHub's Mac (9.2 minutes).
+  The live site was checked in WebKit at iPad size: the version line and an older save unchanged, both ways up;
+  one cache of 372 files (361 clips); the tracker's four files the same as here; **Watch the arms** offered in
+  the right place on the two test films; two videos 34 thousandths of a second apart, and nothing sent off
+  the site; her home. Not yet tried: a real iPad, a real dancer.
 - **Version 1.14.0 is live (2026-12-24), build 058e631**, pull request 10 with the owner's OK: her video in
   time with the demo (see "Version 1.14" below). Merged after GitHub's iPad checks (run 51496990828) passed
   344/344, the recording job on its second try (see "Checks" there). The live site was checked in WebKit at
@@ -181,7 +188,83 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.15: moments to watch again (built 2026-12-24, not live)
+## Version 1.16: Sing (built, not live)
+
+The owner (2026-12-25, "maybe start with singing, to give real feedback, build some sort of pitch measuring bar …,
+record her actual singing, and try to simulate studio type of enhancement") chose: **say higher or lower**, at most
+two places and no number; music in any form (a YouTube video, a karaoke or backing file, a full song file); and her
+own song's tunes in this version. That changes D59 and D62 **for singing only**. No existing check was changed.
+
+- **What she sees:** **Sing**, under More. **Copy the tune** (nothing to set up): soft tones play a short tune, the
+  words change to "Your turn", she sings it back in her own time, any octave, and her voice is drawn over the
+  boxes. One line of words always; at most two arrows. **Line by line** is the same with the lines of her song that
+  a grown-up has kept a tune for. **Record my voice** counts her in, plays the part, stops by itself, and opens
+  **Hear it back**, with **Studio sound** when it does something. The newest three of each part are in My clips.
+- **What grown-ups see:** **Tunes for singing** (with a guide file the app finds them by itself; otherwise the keys,
+  or singing a line twice) and **Test the microphone**. Nothing found is kept before somebody has played it
+  through; a note the app doubts has a dashed box, and its line has to be opened to be kept.
+- **What a web page can't do:** hear or record YouTube's sound. So with only a video, the tune of a line has to come
+  from a person, and what she hears back is her recording by itself. With the video on the iPad's speaker the music
+  is in it, and Studio sound is not offered.
+- **Hearing the note** (`src/model/pitch.ts`, `dsp.ts`): YIN, 100 readings a second, on the microphone's own samples
+  (`src/media/tap.worklet.ts`, `ears.ts`; echo cancelling, noise removal and levelling off). It reaches down to
+  100 Hz so a grown-up can try it; under 150 Hz a note has to be clearly better than any above it, or a breathy
+  child's voice slips an octave (96.8% right before, 95.1% without that rule, 96.7% with it).
+- **Judging a line** (`src/model/sung.ts`): lays the boxes on what she sang, in her own time and octave, and speaks
+  only when the runner-up stories say the same. Only without music: with the speaker as
+  loud as her, a simple bar was right 12% of the time, and gave a silent child credit for the singer's notes.
+- **Studio sound** (`src/model/studio.ts`, `take-line-up.ts`, in a worker): finds the music in her recording by
+  correlation and so places her exactly, takes it out (how the speaker and the room change it is learnt from the take itself), a gate,
+  levelling, softer s-sounds, two faint doubles and a little echo, at -16 LUFS. When the music can't be taken out well
+  enough her recording is played as it is. It never changes a note.
+- **Finding tunes** (`src/model/tune.ts`, `take-away.ts`, `src/media/tune-finder.ts` and its worker): from the voice on
+  its own, or from the full song less the karaoke of the same recording. A line it doubts gets nothing.
+- **Kept where:** a line's `tune` (optional, save version 7: 1.15 and older drop it and lose nothing else), her
+  recordings as WAV in IndexedDB (kind `take`), how late this iPad's sound is in `solostudio:sing-late`. Nothing about
+  how she sang is kept anywhere.
+- **Measured, with made-up voices only.** Unfair arrows: 8 of 5,600 lines sung oddly but right, and 8 of 1,576 fresh
+  lines as sound. The price: about 4 in 10 single wrong notes go unmentioned, and half of very uneven lines get no
+  arrow. Talk, rap and laughing never got "You sang the tune!"; a hum does now and then on tunes of one to three notes.
+  Tunes found: 25 to 40% of lines in realistic voices, 75% with a clean dry one; of those offered 2 to 5% have a wrong
+  note, mostly unmarked, and one in six to one in four lacks a quick note. An ordinary grown-up singing a line in gets
+  about 6 notes in 10 right, which is why two goes have to agree. Music found in her recording: never wrong in 850
+  pairs. Second music under the clean track: 11 to 33 dB down where it is mixed at all.
+- **Built in three parts side by side, each checked by somebody else (2026-12-25)**, who found that the parts passed
+  their own checks and still did harm: a right note given an arrow when she started over or sang a line twice (91 of
+  5,600, now 8); whole notes an octave high in full voices (26% of offered lines, now 5%); a drum hit left over from
+  the speaker turned up in her pauses; a child who sang one line in a long part nearly silenced. All fixed, with checks.
+- **The whole then looked at twice by others (2026-12-25).** The first look found 54 things, three of which would have
+  stopped a release: tunes looked for at line times that were only spread evenly; two lines with the same words and
+  different tunes in one part both getting one of them; tunes that could be kept unheard. The second, of those fixes,
+  found the same harm one step further: a chorus with a first and a second ending lost one when it came back; a note
+  changed while the old tune still sounded counted as heard; half a tap-along hid an older save's guess; a video that
+  waited or failed cost her the start of what she sang, or all of it. All fixed, each with a check that fails without it.
+- **New in the save, both optional, still version 7:** a section's `guessed` (its line times are only spread evenly; true
+  until they are tapped along; an older save is read by its times, and the answer is written down before the first change
+  by hand), and `words` in a line's tune (what the line said when it was kept, so other words since are noticed).
+- **The words box (since 1.2) got better at telling lines apart:** as many old lines as possible stay in their order, so a
+  line that comes twice keeps its own time when one is added or taken out above it; and two parts with the same name are
+  told apart by their order, where saving again used to add parts.
+- **Known and left:** two lines alone, spread evenly in an older save and then nudged, can't be told from tapped ones. In
+  other music, a tune that was heard within 0.6 s of where its line is now stays where it was heard. A new child who gets
+  the number of a child that was removed finds that child's videos and recordings (since 1.6, and an existing check holds
+  it): removing a child says that they stay on the iPad.
+- **Not tried:** a real iPad, a real child, a real room, a real song. Nobody has listened to Studio sound.
+- **New checks (none that was there is changed):** unit `pitch`, `sung`, `copy-tune`, `studio`, `take-line-up`, `tune`, `take-away`, `tunes-kept`,
+  `ears`; WebKit `sing` and `tunes`, with a made-up microphone (`e2e/singer.ts`).
+- **Checks on this Mac (2026-12-25, on 0683ffe):** Playwright WebKit 396/396 (198 tests, iPad portrait and landscape, the two
+  side by side, 10.8 minutes); unit 956/956 in 76 files; voice check (361 clips); privacy scan clean apart from GitHub's own
+  no-reply address on its merge commits. An earlier run the same morning stopped when the Mac's disk was full. The 396 ran on
+  `vite build`, which doesn't check types: the type check stopped at `e2e/sing.spec.ts` line 376, a new check, where
+  `tempo.bpm` may be null. Now `tempo.bpm!`, with the owner's OK (2026-12-25): the type check and `npm run build` pass, and
+  the `sing` and `tunes` specs passed again after it, 36/36.
+
+- D63. Singing is the one place where the app says which way: higher or lower, never by how much, two places at most.
+- D64. Never while music plays. Record my voice records and says nothing about how it went.
+- D65. No tune reaches her that nobody has listened to. A wrong tune would tell her a right note is wrong.
+- D66. Studio sound cleans and places her voice; it never moves a note. She hears herself, not a corrected voice.
+
+## Version 1.15: moments to watch again (live 2026-12-24)
 
 The owner (2026-12-24, "Go for the next major update") chose to have the app point out moments, with no
 scores, and "some of each" for where the dance is: a demo on the iPad, or only YouTube. The downloads were
@@ -266,13 +349,13 @@ films to test with (the full model and the films are not in the repo).
   an idea for later: two mistakes half a second apart were then found in 40 pairs of 40 instead of 14. Nobody
   has tried to break it yet.
 - **Not tried:** a real iPad (speed, heat, memory), a child, a real room, loose clothes, long hair over the
-  arms, any real dancer, iPhone videos of a dance, GitHub's Mac. Google's notes don't mention tests on children.
+  arms, any real dancer, iPhone videos of a dance. Google's notes don't mention tests on children.
 - **New checks:** unit `moments`, `moments-kept`, `watch-along`, `watch-guard`, `body-files`,
   `body-tracker`; WebKit `moments` and `moments-offline` (the real tracker on two films of a drawn dancer;
-  `tests/fixtures/make-dance-video.mjs` makes them). Both are set up to run on GitHub's Mac, in a step of their own;
-  they haven't run there yet. Where a button has to come, they play at half speed: at full speed they failed whenever this Mac was busy, as the app
-  gave up at 200 ms a look, as it should (147 to 217 ms here, on battery). If it still gives up, they open the
-  page again, twice at most; any other answer fails, by name. Full speed is covered by `watch-along` and the
+  `tests/fixtures/make-dance-video.mjs` makes them). Both run on GitHub's Mac, in a step of their own (16 of 16 the
+  first time, none on a second try). Where a button has to come, they play at half speed: at full speed they
+  failed whenever this Mac was busy, as the app gave up at 200 ms a look, as it should (147 to 217 ms here, on
+  battery). If it still gives up, they open the page again, twice at most; any other answer fails, by name. Full speed is covered by `watch-along` and the
   measurements above.
 - **One existing check changed, with the owner's OK (2026-12-24):** the one in `tests/unit/lyrics.test.ts` that lists
   every file allowed to use the network has a fourth named exception, `src/media/body-files.ts`: one call, to
