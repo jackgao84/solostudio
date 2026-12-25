@@ -421,13 +421,13 @@ test('a recording of another song says which, and has that song’s music', asyn
   await page.waitForTimeout(2500)
   await tap(page.getByRole('button', { name: 'Stop' }))
   await expectRoute(page, /^\/sing\/back\/take-/)
-  // She is on another song now.
+  await expect(page.getByRole('button', { name: 'My voice sooner' })).toBeVisible({ timeout: 30_000 })
+  // She is on another song now. Written with the app closed, so its own saving can't land on top.
   const d = await readSave(page)
   const { track, refs, sections, tempo, guide, progress, parts, wizard } = d
   const song = { id: d.songId, name: 'First song', track, refs, sections, tempo, guide, progress, parts, wizard, teacherNotes: {}, createdAt: '2031-03-03T10:00:00.000Z' }
   const other = { ...d, songId: 'song-2', songs: [...d.songs, song], sections: [], track: { mediaId: null, fileName: '', duration: null, standInYoutubeId: '' } }
-  await page.evaluate((v) => localStorage.setItem('solostudio:save', v), JSON.stringify(other))
-  await page.reload()
+  await seedSave(page, other)
   await page.goto('./#/clips')
   await expect(page.getByRole('heading', { name: 'First song: Verse 1' })).toBeVisible()
   await tap(page.locator('.clip-row[data-kind="take"]').getByRole('button', { name: 'Hear it back' }))
@@ -438,8 +438,7 @@ test('a recording of another song says which, and has that song’s music', asyn
 
   // The song has no name, as the first one often has none; then the part is taken out of it.
   const heading = async (first: Partial<typeof song>, text: string) => {
-    await page.evaluate((v) => localStorage.setItem('solostudio:save', v), JSON.stringify({ ...other, songs: [...d.songs, { ...song, ...first }] }))
-    await page.reload()
+    await seedSave(page, { ...other, songs: [...d.songs, { ...song, ...first }] })
     await page.goto('./#/clips')
     await expect(page.getByRole('heading', { name: text, exact: true })).toBeVisible()
   }
