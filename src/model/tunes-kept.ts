@@ -17,7 +17,7 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 /** A tune as it was stored, or null when any part of it makes no sense. */
 export function cleanTune(v: unknown): LineTune | null {
   if (typeof v !== 'object' || v === null) return null
-  const { by, notes, at, on } = v as Record<string, unknown>
+  const { by, notes, at, on, words } = v as Record<string, unknown>
   if (!(TUNE_BY as readonly unknown[]).includes(by) || !Array.isArray(notes) || !notes.length || notes.length > MOST_NOTES) return null
   const clean: TuneNote[] = []
   for (const n of notes as unknown[]) {
@@ -27,7 +27,7 @@ export function cleanTune(v: unknown): LineTune | null {
     if (clean.length && start < clean[clean.length - 1][0]) return null
     clean.push([start, length, semitone])
   }
-  return { by: by as TuneBy, notes: clean, at: finite(at) ? at : null, on: typeof on === 'string' ? on : '' }
+  return { by: by as TuneBy, notes: clean, at: finite(at) ? at : null, on: typeof on === 'string' ? on : '', ...(typeof words === 'string' ? { words } : {}) }
 }
 
 /** Which music a tune was heard against: the video, or the file by its name and length (loading it again gives it a new id). */
@@ -63,9 +63,29 @@ export function keepTune(d: Kept, lineId: string, by: TuneBy, notes: readonly Tu
   const others = twins(d, line, true, but)
   const on = tuneMusic(d)
   for (const l of [line, ...others.map((o) => o.line)])
-    l.tune = { by, notes: notes.map(([start, length, semitone]) => [round2(start), round2(length), semitone]), at: l.time == null ? null : round2(Math.max(0, l.time - early)), on }
+    l.tune = { by, notes: notes.map(([start, length, semitone]) => [round2(start), round2(length), semitone]), at: l.time == null ? null : round2(Math.max(0, l.time - early)), on, words: l.lyric }
   return parts(d.sections.find((s) => s.lines.includes(line)), others)
 }
+
+/**
+ * Lines of other parts that have this line's words but answer to another line here that has a tune of its own
+ * (`own`): a chorus may end its first and third line differently, and does so again when it comes back. Told only
+ * when a part has the words as often as this one.
+ */
+export function answerOthers(d: Kept, lineId: string, own: ReadonlySet<string>): string[] {
+  const line = find(d, lineId)
+  if (!line) return []
+  const same = (s: Section) => s.lines.filter((l) => sameWords(l.lyric, line.lyric))
+  const part = d.sections.find((s) => s.lines.includes(line))!
+  const here = same(part)
+  return d.sections.flatMap((s) => {
+    const there = s === part ? [] : same(s)
+    return there.length === here.length ? there.filter((_, i) => here[i] !== line && own.has(here[i].id)).map((l) => l.id) : []
+  })
+}
+
+/** Its words were changed to others since the tune was kept: the tune may no longer be right. */
+export const otherWords = (l: Line): boolean => l.tune?.words !== undefined && !sameWords(l.tune.words, l.lyric)
 
 /** Take a line's tune away, and its copies. Gives the names of the other parts it was taken from. */
 export function clearTune(d: Kept, lineId: string): string[] {
@@ -80,10 +100,14 @@ export function clearTune(d: Kept, lineId: string): string[] {
 /** A line tapped again within this long of where its tune was kept is still in the same place (seconds). */
 const SAME_PLACE = 0.6
 
-/** Where a line's tune starts in her music as it is now: where it was heard, or the line's own start once the line has moved in other music. */
+/**
+ * Where a line's tune starts in her music as it is now: where it was heard, or the line's own start once the line
+ * has moved in other music. One from the keys or sung in was never heard in the music, so it goes with its line.
+ */
 export function tuneAt(d: Kept, l: Line): number | null {
   const at = l.tune?.at ?? null
   if (at == null || l.time == null) return at ?? l.time
+  if (l.tune!.by === 'keys' || l.tune!.by === 'sung') return l.time
   return l.tune!.on === tuneMusic(d) || Math.abs(at - l.time) <= SAME_PLACE ? at : l.time
 }
 

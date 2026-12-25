@@ -346,6 +346,8 @@ export interface LineSpan {
   id: string
   from: number
   to: number
+  /** Not a line: a part whose lines aren't timed. Nothing is looked for in it, but the line before it ends there. */
+  edge?: boolean
 }
 
 export const LINES = {
@@ -459,7 +461,7 @@ export interface LineFound {
   early?: number
 }
 
-/** The tunes of a song's lines, from what was heard of its voice. `clear` says whether the voice can be trusted during a line. */
+/** The tunes of a song's lines (not of its edges), from what was heard of its voice. `clear` says whether the voice can be trusted during a line. */
 export function tunesOf(heard: readonly Heard[], hop: number, lines: readonly LineSpan[], clear: (l: LineSpan) => boolean = () => true): Record<string, LineFound> {
   const without = (some: readonly LineSpan[]) => heard.map((h) => (some.some((l) => h.at >= l.from && h.at < l.to) ? { ...h, hz: 0 } : h))
   const lost = lines.filter((l) => !clear(l))
@@ -473,7 +475,7 @@ export function tunesOf(heard: readonly Heard[], hop: number, lines: readonly Li
   const most = song.filter(isUnsure).length > song.length * UNSURE.song ? 0 : UNSURE.line
   const loose = missed(heard, hop, song)
   return Object.fromEntries(
-    lines.map((l): [string, LineFound] => {
+    lines.filter((l) => !l.edge).map((l): [string, LineFound] => {
       const sung = !talked.includes(l)
       const from = sung ? song : guesses
       const cut = cutAtLines(from.map(plain), lines)

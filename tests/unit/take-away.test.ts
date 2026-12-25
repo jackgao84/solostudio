@@ -131,6 +131,7 @@ describe('when it can’t', () => {
     const s = song(1)
     const other = madeUpMusic(78, s.voice.length / RATE, 55.05, 100)
     expect(tunesInMix(s.mix, other, RATE, s.offset, s.lines)).toEqual({ kind: 'notSame' })
+    expect(tunesInMix(s.mix, s.music, RATE, s.offset, s.lines.map((l) => ({ ...l, edge: true })))).toEqual({ kind: 'notSame' })
   })
 
   it('leaves the lines after a cut empty, and keeps the ones before it', () => {

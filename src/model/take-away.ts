@@ -557,7 +557,7 @@ export function tunesInMix(
 ): Found {
   const t = takeAway(song, music, rate, offset, (share) => onShare(share * 0.8))
   const clear = lines.filter((l) => trusted(t, l.from, l.to))
-  if (!clear.length) return { kind: 'notSame' }
+  if (!clear.some((l) => !l.edge)) return { kind: 'notSame' }
   const x = withoutEcho(t.voice, rate)
   onShare(0.9)
   return fromVoice(x, rate, lines, t.remover, clear)

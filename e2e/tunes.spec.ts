@@ -4,14 +4,16 @@
  *    words in another part get the same tune. It can be taken away again.
  *  - With the singer's voice as a file, the app finds every line's tune by itself; nothing reaches her until a
  *    grown-up keeps it, a part at a time.
- *  - A tune nobody has heard to the end can't be kept, from the part or from the line; and two lines with the same
- *    words in one part each keep their own.
- *  - It is not looked for at line times that are only spread evenly; tapped along since, it is looked for by itself.
+ *  - A tune nobody has heard to the end can't be kept, from the part or from the line, nor one changed while the old
+ *    one was still sounding; and two lines with the same words in one part each keep their own, in every chorus.
+ *  - What somebody has made by hand is never lost: not to the same words elsewhere, nor to a guide file loaded since.
+ *  - It is not looked for at line times that are only spread evenly, also half way through a tap-along in an older
+ *    save, or that aren't in order any more; tapped along since, it is looked for by itself.
  *  - Test the microphone says plainly whether the iPad hears her.
  *  - However it is tapped, no microphone and no key is left on.
  * Every sound is made on the spot; no real microphone is used (see singer.ts).
  */
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import type { SaveData } from '../src/storage/schema'
 import { checkScreen, expectRoute, holdGate, readSave, seedSave, setUpSave, tap } from './helpers'
 import { expect, loseMic, mic, sing, test } from './singer'
@@ -115,17 +117,125 @@ test('tap a line on the keys, put it right, keep it, and the same words get it t
   await expect.poll(async () => (await readSave(page)).sections.flatMap((s) => s.lines).filter((l) => l.tune).length).toBe(0)
 })
 
-/** Her track and the singer's voice, loaded as a grown-up does, and then the page. */
-async function withVoice(page: Page, d: SaveData): Promise<void> {
+const button = (line: Locator, name: string) => line.getByRole('button', { name, exact: true })
+/** Open a line and tap these notes on the keys, with Done. */
+async function tapLine(page: Page, id: string, notes: string[]): Promise<Locator> {
+  const line = row(page, id)
+  await tap(line.getByRole('button').first())
+  await tap(button(line, 'Tap it on the keys'))
+  for (const note of notes) await press(page, note, 250)
+  await tap(button(line, 'Done'))
+  return line
+}
+const tunesIn = async (page: Page) => (await readSave(page)).sections.map((s) => s.lines.map((l) => l.tune?.notes.map((n) => n[2]).join(' ') ?? ''))
+const stateOf = (page: Page, id: string) => row(page, id).locator('.tune-line__state')
+
+test('a chorus with a first and a second ending: both are kept, by hand, and nothing made by hand is lost', async ({ page }) => {
+  test.setTimeout(90_000)
+  const d = setUpSave({ sections: 2 })
+  const [one, two] = d.sections.map((s) => s.lines)
+  for (const l of [one[2], two[0], two[2]]) l.lyric = one[0].lyric
+  await seedSave(page, d)
+  await page.goto('./#/today')
+  await holdGate(page)
+  await tap(page.getByRole('button', { name: 'Tunes for singing' }))
+  // The second chorus is begun by hand, and not kept yet.
+  await tapLine(page, two[1].id, ['A4', 'B4'])
+  await tap(button(await tapLine(page, one[0].id, ['D4', 'E4', 'G4']), 'Keep it'))
+  expect(await tunesIn(page)).toEqual([['62 64 67', '', '62 64 67', ''], ['62 64 67', '', '62 64 67', '']])
+  await tap(button(await tapLine(page, one[2].id, ['D4', 'E4', 'C4']), 'Keep it'))
+  expect(await tunesIn(page)).toEqual([['62 64 67', '', '62 64 60', ''], ['62 64 67', '', '62 64 60', '']])
+  await expect(page.getByText(`Kept. Also kept for the same words in ${d.sections[1].name}. Another line here has the same words and keeps the tune it had.`)).toBeVisible()
+  await expect(stateOf(page, two[1].id)).toHaveText('Changed, not kept yet')
+
+  // Changed while it still sounds: hearing the old one out is not hearing this one.
+  const line = row(page, two[1].id)
+  await tap(line.getByRole('button').first())
+  await tap(button(line, 'Hear it'))
+  await tap(button(line, 'Higher'))
+  await page.waitForTimeout(1500)
+  await expect(button(line, 'Keep it')).toBeDisabled()
+  await expect(line.getByText('Hear it to the end, then you can keep it.')).toBeVisible()
+  await tap(button(line, 'Hear it'))
+  await expect(button(line, 'Keep it')).toBeEnabled()
+  await tap(button(line, 'Keep it'))
+  expect((await tunesIn(page))[1][1]).toBe('70 71')
+
+  // Tapped, and the next line opened without Done: it is there, to be heard.
+  await tap(row(page, one[1].id).getByRole('button').first())
+  await tap(button(row(page, one[1].id), 'Tap it on the keys'))
+  await press(page, 'E4', 250)
+  await tap(row(page, one[3].id).getByRole('button').first())
+  await expect(stateOf(page, one[1].id)).toHaveText('Changed, not kept yet')
+})
+
+test('a guide file loaded later: what was tapped by hand is still there, and what is taken away is offered again', async ({ page }) => {
+  test.setTimeout(150_000)
+  const d = setUpSave({ sections: 1 })
+  const [one, two] = d.sections[0].lines.map((l) => l.id)
+  await withTrack(page, d)
+  await page.goto('./#/grownups/tunes')
+  await tapLine(page, one, ['A4', 'B4'])
+  await page.goto('./#/grownups/track')
+  await addVoice(page)
+  await page.goto('./#/grownups/tunes')
+  await expect(page.getByText(/^The app found a tune for 4 of 4 lines/)).toBeVisible({ timeout: 60_000 })
+  await expect(stateOf(page, one)).toHaveText('Changed, not kept yet')
+  await expect(stateOf(page, two)).toHaveText('Found')
+  const line = row(page, two)
+  await tap(line.getByRole('button').first())
+  await tap(button(line, 'Hear it'))
+  await expect(button(line, 'Keep it')).toBeEnabled()
+  await tap(button(line, 'Keep it'))
+  expect(await tunesIn(page)).toEqual([['', TUNES[1].join(' '), '', '']])
+  await tap(line.getByRole('button').first())
+  await tap(button(line, 'Take the tune away'))
+  await tap(button(line, 'Yes, take it away'))
+  await expect(stateOf(page, two)).toHaveText('Found', { timeout: 60_000 })
+  expect(await tunesIn(page)).toEqual([['', '', '', '']])
+})
+
+test('an older save: half a tap-along, or lines moved since, is not enough to look for tunes', async ({ page }) => {
+  test.setTimeout(120_000)
+  const d = setUpSave({ sections: 2 })
+  // As 1.15 left it: spread evenly, and nothing written down about it. The other part was tapped along, and then two lines moved.
+  d.sections[0].lines.forEach((l, i) => (l.time = [2, 3.75, 5.5, 7.25][i]))
+  d.sections[1].guessed = false
+  await withTrack(page, d)
+  await addVoice(page)
+  await page.goto('./#/grownups/section/sec-2')
+  await tap(page.getByRole('button', { name: 'Move line 2 up' }))
+  await page.goto('./#/grownups/section/sec-1')
+  await page.getByLabel('Tap-along speed').selectOption('1')
+  await tap(page.getByRole('button', { name: 'Start tap-along' }))
+  const next = page.getByRole('button', { name: 'Next line' })
+  await expect(next).toBeVisible({ timeout: 15_000 })
+  await page.waitForFunction(() => (document.querySelector('audio')?.currentTime ?? 0) >= 2.3, undefined, { timeout: 20_000 })
+  await next.dispatchEvent('click')
+  await tap(page.getByRole('button', { name: 'Stop', exact: true }))
+  expect((await readSave(page)).sections[0].lines[0].time).toBeGreaterThan(2.05)
+  await page.goto('./#/grownups/tunes')
+  await expect(page.getByText('To find the tunes by itself, the app needs to know when each line starts.')).toBeVisible()
+  await expect(page.locator('.tunes-working')).toHaveCount(0)
+})
+
+/** Her track, loaded as a grown-up does; and the singer's voice, on the same page. */
+async function withTrack(page: Page, d: SaveData): Promise<void> {
   await seedSave(page, d)
   await page.goto('./#/today')
   await holdGate(page)
   await tap(page.getByRole('button', { name: 'Her track' }))
   await page.locator('input[type="file"][name="track"]').setInputFiles({ name: 'practice-track.wav', mimeType: 'audio/wav', buffer: wav(SECONDS, beat) })
   await expect(page.locator('.track-file')).toContainText('practice-track.wav')
+}
+async function addVoice(page: Page): Promise<void> {
   await page.locator('input[type="file"][name="guide"]').setInputFiles({ name: 'guide-voice.wav', mimeType: 'audio/wav', buffer: wav(SECONDS, voiceAt) })
   await tap(page.getByRole('button', { name: /voice on its own|that’s right/ }).first())
   await expect(page.locator('.guide-status')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 })
+}
+async function withVoice(page: Page, d: SaveData): Promise<void> {
+  await withTrack(page, d)
+  await addVoice(page)
   await tap(page.getByRole('button', { name: 'Done' }))
   await tap(page.getByRole('button', { name: 'Tunes for singing' }))
 }

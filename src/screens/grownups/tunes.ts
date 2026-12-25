@@ -19,8 +19,8 @@ import { pitchTracker, type Heard } from '../../model/pitch'
 import { onlyGuessed } from '../../model/setup'
 import { Turn } from '../../model/sung'
 import { lineStarts } from '../../model/sync'
-import { AGREE, agreed, dropNote, fromKeys, LOW_VOICE, moveNote, ringOn, tuneNotes, type LineSpan } from '../../model/tune'
-import { clearTune, inHerOctave, keepTune, musicMoved, takeMusicAsIs, tuneAt, tuned, tuneMusic } from '../../model/tunes-kept'
+import { AGREE, agreed, dropNote, fromKeys, LOW_VOICE, moveNote, ringOn, sameWords, tuneNotes, type LineSpan } from '../../model/tune'
+import { answerOthers, clearTune, inHerOctave, keepTune, musicMoved, otherWords, takeMusicAsIs, tuneAt, tuned, tuneMusic } from '../../model/tunes-kept'
 import { playRange, spanOf } from '../../model/timing'
 import { media } from '../../storage/media'
 import type { Line, Section, TuneBy, TuneNote } from '../../storage/schema'
@@ -48,6 +48,8 @@ interface Draft {
   place: string
 }
 interface Work {
+  /** The music it was heard with. */
+  music: string
   drafts: Map<string, Draft>
   /** What it was looked for with: with another guide, or lines at other times, it is looked for again. */
   from: string
@@ -56,6 +58,22 @@ interface Work {
 }
 /** What the app has found, or a grown-up has begun, until it is kept: by child, song, music and guide file. */
 const works = new Map<string, Work>()
+
+/** This child's work on this song with this music and guide file. What was done by hand comes along when one of the two is another file. */
+function workOn(song: string, music: string, guide: string | null): Work {
+  const work: Work = works.get(`${song}|${music}|${guide}`) ?? { music, drafts: new Map(), from: '', result: null }
+  works.set(`${song}|${music}|${guide}`, work)
+  for (const [key, other] of works) {
+    if (other === work || !key.startsWith(`${song}|`)) continue
+    for (const [id, x] of [...other.drafts]) {
+      if (!x.hand) continue
+      other.drafts.delete(id)
+      // Other music may be in another key: it is to be heard again.
+      if (!work.drafts.get(id)?.hand) work.drafts.set(id, { ...x, heard: x.heard && other.music === music })
+    }
+  }
+  return work
+}
 
 const PICTURE = 'The tune as boxes, higher up for higher notes'
 /** Singing a line in: longer than any line (seconds). */
@@ -77,9 +95,7 @@ const ready = (d: Draft) => !d.out && d.heard && !d.unsure.length
 
 export const tunesScreen: Screen = (root) => {
   const d = save()
-  const key = [me().id, d.songId, tuneMusic(d), d.guide.mediaId].join('|')
-  const work: Work = works.get(key) ?? { drafts: new Map(), from: '', result: null }
-  works.set(key, work)
+  const work = workOn(`${me().id}|${d.songId}`, tuneMusic(d), d.guide.mediaId)
   const left = new AbortController()
   let playing: { part: string | null; tones: Tones | null; music: SoundPlayer | null; frame: number; ended: () => void } | null = null
   let ears: Ears | null = null
@@ -158,32 +174,40 @@ export const tunesScreen: Screen = (root) => {
         ),
         rough ? h('p', null, ROUGH_WORDS[rough]) : '',
       )
-    } else if (!now.track.mediaId) said.push(h('p', null, 'Her music is a video, and the app can’t hear a video’s sound, so it can’t find the tunes in it. Ask someone who plays, such as her teacher, to tap the lines on the keys. Start with the chorus.'))
+    } else if (!now.track.mediaId && !now.track.standInYoutubeId) said.push(h('p', null, 'Her music isn’t in yet. Add it in Her track. Or ask someone who plays, such as her teacher, to tap the lines on the keys.'), toTrack())
+    else if (!now.track.mediaId) said.push(h('p', null, 'Her music is a video, and the app can’t hear a video’s sound, so it can’t find the tunes in it. Ask someone who plays, such as her teacher, to tap the lines on the keys. Start with the chorus.'))
     else if (!now.guide.mediaId) said.push(h('p', null, 'The easy way is a file of the singer’s voice, or of the full song, added in Her track: the app then finds the tunes by itself. Or ask someone who plays, such as her teacher, to tap the lines on the keys. Start with the chorus.'), toTrack())
     else if (!guideReady(now)) said.push(h('p', null, 'The guide file isn’t ready yet. Finish it in Her track, and the app then finds the tunes by itself.'), toTrack())
     else if (lost) said.push(h('p', null, 'Her track or the guide file isn’t on this iPad any more. Load it again in Her track.'), toTrack())
     // Said as well when only some parts can be looked in: their lines would only say No tune.
     if (!job && !lost && now.track.mediaId && guideReady(now)) {
-      const late = now.sections.filter((s) => s.lines.length && !timed(s)).map((s) => s.name)
+      const untimed = now.sections.filter((s) => s.lines.length && !timed(s))
+      const unmarked = untimed.filter((s) => !spanOf(s.track)).map((s) => s.name)
+      const late = untimed.filter((s) => spanOf(s.track)).map((s) => s.name)
       const all = !spans().length
-      if (late.length)
-        said.push(
-          h('p', null, `${all ? 'To find the tunes by itself, the app needs to know when each line starts.' : `The app doesn’t know yet when each line starts in ${late.join(', ')}, so it can’t look there.`} Tap along once with her track, in Sections.`),
-          h('div', { class: 'row' }, button('Sections', () => go('/grownups/sections'))),
-        )
+      if (unmarked.length) said.push(h('p', null, `The app doesn’t know yet where ${unmarked.join(', ')} ${unmarked.length === 1 ? 'starts and ends' : 'start and end'}, so it can’t look there. Mark it in Sections.`))
+      if (late.length) said.push(h('p', null, `${all && !unmarked.length ? 'To find the tunes by itself, the app needs to know when each line starts.' : `The app doesn’t know yet when each line starts in ${late.join(', ')}, so it can’t look there.`} Tap along once with her track, in Sections.`))
+      if (untimed.length) said.push(h('div', { class: 'row' }, button('Sections', () => go('/grownups/sections'))))
     }
     news.replaceChildren(...said)
   }
   const toTrack = () => h('div', { class: 'row' }, button('Her track', () => go('/grownups/track')))
 
-  /** Every line of it has a time that somebody tapped, or that came with the words: an even spread would cut the tunes in the wrong places. */
-  const timed = (s: Section) => !!spanOf(s.track) && s.lines.length > 0 && s.lines.every((l) => l.time != null) && !onlyGuessed(s)
+  /** Every line of it has a time that somebody tapped, or that came with the words, one after the other: an even spread, or lines moved since, would cut the tunes in the wrong places. */
+  const timed = (s: Section) => !!spanOf(s.track) && s.lines.length > 0 && s.lines.every((l, i) => l.time != null && (!i || l.time > (s.lines[i - 1].time ?? Infinity))) && !onlyGuessed(s)
   /** Every such line, and where the next one starts. */
   function spans(): LineSpan[] {
     return save().sections.filter(timed).flatMap((s) => s.lines.map((l, i) => ({ id: l.id, from: l.time!, to: s.lines[i + 1]?.time ?? spanOf(s.track)!.end })))
   }
+  /** The other parts that have their place: the first note of one, sung a little early, is not the line's before it. None that starts in the middle of a line. */
+  function edges(lines: readonly LineSpan[]): LineSpan[] {
+    return save().sections.flatMap((s): LineSpan[] => {
+      const span = spanOf(s.track)
+      return span && !timed(s) && !lines.some((l) => l.from < span.start && l.to > span.start + 0.5) ? [{ id: `edge ${s.id}`, from: span.start, to: span.end, edge: true }] : []
+    })
+  }
   const placeOf = (l: LineSpan) => `${l.from} ${l.to}`
-  const lookedWith = () => JSON.stringify([save().guide.kind, save().guide.offset, save().guide.forTrack, spans()])
+  const lookedWith = () => JSON.stringify([save().guide.kind, save().guide.offset, save().guide.forTrack, spans(), edges(spans())])
   const kept = (id: string) => save().sections.some((s) => s.lines.some((l) => l.id === id && l.tune))
   const canFind = () => guideReady(save()) && spans().length > 0
 
@@ -208,7 +232,7 @@ export const tunesScreen: Screen = (root) => {
     work.from = lookedWith()
     work.result = null
     keepAwake(true)
-    const running = findTunes(guide.kind === 'mix' ? { mix: file.blob, music: music.blob, offset: guide.offset } : { voice: file.blob }, lines, (share) => {
+    const running = findTunes(guide.kind === 'mix' ? { mix: file.blob, music: music.blob, offset: guide.offset } : { voice: file.blob }, [...lines, ...edges(lines)], (share) => {
       const at = news.querySelector('.tunes-working')
       if (at) at.textContent = `Finding the tunes… ${Math.round(share * 100)}%`
     })
@@ -271,8 +295,10 @@ export const tunesScreen: Screen = (root) => {
           play,
           good.length
             ? button(good.length < s.lines.length ? `Keep ${good.length === 1 ? 'the line' : `these ${good.length} lines`}` : 'Keep this part', () => {
-                // A line may have been changed since this was drawn.
-                keep(id, draftsNow().filter(ready))
+                // A line may have been changed since this was drawn, and has to be heard again.
+                const now = draftsNow().filter(ready)
+                if (now.length) keep(id, now)
+                else draw()
               }, { variant: 'primary' })
             : null,
         ),
@@ -291,21 +317,26 @@ export const tunesScreen: Screen = (root) => {
     if (at) at.textContent = words
   }
 
-  /** Keep these lines, and say on their card where else the same words got the same tune. */
+  /** Keep these lines, and say on their card where else the same words got the same tune, and where they did not. */
   function keep(section: string, lines: readonly { id: string; by: TuneBy; notes: TuneNote[]; early: number }[]): void {
+    quiet()
     const had = new Set([...work.drafts.keys()].filter(kept))
     const also = new Set<string>()
-    // The same words in this part may be sung to another tune: a line that has its own here never gets its neighbour's.
-    const here = save().sections.find((s) => s.id === section)?.lines.map((l) => l.id) ?? []
-    const own = new Set([...lines.map((t) => t.id), ...here.filter((id) => work.drafts.has(id))])
+    const here = () => save().sections.find((s) => s.id === section)?.lines ?? []
+    // The same words in this part may be sung to another tune: a line that has its own here, kept or on the way, never
+    // gets its neighbour's. Nor does one, in any part, that somebody has made by hand or left out.
+    const own = new Set([...lines.map((t) => t.id), ...here().map((l) => l.id).filter((id) => work.drafts.has(id) || kept(id)), ...[...work.drafts].filter(([, x]) => x.hand).map(([id]) => id)])
     update((x) => {
-      for (const t of lines) for (const name of keepTune(x, t.id, t.by, t.notes, t.early, own)) also.add(name)
+      for (const t of lines) for (const name of keepTune(x, t.id, t.by, t.notes, t.early, new Set([...own, ...answerOthers(x, t.id, own)]))) also.add(name)
     })
     for (const t of lines) work.drafts.delete(t.id)
     // The same words elsewhere have their tune now: what was found for them there is no longer wanted.
     for (const id of [...work.drafts.keys()]) if (kept(id) && !had.has(id)) work.drafts.delete(id)
     drawList()
-    tellPart(section, also.size ? `Kept. Also kept for the same words in ${[...also].join(', ')}.` : 'Kept.')
+    const now = here()
+    const mine = now.filter((l) => lines.some((t) => t.id === l.id))
+    const differs = now.some((l) => l.tune && !mine.includes(l) && mine.some((m) => sameWords(m.lyric, l.lyric) && JSON.stringify(m.tune?.notes) !== JSON.stringify(l.tune!.notes)))
+    tellPart(section, `Kept.${also.size ? ` Also kept for the same words in ${[...also].join(', ')}.` : ''}${differs ? ' Another line here has the same words and keeps the tune it had.' : ''}`)
   }
 
   function stateOf(l: Line): string {
@@ -314,7 +345,7 @@ export const tunesScreen: Screen = (root) => {
     if (draft?.unsure.length) return draft.unsure.length === 1 ? 'Found, with a note to check' : `Found, with ${draft.unsure.length} notes to check`
     if (draft?.hand) return 'Changed, not kept yet'
     if (draft) return draft.heard ? 'Found and heard' : 'Found'
-    return l.tune ? 'Kept' : 'No tune'
+    return !l.tune ? 'No tune' : otherWords(l) ? 'Kept for other words: check it' : 'Kept'
   }
 
   function lineRow(l: Line, redraw: () => void): HTMLElement {
@@ -366,6 +397,10 @@ export const tunesScreen: Screen = (root) => {
     }
     load()
     let low = 60
+    /** What was tapped on the keys, until Done takes it. */
+    let tapped: (() => TuneNote[]) | null = null
+    /** Sing it is asking or listening, and the page says so. */
+    let singing = false
     /** The keys that are down now. */
     const held = new Map<number, { off: () => void; down: number }>()
     const letGo = () => {
@@ -388,6 +423,8 @@ export const tunesScreen: Screen = (root) => {
     const put = (x: Partial<Draft>) => work.drafts.set(lineId, { notes, by, out: false, rapped: work.drafts.get(lineId)?.rapped ?? false, unsure, heard: false, hand: true, early, place: '', ...x })
     /** `doubt`: the notes still in doubt. A note put right by hand no longer is, and a line sung or tapped in has none. */
     const change = (next: TuneNote[], doubt: number[] = [], heard = false) => {
+      // What is still sounding is the tune as it was: hearing that to the end is not hearing this.
+      if (playing) quiet()
       notes = next
       unsure = doubt
       at = Math.min(at, notes.length - 1)
@@ -398,6 +435,8 @@ export const tunesScreen: Screen = (root) => {
       view.show(notes, at, unsure)
       const some = notes.length > 0
       const hear = button('Hear it', () => {
+        if (singing) said.textContent = ''
+        singing = false
         quiet()
         soundIsFor('playback')
         const tones = playTones(inHerOctave(notes), () => {
@@ -442,6 +481,10 @@ export const tunesScreen: Screen = (root) => {
               work.drafts.delete(lineId)
               drawList()
               tellPart(at, also.length ? `Taken away. Also taken away for the same words in ${also.join(', ')}.` : 'Taken away.')
+              // What the app finds for it is offered again.
+              if (job || !canFind()) return
+              work.result = null
+              void find()
             })
           : some
             ? button('Leave this line out', () => {
@@ -456,9 +499,14 @@ export const tunesScreen: Screen = (root) => {
     function tapIt(): void {
       quiet()
       letGo()
+      singing = false
       said.textContent = 'Tap the line, in time, and hold each key as long as the note lasts. Then tap Done.'
       soundIsFor('playback')
       const taps: { down: number; up: number; semitone: number }[] = []
+      tapped = () => {
+        allUp()
+        return ringOn(fromKeys(taps, { seconds: null, withMusic: false }))
+      }
       const now = () => performance.now() / 1000
       const up = (semitone: number) => {
         const k = held.get(semitone)
@@ -481,11 +529,15 @@ export const tunesScreen: Screen = (root) => {
             button('Higher keys', () => ((low = Math.min(72, low + 12)), show()), { variant: 'quiet' }),
             button('Start this line again', () => (letGo(), (taps.length = 0), view.show([])), { variant: 'quiet' }),
             button('Done', () => {
-              allUp()
+              const next = tapped?.() ?? []
               keys.replaceChildren()
               said.textContent = ''
-              const next = ringOn(fromKeys(taps, { seconds: null, withMusic: false }))
-              if (!next.length) return draw()
+              tapped = null
+              if (!next.length) {
+                // The app may have found it meanwhile.
+                load()
+                return draw()
+              }
               by = 'keys'
               at = 0
               early = 0
@@ -503,16 +555,21 @@ export const tunesScreen: Screen = (root) => {
       quiet()
       const go = goes
       letGo()
+      tapped = null
+      singing = true
       keys.replaceChildren()
       said.textContent = 'The iPad will ask to use the microphone.'
       let mine: Ears
       try {
         mine = await openEars(left.signal, () => {
           ears = null
+          singing = false
           said.textContent = 'The microphone stopped. Try again.'
         })
       } catch {
-        if (go === goes && !left.signal.aborted) said.textContent = 'The microphone didn’t start. Check that this app may use it in the iPad’s Settings.'
+        if (go !== goes || left.signal.aborted) return
+        singing = false
+        said.textContent = 'The microphone didn’t start. Check that this app may use it in the iPad’s Settings.'
         return
       }
       // Tapped twice, or the line was closed meanwhile.
@@ -535,12 +592,14 @@ export const tunesScreen: Screen = (root) => {
       const a = tuneNotes(await once('Sing the line now, on “la” or with the words.'), 0.01)
       if (!a.length) {
         quiet()
+        singing = false
         said.textContent = 'The iPad didn’t hear a tune that time. Try again, a little closer.'
         return
       }
       const b = tuneNotes(await once('Thank you. Now the same once more.'), 0.01)
       if (ears !== mine) return
       quiet()
+      singing = false
       const both = agreed(a, b)
       if (!both.notes.length || both.share < AGREE) {
         said.textContent = 'The two goes weren’t alike enough to be sure of the tune. Try again, or use the keys.'
@@ -558,8 +617,15 @@ export const tunesScreen: Screen = (root) => {
     draw()
     return {
       close: () => {
+        const more = tapped?.() ?? []
         letGo()
         view.destroy()
+        // Closed before Done: what was tapped is there, to be heard. Never in place of a tune that was there already.
+        if (!more.length || notes.length || work.drafts.has(lineId)) return
+        notes = more
+        by = 'keys'
+        early = 0
+        put({})
       },
       // The app has finished looking: what it found for this line shows, unless something was begun here.
       renew: () => {

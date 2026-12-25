@@ -4,7 +4,8 @@
  *  - A note it isn't sure of is said to be unsure, and a line with too many of those, or with a voice in it that is in
  *    none of its notes, is left without a tune: a wrong note here would tell her that a right one is wrong.
  *  - Rap and talk are never made into a tune she has to sing.
- *  - Every note belongs to one line, counted from its start, and what comes out can always be kept.
+ *  - Every note belongs to one line, counted from its start, and what comes out can always be kept. The first note
+ *    of the next part, sung a little early, is not the last line's, also when that part's lines aren't timed.
  *  - Two goes by a grown-up count only where they agree; the keys give what was tapped.
  */
 import { describe, expect, it } from 'vitest'
@@ -164,6 +165,15 @@ describe('line by line', () => {
     expect(found.a.early).toBeCloseTo(0.4, 1)
     expect(found.a.notes[0][0]).toBe(0)
     expect(found.b).not.toHaveProperty('early')
+  })
+
+  it('ends the last line where a part begins whose lines aren’t timed, and looks for nothing in that', () => {
+    const notes: TuneNote[] = [[1, 0.4, 62], [1.5, 0.4, 66], [2, 0.6, 64], [3, 0.4, 67], [3.5, 0.4, 64], [4, 0.6, 66], [4.8, 0.4, 69], [5.3, 0.4, 67], [5.8, 0.8, 66]]
+    const lines = [span('a', 1, 3), span('b', 3, 5)]
+    const found = tunesOf(heardOf(notes, 8), HOP, [...lines, { ...span('next', 5, 7), edge: true }])
+    expect(Object.keys(found)).toEqual(['a', 'b'])
+    expect(semitonesOf(found.b.notes)).toEqual([67, 64, 66])
+    expect(semitonesOf(tunesOf(heardOf(notes, 8), HOP, lines).b.notes)).toEqual([67, 64, 66, 69])
   })
 
   it('leaves the end of a line alone when the next one was tapped early', () => {

@@ -47,6 +47,8 @@ export interface LineTune {
   at: number | null
   /** Which music that was (see tuneMusic in src/model/tunes-kept.ts). */
   on: string
+  /** The line's words then, so that other words put there later are noticed. */
+  words?: string
 }
 
 /** Start and end of a section on one source, in that source's seconds. */

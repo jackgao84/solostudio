@@ -246,12 +246,14 @@ opened from the Home Screen: tap **Allow**. Her voice stays on the iPad.
 you have heard and kept.
 
 - **With a guide file** in **Her track** the app finds the tunes by itself: from the singer's voice on its own, or
-  from the full song when her track is the karaoke of the *same recording*. Tap **Play this part** and listen to the
-  end for a wrong tone. Tap a line to put a note right; a dashed box is a note the app isn't sure of. Then **Keep
-  this part**. Lines that sound rapped are left out. Expect a tune for a quarter to three quarters of the lines,
+  from the full song when her track is the karaoke of the *same recording*. **Tap along** with each part once first
+  (**Sections**, open a part, **Start tap-along**): the app has to know when each line really starts. Lines that Set up
+  only spread evenly are left out until then. Then tap **Play this part** and listen to the end for a wrong tone, and
+  **Keep this part**. A line with a note the app isn't sure of (a dashed box) is kept by itself: tap it, **Hear it**,
+  put the note right, **Keep it**. Lines that sound rapped are left out. Expect a tune for a quarter to three quarters of the lines,
   fewer when the karaoke was made by taking the voice out of the song.
-- **Without one**, someone who plays, such as her teacher, can tap a line on the keys. You can also sing a line
-  twice: it is only taken when both times agree. Start with the chorus: the same words elsewhere get the same tune.
+- **Without one**, someone who plays, such as her teacher, can tap a line on the keys, holding each key as long as
+  the note lasts. You can also sing a line twice: only what both times agree on is taken. Start with the chorus: the same words elsewhere get the same tune.
 - **A wrong note here means she is told that a right one is wrong**, so leave out a line you aren't sure of.
 
 **Test the microphone** is at the bottom of the grown-ups' home, beside Test YouTube.
@@ -431,8 +433,9 @@ These can't be checked anywhere else:
   tune right, then one note clearly low: the arrow should be at that note and say higher. Talk, and stay silent: it
   should never say she sang the tune. (A hum that happens to fit a very short tune can be taken for it.) Then **Record my voice** on the speaker and with wired
   headphones: is her voice in time in **Hear it back**, and is **Studio sound** nicer than without? Is the music
-  loud enough while it records? Does a call or Siri in the middle end in "The microphone stopped", and is her
-  music back to normal on other pages afterwards?
+  loud enough while it records? When a call or Siri comes in the middle, does it stop and keep what she had sung,
+  and is her music back to normal on other pages afterwards? Then **Tunes for singing**, with one part you have tapped
+  along: do the tones sit on the singer's notes, and does **Line by line** feel right for her?
 - **The camera records**: allow the camera when asked. Her clips stay on the iPad. A recording
   always runs at least a second; if one ever comes out empty she sees "Nothing was recorded that time"
   and nothing is kept (it should never happen with the real camera).
