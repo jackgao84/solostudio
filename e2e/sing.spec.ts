@@ -373,7 +373,7 @@ test('her video loads slowly, waits or stops: what was sung to music is kept, an
   await tap(page.getByRole('button', { name: 'Stop' }))
   await expectRoute(page, /^\/sing\/back\/take-/)
   const [first] = await takes(page)
-  const countIn = (4 * 60) / (await readSave(page)).tempo.bpm
+  const countIn = (4 * 60) / (await readSave(page)).tempo.bpm!
   expect(first.sung.musicAt - first.sung.quiet[1]).toBeLessThan(countIn + 1)
 
   // It never gets going: there is nothing to keep, so nothing older makes room for it.
