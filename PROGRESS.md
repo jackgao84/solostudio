@@ -252,6 +252,11 @@ own song's tunes in this version. That changes D59 and D62 **for singing only**.
 - **Not tried:** a real iPad, a real child, a real room, a real song. Nobody has listened to Studio sound.
 - **New checks (none that was there is changed):** unit `pitch`, `sung`, `copy-tune`, `studio`, `take-line-up`, `tune`, `take-away`, `tunes-kept`,
   `ears`; WebKit `sing` and `tunes`, with a made-up microphone (`e2e/singer.ts`).
+- **Checks on this Mac (2026-12-25, on 0683ffe):** Playwright WebKit 396/396 (198 tests, iPad portrait and landscape, the two
+  side by side, 10.8 minutes); unit 956/956 in 76 files; voice check (361 clips); privacy scan clean apart from GitHub's own
+  no-reply address on its merge commits. An earlier run the same morning stopped when the Mac's disk was full. **Open:** the type
+  check, and so `npm run build`, stops at `e2e/sing.spec.ts` line 376, a new check, where `tempo.bpm` may be null. `tempo.bpm!`
+  puts it right (tried in a copy) and waits for the owner's OK. The iPad run used `vite build`, which doesn't check types.
 
 - D63. Singing is the one place where the app says which way: higher or lower, never by how much, two places at most.
 - D64. Never while music plays. Record my voice records and says nothing about how it went.
