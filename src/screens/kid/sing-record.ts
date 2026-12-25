@@ -100,7 +100,7 @@ export const singRecordScreen: Screen = (root, { params }) => {
 
   async function record(): Promise<void> {
     // She may have started it herself, to hear it first.
-    video?.pause()
+    if (video?.playing()) video.pause()
     row.replaceChildren()
     tip.hidden = true
     now.textContent = S.askMic
@@ -202,12 +202,12 @@ export const singRecordScreen: Screen = (root, { params }) => {
       } else if (video) {
         const p = video
         playing = new RangePlayer(p, from, to, 1)
-        let last = Infinity
+        let last = -Infinity
         playing.onTick = (t) => {
           lyrics?.update(t, 1)
           // A video that only loads says it plays, and may jump to its place while it does: only one that runs is music.
           // Its first moment counts, so a wait later on takes nothing away from what she sang before it.
-          if (p.playing() && t > last && t < last + 1) musicAt ??= clock.currentTime - (t - from)
+          if (p.playing() && last >= from - 0.05 && t > last && t < last + 1) musicAt ??= clock.currentTime - (t - from)
           last = t
         }
         playing.onStop = ended

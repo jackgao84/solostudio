@@ -7,6 +7,9 @@
 
 ## Status
 
+- **Version 1.16.0 is built on the branch `singing`, on this Mac only (2026-12-25): Sing** (see "Version 1.16"
+  below). It goes live when the owner says so. Before she uses it: about 20 minutes with it on her iPad
+  (SETUP.md, the list of what only an iPad can show).
 - **Version 1.15.0 is live (2026-12-24), build 0d52860**, pull request 11 with the owner's OK: moments to watch
   again (see "Version 1.15" below), and the steadier voice check. Merged after GitHub's iPad checks (run
   51619440292) passed 360/360 the first time, the 16 tracker checks among them on GitHub's Mac (9.2 minutes).
@@ -230,8 +233,24 @@ own song's tunes in this version. That changes D59 and D62 **for singing only**.
   their own checks and still did harm: a right note given an arrow when she started over or sang a line twice (91 of
   5,600, now 8); whole notes an octave high in full voices (26% of offered lines, now 5%); a drum hit left over from
   the speaker turned up in her pauses; a child who sang one line in a long part nearly silenced. All fixed, with checks.
+- **The whole then looked at twice by others (2026-12-25).** The first look found 54 things, three of which would have
+  stopped a release: tunes looked for at line times that were only spread evenly; two lines with the same words and
+  different tunes in one part both getting one of them; tunes that could be kept unheard. The second, of those fixes,
+  found the same harm one step further: a chorus with a first and a second ending lost one when it came back; a note
+  changed while the old tune still sounded counted as heard; half a tap-along hid an older save's guess; a video that
+  waited or failed cost her the start of what she sang, or all of it. All fixed, each with a check that fails without it.
+- **New in the save, both optional, still version 7:** a section's `guessed` (its line times are only spread evenly; true
+  until they are tapped along; an older save is read by its times, and the answer is written down before the first change
+  by hand), and `words` in a line's tune (what the line said when it was kept, so other words since are noticed).
+- **The words box (since 1.2) got better at telling lines apart:** as many old lines as possible stay in their order, so a
+  line that comes twice keeps its own time when one is added or taken out above it; and two parts with the same name are
+  told apart by their order, where saving again used to add parts.
+- **Known and left:** two lines alone, spread evenly in an older save and then nudged, can't be told from tapped ones. In
+  other music, a tune that was heard within 0.6 s of where its line is now stays where it was heard. A new child who gets
+  the number of a child that was removed finds that child's videos and recordings (since 1.6, and an existing check holds
+  it): removing a child says that they stay on the iPad.
 - **Not tried:** a real iPad, a real child, a real room, a real song. Nobody has listened to Studio sound.
-- **New checks:** unit `pitch`, `sung`, `copy-tune`, `studio`, `take-line-up`, `tune`, `take-away`, `tunes-kept`,
+- **New checks (none that was there is changed):** unit `pitch`, `sung`, `copy-tune`, `studio`, `take-line-up`, `tune`, `take-away`, `tunes-kept`,
   `ears`; WebKit `sing` and `tunes`, with a made-up microphone (`e2e/singer.ts`).
 
 - D63. Singing is the one place where the app says which way: higher or lower, never by how much, two places at most.
