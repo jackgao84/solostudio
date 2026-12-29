@@ -57,14 +57,14 @@ async function lineUp(page: Page): Promise<void> {
   await expect(line.locator('.saved-note')).toBeVisible()
 }
 
-test('one page from the song’s name to all set: one tap and the show date', async ({ page }) => {
+test('one page from the song’s name to all set: one tap, and a show date if there is one', async ({ page }) => {
   await answers(page, [SONG])
   const save = setUpSave()
   save.show = null
   save.plan = null
   await makeSong(page, save)
   const card = page.locator('.new-song')
-  await expect(card.locator('.setup-left')).toHaveText('2 things left')
+  await expect(card.locator('.setup-left')).toHaveText('1 thing left')
   // The song is called what the lyrics site calls it, without the singer.
   await expect(card.getByLabel('Song name')).toHaveValue('Test Song')
   expect((await readSave(page)).profile.songName).toBe('Test Song')
@@ -74,7 +74,7 @@ test('one page from the song’s name to all set: one tap and the show date', as
   await checkScreen(page, 'grownup', 'a new song on one page')
 
   await lineUp(page)
-  await expect(card.locator('.setup-left')).toHaveText('1 thing left')
+  await expect(card.locator('.setup-left')).toHaveText('All set: she can practise this song now.')
   // Checked by ear, right here.
   const line = card.locator('.line-up')
   await tap(line.getByRole('button', { name: 'Hear the Chorus', exact: true }))

@@ -53,7 +53,7 @@ test('from a song’s name to ready to practise, one step at a time', async ({ p
 
   await expectRoute(page, '/grownups/setup')
   await onlyStep(page, 'track')
-  await expect(page.locator('.setup-dots')).toHaveAttribute('aria-label', '2 of 6 done')
+  await expect(page.locator('.setup-dots')).toHaveAttribute('aria-label', '2 of 5 done')
   await checkScreen(page, 'grownup', 'one step: the music')
   await page.locator('input[type="file"][name="track"]').setInputFiles({ name: TRACK_FILE, mimeType: 'audio/wav', buffer: wav(12) })
 
@@ -67,7 +67,7 @@ test('from a song’s name to ready to practise, one step at a time', async ({ p
   await tap(page.getByRole('button', { name: 'Verse 1 starts now' }))
   await page.waitForTimeout(1500)
   await tap(page.getByRole('button', { name: 'Chorus starts now' }))
-  await expect(page.locator('.setup-dots')).toHaveAttribute('aria-label', '5 of 6 done')
+  await expect(page.locator('.setup-dots')).toHaveAttribute('aria-label', '5 of 5 done')
   await tap(page.getByRole('button', { name: /^Next:/ }))
 
   await onlyStep(page, 'dates')

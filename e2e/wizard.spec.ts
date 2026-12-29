@@ -83,7 +83,7 @@ test('a fresh iPad: her track, her lines, the section starts, and she can practi
   // Paused here: it picks up at the next step.
   await page.reload()
   await holdGate(page)
-  await tap(page.getByRole('button', { name: /^Carry on setting up/ }))
+  await tap(page.getByRole('button', { name: 'Set up: check or change' }))
   await expectRoute(page, '/grownups/setup')
   await expect(page.locator('.wizard-step[data-step="follow"]')).toHaveClass(/is-open/)
 })
