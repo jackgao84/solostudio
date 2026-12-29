@@ -7,6 +7,9 @@
 
 ## Status
 
+- **Version 1.17.0 is built, on the local branch `songs-first`, not pushed (2026-12-29)**: songs first, the count-in's "8"
+  (see "Version 1.17" below). It starts from `steady-sing-check`. Waiting for the owner: the OK to change one check, a listen
+  to the new "8", then the go to push.
 - **Version 1.16.0 is live (2026-12-25), build 635453c**, pull request 12 with the owner's OK: Sing (see "Version 1.16"
   below). Merged after GitHub's iPad checks (run 51709708318) passed 396/396 the first time (31 minutes). The live site was
   checked in WebKit at iPad size, both ways up: a browser that had 1.15.0 was offered **New version**, took it, and its save
@@ -191,6 +194,44 @@
     (Playwright's WebKit drops overrides on the navigator objects ~2 s after load); the offline and
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
+
+## Version 1.17: songs first
+
+The owner (2026-12-29): the count-in "will count 5-9, rather than 5,6,7,8 only"; the song selection "more prominent
+instead of so hidden"; kids should "use the app to manage their practice rather than focusing on the showcase, so no need
+to be so schedule focused now".
+
+- **The count-in.** The app always counted 5, 6, 7, 8. The recorded "8" said something heard as "nine" (an offline
+  transcriber gave "Fine", "Mine", "That's fine"; never "eight"). `npm run voice` needs a key that isn't on this Mac, so the
+  "8" is now cut, without re-encoding, from the good recording of the whole count, same voice: MP3 frames 37 to 53 of
+  `c513cab413e830ed.mp3`, with one silent frame in front for the bits they borrow. Same file name
+  (`071443ed07865dab.mp3`), 1880 bytes, 470 ms; the service worker sees a new hash and fetches it. **If `npm run voice` ever
+  records it again, listen to it:** the voice check compares names and sizes and can't hear a wrong word.
+- **Songs on home** (`src/screens/kid/song-shelf.ts`): a tile a song, the one she is on in green; a tap switches there
+  and then. At most four, then **All my songs (n)**. **Add a song** is a press and hold for a grown-up. Under them the
+  parts of her song with their stage lights, one tap from practising. My songs is gone from More.
+- **The show takes a back seat:** one small line under Start, only while a show is coming; with no date home says nothing
+  about one. The look back lasts three days (`LOOK_BACK_DAYS`), then home is ordinary practice from her path. Before,
+  home had no daily practice from the day after a show until a grown-up set the next one.
+- **Each song has its own day:** the steps of any song but the first carry its id (`…-rap~song-2`), so finishing one
+  song's day no longer marks the others done, and Carry on belongs to the song it was started on. The save is still
+  version 7.
+- **Known and left:** changing the order of today's steps in one song forgets the order set in another that day (it goes
+  back to the usual one). On the day of the update, ticks already made in a second song are asked for again. A new
+  song's setup page still counts the show date as a thing left to do, though it says it can be left out.
+  Held sideways, a song with six parts or more puts the last of today's steps and More a short scroll down.
+- **New checks:** unit `songs-first` (7), WebKit `songs-first` (8). The unit ones were not seen failing first.
+- **Checks on this Mac (2026-12-29):** unit 963/963 in 77 files; type check, build and voice check (361 clips) pass; privacy scan
+  finds only no-reply addresses in the git log. Playwright WebKit 410/412 (206 tests, both ways up). A line of words on home
+  changed after that run; the 13 home specs ran again after it, 100/102. The two that fail, both times, are one check:
+- **One check waits for the owner's OK, not changed:** `e2e/one-button-day.spec.ts` line 47, "home is one big button, today's
+  steps and More", counts the buttons on home ("nothing else to choose from"). Songs on home break that on purpose: her three
+  parts and Add a song are there too, 12 for 8. Proposed: `day.blocks.length + 3 + save.sections.length + 1`, and the title
+  and comment to match. Tried on a copy: it passes both ways up, everything still on one screen.
+- **Not tried:** a real iPad, a real child. Nobody has listened to the new "8": it was checked by transcript and loudness.
+
+- D67. Home is for choosing what to practise. A show is one line on it, never the reason she can't practise.
+- D68. Home shows at most four songs, so Start stays on the first screen.
 
 ## Version 1.16: Sing
 

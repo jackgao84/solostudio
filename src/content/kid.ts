@@ -423,7 +423,6 @@ export const KID_COPY = {
     lessonTag: 'Lesson',
     showtimeItem: 'The whole show, start to finish',
     sectionLesson: '{section}: {ladder}',
-    noDates: 'No show date yet, so today you do the next lessons on your path.',
     openLesson: 'Start {title}',
   },
   learn: {
@@ -572,6 +571,13 @@ export const KID_COPY = {
     notSetUp: 'A grown-up can set this one up.',
     picked: 'Now you’re working on {song}.',
     addHint: 'A grown-up can add a new song.',
-    nav: 'My songs',
+    home: 'Pick a song',
+    pickPart: 'Tap a part to practise it.',
+    current: 'You’re on this one',
+    tapToPick: 'Tap to practise',
+    all: 'All my songs ({n})',
+    add: 'Add a song',
+    addHow: 'Grown-ups: hold',
+    withVideo: 'Practise with a video',
   },
 } as const

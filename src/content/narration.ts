@@ -128,6 +128,8 @@ export function narrationLines(): NarrationLine[] {
     if (line.text.trim() && !out.has(line.text)) out.set(line.text, line)
   }
   // The count-in, one word per beat, recorded with the words around it so it sounds like counting.
+  // The "8" came out as "nine" on its own: its file is cut from the whole "5, 6, 7, 8" (1.17). Recorded
+  // again (a new voice, say), listen to it, and see PROGRESS.md for how to cut it.
   COUNT_IN_WORDS.forEach((w, i) =>
     add({ text: w, prev: i ? `${COUNT_IN_WORDS.slice(0, i).join(', ')},` : undefined, next: i < COUNT_IN_WORDS.length - 1 ? COUNT_IN_WORDS.slice(i + 1).join(', ') : undefined }),
   )

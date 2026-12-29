@@ -23,11 +23,11 @@ export interface KidString {
 
 export const KID_GROUPS: readonly { id: string; title: string; about: string }[] = [
   { id: 'who', title: 'Who’s practising?', about: 'Version 1.6: with two or more children on the iPad, the app opens here. A big tile for each child, with the name and colour a grown-up typed on the iPad, and a Switch button on Today.' },
-  { id: 'songs', title: 'My songs', about: 'Version 1.6: each child’s song library. They pick the song they are working on; each song keeps its own track, lines, videos, lessons and parts.' },
+  { id: 'songs', title: 'My songs', about: 'Version 1.6: each child’s song library. They pick the song they are working on; each song keeps its own track, lines, videos, lessons and parts. Version 1.17: their songs are the first thing on home, with the parts of the one they are on.' },
   { id: 'welcome', title: 'Welcome and the grown-ups’ button', about: 'The first screen on a new iPad (the practice room needs no setup), and the press-and-hold button.' },
   { id: 'nav', title: 'Buttons that appear everywhere', about: 'The buttons for getting around, and the "new version" button on Today.' },
   { id: 'today', title: 'Today', about: 'Her day: the countdown, the phase, the blocks, moving blocks, checks that are due.' },
-  { id: 'home', title: 'Home: today’s lessons and her lesson path', about: 'The top of the home page (Start, the D-day, today’s lessons), then the next few lessons on her path; the whole path opens with a tap.' },
+  { id: 'home', title: 'Home: today’s lessons and her lesson path', about: 'The top of the home page (her songs and their parts, then Start, the D-day while a show is coming, today’s lessons), then the next few lessons on her path; the whole path opens with a tap.' },
   { id: 'learn', title: 'A section lesson', about: 'One of her sections on one ladder: its intro, its video, its steps, and what it says when setup hasn’t covered something yet.' },
   { id: 'plan', title: 'Phases and blocks', about: 'The names of the plan’s phases and the day’s blocks.' },
   { id: 'block', title: 'Inside a block', about: 'The screen for one block: the gentle timer and what to practise.' },

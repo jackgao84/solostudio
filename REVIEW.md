@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 818 lines in 36 groups
+- 824 lines in 36 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -16,9 +16,9 @@ Version 1.6: with two or more children on the iPad, the app opens here. A big ti
 - Switch <sub>`kid.who.switch`</sub>
 - Not {name}? Switch <sub>`kid.who.switchLabel`</sub>
 
-## 2. My songs (12)
+## 2. My songs (19)
 
-Version 1.6: each child’s song library. They pick the song they are working on; each song keeps its own track, lines, videos, lessons and parts.
+Version 1.6: each child’s song library. They pick the song they are working on; each song keeps its own track, lines, videos, lessons and parts. Version 1.17: their songs are the first thing on home, with the parts of the one they are on.
 
 - My songs <sub>`kid.songs.title`</sub>
 - Pick the song you’re working on. Each song keeps its own lessons and parts. <sub>`kid.songs.intro`</sub>
@@ -31,7 +31,14 @@ Version 1.6: each child’s song library. They pick the song they are working on
 - A grown-up can set this one up. <sub>`kid.songs.notSetUp`</sub>
 - Now you’re working on {song}. <sub>`kid.songs.picked`</sub>
 - A grown-up can add a new song. <sub>`kid.songs.addHint`</sub>
-- My songs <sub>`kid.songs.nav`</sub>
+- Pick a song <sub>`kid.songs.home`</sub>
+- Tap a part to practise it. <sub>`kid.songs.pickPart`</sub>
+- You’re on this one <sub>`kid.songs.current`</sub>
+- Tap to practise <sub>`kid.songs.tapToPick`</sub>
+- All my songs ({n}) <sub>`kid.songs.all`</sub>
+- Add a song <sub>`kid.songs.add`</sub>
+- Grown-ups: hold <sub>`kid.songs.addHow`</sub>
+- Practise with a video <sub>`kid.songs.withVideo`</sub>
 
 ## 3. Welcome and the grown-ups’ button (5)
 
@@ -103,9 +110,9 @@ Her day: the countdown, the phase, the blocks, moving blocks, checks that are du
 - Take the tour <sub>`kid.today.tourGo`</sub>
 - Not now <sub>`kid.today.tourLater`</sub>
 
-## 6. Home: today’s lessons and her lesson path (11)
+## 6. Home: today’s lessons and her lesson path (10)
 
-The top of the home page (Start, the D-day, today’s lessons), then the next few lessons on her path; the whole path opens with a tap.
+The top of the home page (her songs and their parts, then Start, the D-day while a show is coming, today’s lessons), then the next few lessons on her path; the whole path opens with a tap.
 
 - Today’s lessons <sub>`kid.home.todayTitle`</sub>
 - Your lesson path <sub>`kid.home.pathTitle`</sub>
@@ -116,7 +123,6 @@ The top of the home page (Start, the D-day, today’s lessons), then the next fe
 - Lesson <sub>`kid.home.lessonTag`</sub>
 - The whole show, start to finish <sub>`kid.home.showtimeItem`</sub>
 - {section}: {ladder} <sub>`kid.home.sectionLesson`</sub>
-- No show date yet, so today you do the next lessons on your path. <sub>`kid.home.noDates`</sub>
 - Start {title} <sub>`kid.home.openLesson`</sub>
 
 ## 7. A section lesson (22)

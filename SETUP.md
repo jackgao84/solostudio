@@ -122,7 +122,8 @@ Tap **Save dates**. Once a show has been, this step asks for the next one instea
 With a date, the plan counts back from the show: rap lines and the first dance sections from day
 one, every section learned slowly by about ten days out, rap and dance together after that, then
 full run-throughs and performing for family in the last four days, with a lighter day before the
-show. Without one, her day is simply the next lessons on her path.
+show. Without one, her day is simply the next lessons on her path. **You don't need a show to use the
+app** (version 1.17): with no date set, home says nothing about one.
 
 ## The practice room (version 1.3, no setup needed)
 
@@ -262,10 +263,17 @@ you have heard and kept.
 
 ## Her home page
 
-She opens the app and taps one thing (version 1.13): **Start today's practice**. The button says what
-comes first and about how long the day is. Part way through the day it says **Carry on** and what is
+**Pick a song** is at the top (version 1.17): a big tile for each of her songs, the one she is on in green. A
+tap on another tile switches to it there and then, and nothing in either song is lost. With more than four
+songs, **All my songs** opens the rest. Under the tiles are the parts of the song she is on, with their stage
+lights: a tap opens that part to practise. **Add a song** is for you: press and hold it. A song with no parts yet
+says that a grown-up can set it up, and still lets her practise with its videos.
+
+Or she taps one thing (version 1.13): **Start today's practice**. The button says what
+comes first and about how long the day is. Each song has its own steps for today, so finishing one leaves the
+others still to do. Part way through the day it says **Carry on** and what is
 next, and opens the section she was on (or the start of that step, if the app was closed in between).
-Under it are the D-day and today's lessons, one row each: a tap anywhere on a row opens it. When today
+Under it are today's lessons (and one small line about the show, while one is coming), one box each: a tap anywhere on a box opens it. When today
 is done, that takes the button's place and everything below opens by itself.
 
 **More** opens the rest: the **Practice room**; **Change the order**, which brings out the arrows that
@@ -276,7 +284,7 @@ first lesson that needs it, and a Rap, a Dance and a Together lesson for each se
 stage lights.
 Finished lessons fold away. **Start today's practice** runs today's lessons one after another, and
 the coach says what's next. The bottom row of **More** opens Showtime, Sections, Lessons, Moves, My clips and
-Sounds (and My songs, once there is a second song).
+Sounds.
 
 ## Moves: skills for any song (version 1.9)
 
@@ -308,9 +316,10 @@ Lessons and narration → Moves: change a video**. The moonwalk needs a clear, s
 - **From the day after**, home shows what she did to get there (the days she practised from the plan's
   first day to the show, the parts she learned and her stage lights; counts only, never a score),
   then asks her for one thing that went well and one to work on (once per show; it shows in Her
-  week as "The show").
+  week as "The show"). This lasts three days (version 1.17). After that home is ordinary practice again, with or
+  without a next show.
 - **The next show**: on that page, **Grown-ups: hold to set the next show** opens the next show's
-  name and date. **Reset the plan for this show** (then **Yes, reset it**) starts her plan again from
+  name and date (after those three days: Grown-ups → Show and plan → **A new show**). **Reset the plan for this show** (then **Yes, reset it**) starts her plan again from
   today, counting back from the new date. Her sections, lines, parts, lessons and stage lights stay.
   The save is backed up first. **Back to practice** goes to her new plan.
 
@@ -384,7 +393,7 @@ track, local videos and clips.)
 
 ## Later
 
-- **The talent show**: from the day after the show, hold **Grown-ups: hold to set the next show** on her
+- **The talent show**: in the three days after the show, hold **Grown-ups: hold to set the next show** on her
   home page (or at any time, Grown-ups → Show and plan → **A new show**): its name and date, then
   **Reset the plan for this show** (then **Yes, reset it**). Everything she has learned stays.
 - **Updates**: when a new version is ready, her home page shows **New version: tap to update**. It

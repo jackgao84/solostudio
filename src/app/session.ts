@@ -5,6 +5,7 @@
  * item. At the end: a spoken "that's today's practice done", and back to Today.
  *
  * Version 1.13: leaving part way keeps her place, so the big button carries on at the section she left.
+ * Version 1.17: a session belongs to the song it was started on.
  */
 import { say } from '../audio/voice'
 import { KID_COPY } from '../content/kid'
@@ -15,11 +16,15 @@ import { getActiveBlock, go, save, setActiveBlock, today, update } from './ctx'
 
 interface Running {
   date: string
+  songId: string
   items: SessionItem[]
   index: number
 }
 
 let running: Running | null = null
+
+/** The session under way, if it is today's and on the song she is working on now. */
+const current = (): Running | null => (running?.date === today() && running.songId === save().songId ? running : null)
 
 /** Today's session items (nothing when there's no plan for today, it's all done, or it's Show day). */
 export function todaysItems(): SessionItem[] {
@@ -30,18 +35,23 @@ export function todaysItems(): SessionItem[] {
 
 /** The item she was on when she left today's session, if she did. */
 function leftOff(): SessionItem | null {
-  return running?.date === today() ? (running.items[running.index] ?? null) : null
+  const r = current()
+  return r?.items[r.index] ?? null
 }
 
-/** Today's practice has begun: a step is done, or she left in the middle of one (1.13). */
+/** Today's practice on this song has begun: a step is done, or she left in the middle of one (1.13). */
 export function begunToday(): boolean {
-  return !!leftOff() || !!save().days[today()]?.done.length
+  if (leftOff()) return true
+  const done = save().days[today()]?.done ?? []
+  if (!done.length) return false
+  const steps = new Set(todayPlan(save(), today())?.blocks.map((b) => b.id))
+  return done.some((id) => steps.has(id) || id.startsWith('lesson:'))
 }
 
 export function startSession(): boolean {
   const items = todaysItems()
   if (!items.length) return false
-  running = { date: today(), items, index: resumeAt(items, leftOff()) }
+  running = { date: today(), songId: save().songId, items, index: resumeAt(items, leftOff()) }
   enter()
   return true
 }
@@ -55,8 +65,7 @@ function enter(): void {
 
 /** The item this screen is showing in the session, or null when it isn't part of one. */
 export function sessionItem(query: URLSearchParams): SessionItem | null {
-  if (query.get('session') !== '1' || !running || running.date !== today()) return null
-  return running.items[running.index] ?? null
+  return query.get('session') === '1' ? leftOff() : null
 }
 
 /** What to say before the current item. */

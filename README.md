@@ -38,6 +38,9 @@ headset mic while dancing, at a showcase and again at a talent show.
 - **One button for the day** (1.13): she taps Start today's practice and the app takes her through it.
   The button says what comes first and how long, then Carry on part way through; everything else on
   her home page is behind More.
+- **Songs first** (1.17): home opens with her songs as big tiles, and the parts of the one she is on
+  under them, each one tap from practising. Tapping another song switches to it on the spot, with its own
+  steps for today. The show is one small line, there only while one is coming.
 - **A coach's voice** (1.2): every lesson, cue and count-in is said in one warm recorded voice
   (ElevenLabs, recorded once by `npm run voice` and kept in the repo as small MP3s that work
   offline), word for word what's on screen; she can pause, replay or skip, and a grown-up can turn
@@ -69,14 +72,15 @@ headset mic while dancing, at a showcase and again at a talent show.
 - **After the show** (1.5): home celebrates what she did to get there (the days she practised, the
   parts she learned, her stage lights; counts only, nothing scored), asks for one thing that went
   well and one to work on, and a grown-up's press and hold sets the next show date, which restarts
-  the plan and keeps her parts and her lights.
+  the plan and keeps her parts and her lights. Three days later (1.17) home is ordinary practice again, whether or
+  not there is a next show.
 - **More than one child** (1.6): a grown-up adds each child (a name and a colour typed on the iPad,
   no passwords) under Children. With two or more, the app opens on **Who's practising?**, a big tile
   per child, and Today has a Switch button. Each child has their own save (show date, plan, lessons,
   stage, parts, notes, clips and songs). The save that was on the iPad becomes the first child's
   without moving, and a copy of it is kept first. Backups are per child: export one for each.
 - **A song library** (1.6): each child can keep several songs and pick the one they are working on
-  (My songs, or Songs in the grown-ups' area). Each song has its own track, lines, sections, tempo,
+  (on home since 1.17, or Songs in the grown-ups' area). Each song has its own track, lines, sections, tempo,
   guide, videos, lessons and parts; switching never loses any of them, and media stays on the iPad.
 - **Song packs** (1.7): on Songs, paste a song pack (the song's name, then one YouTube video per
   line, by the name the Videos screen uses or a short form like Mirrored or Karaoke) to start a new

@@ -8,10 +8,15 @@
  * mirrored follow-along are the dance lessons, each practised in the practice room; with no parts
  * yet, the day is a warm-up, one dance block that opens the practice room, and a cool-down. With
  * dates set and no sections, each dance (and together) block takes one of her open parts in turn.
+ *
+ * Version 1.17: practice doesn't wait for a show. A few days after one, today is the next lessons on
+ * her path again. And each song has its own day: the steps of any song but the first carry its id, so
+ * finishing one song leaves the others still to do.
  */
-import { DEFAULT_SCHOOL_MINUTES, type SaveData } from '../storage/schema'
+import { DEFAULT_SCHOOL_MINUTES, FIRST_SONG, type SaveData } from '../storage/schema'
 import { followAlongParts, isDone, lessonPath } from './path'
 import { partFinished } from './room'
+import { lookingBack } from './showday'
 import { WATER_EVERY_MIN, WATER_MIN, VOICE_LIMIT_MIN, isVoice, planDay, planInputFrom, type Block, type BlockType, type PlanDay } from './plan'
 
 export const FREE_WARMUP_MIN = 5
@@ -21,8 +26,14 @@ export const FREE_LESSON_MIN = 8
 export const FREE_ROOM_MIN = 15
 
 export function todayPlan(save: SaveData, date: string): PlanDay | null {
+  const day = dayFor(save, date)
+  if (!day || save.songId === FIRST_SONG) return day
+  return { ...day, blocks: day.blocks.map((b) => ({ ...b, id: `${b.id}~${save.songId}` })) }
+}
+
+function dayFor(save: SaveData, date: string): PlanDay | null {
   const input = planInputFrom(save)
-  if (input) {
+  if (input && (date <= input.showDate || lookingBack(save, date))) {
     const day = planDay(input, date < input.startDate ? input.startDate : date)
     return day && !save.sections.length ? withParts(save, day) : day
   }
@@ -40,7 +51,7 @@ function withParts(save: SaveData, day: PlanDay): PlanDay {
   return { ...day, blocks }
 }
 
-/** A day from the lesson path, for when no dates are set yet. */
+/** A day from the lesson path, for when there is no show coming. */
 export function freeDay(save: SaveData, date: string): PlanDay {
   const lessons = lessonPath(save).filter((i) => i.kind === 'section' || i.kind === 'part')
   const open = lessons.filter((i) => !isDone(save, i))
