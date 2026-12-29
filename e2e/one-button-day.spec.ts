@@ -1,6 +1,6 @@
 /**
  * One button for the day (version 1.13), on an iPad. She opens the app and taps one thing:
- *  - home is the big button, the countdown, today's steps and More; everything else waits behind More;
+ *  - home is her songs (1.17), the big button, the countdown, today's steps and More; everything else waits behind More;
  *  - the button says what comes first and about how long; part way through the day it is "Carry on",
  *    says what comes next, and opens exactly where she left;
  *  - once today is done it says so where the button was, and the rest is there without asking;
@@ -35,7 +35,7 @@ async function home(page: Page, save: SaveData): Promise<void> {
   await expect(page.locator('.block').first()).toBeVisible()
 }
 
-test('home is one big button, today’s steps and More', async ({ page }) => {
+test('home is her songs, one big button, today’s steps and More', async ({ page }) => {
   const save = ordinaryDay()
   const day = planFor(save)
   await home(page, save)
@@ -43,8 +43,8 @@ test('home is one big button, today’s steps and More', async ({ page }) => {
   await expect(start(page)).toHaveAccessibleName(T.startPractice)
   await expect(start(page)).toContainText('First: Warm-up')
   await expect(start(page)).toContainText(`about ${day.minutes} minutes`)
-  // The steps, More and the grown-ups' hold: nothing else to choose from.
-  await expect(visibleButtons(page)).toHaveCount(day.blocks.length + 3)
+  // Start, the steps, More and the grown-ups' hold; since 1.17 the parts of her song and Add a song too. Nothing else.
+  await expect(visibleButtons(page)).toHaveCount(day.blocks.length + 3 + save.sections.length + 1)
   for (const name of ELSEWHERE) await expect(page.getByRole('button', { name, exact: true }), name).toBeHidden()
   // It is as wide as the page, and everything is on screen without scrolling.
   const box = (await start(page).boundingBox())!
