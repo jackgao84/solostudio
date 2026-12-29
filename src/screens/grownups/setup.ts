@@ -52,13 +52,13 @@ const STEPS: Record<WizardStep, { title: string; about: string }> = {
   dates: { title: 'Dates, minutes and her walk-on time', about: 'For a plan counted back from the show, and the countdown before filming. Optional.' },
 }
 
-/** The steps in the order they come up, one after the other; the rest are for later. */
+/** What a song needs, in the order it comes up, then the date it can have; the rest are for later. */
 const IN_ORDER: readonly WizardStep[] = [...REQUIRED_WIZARD_STEPS, 'dates']
 const NEXT_LABEL: Record<WizardStep, string> = {
   track: 'the music',
   lines: 'her lines',
   starts: 'where each section starts',
-  dates: 'the show date',
+  dates: 'a show date, if there is one',
   follow: 'the follow-along',
   timing: 'line timing',
   beat: 'the beat',
@@ -75,14 +75,14 @@ function stepsNow(d: SaveData): WizardStep[] {
   return WIZARD_STEPS.filter((s) => (s === 'dates' ? dated : s === 'starts' ? marked : done.includes(s)))
 }
 
-const allSet = (d: SaveData) => IN_ORDER.every((s) => stepsNow(d).includes(s))
+/** Her music, her lines and where each section starts. A song doesn't need a show (1.17.1). */
+const allSet = (d: SaveData) => REQUIRED_WIZARD_STEPS.every((s) => stepsNow(d).includes(s))
 
-/** What comes after a step: the next one still to do, in order. */
+/** What comes after a step: the next one still to do. What a song needs comes first, and a date last. */
 function stepAfter(step: WizardStep): WizardStep | null {
   const done = stepsNow(save())
   const left = (from: readonly WizardStep[]) => from.find((s) => s !== step && !done.includes(s)) ?? null
-  if (IN_ORDER.includes(step)) return left(IN_ORDER)
-  return left(IN_ORDER) ?? left(WIZARD_STEPS.slice(WIZARD_STEPS.indexOf(step)))
+  return left(REQUIRED_WIZARD_STEPS) ?? left(IN_ORDER.includes(step) ? IN_ORDER : WIZARD_STEPS.slice(WIZARD_STEPS.indexOf(step)))
 }
 
 const sectionChips = STANDARD_SECTIONS
@@ -116,7 +116,9 @@ export const setupWizard: Screen = (root, { query }) => {
     if (save().setup.complete) void askPersistenceOnce()
     // With every step showing, a finished one just closes; one at a time, the next comes up.
     // A step that finishes late (her track, saving) leaves the one open now alone.
-    if (next && open === step) openStep(every ? null : (stepAfter(step) ?? step))
+    // The date never comes up by itself: it is offered under a song that is all set.
+    const after = stepAfter(step)
+    if (next && open === step) openStep(every ? null : after && after !== 'dates' ? after : step)
     else draw()
   }
 
@@ -149,7 +151,7 @@ export const setupWizard: Screen = (root, { query }) => {
     const later = !!open && !IN_ORDER.includes(open)
     onward.replaceChildren(
       ...(!every && ready && !later ? [h('div', { class: 'setup-ready saved-note', role: 'status' }, h('p', null, 'All set: she can practise this song now.'), h('p', { class: 'note' }, 'Any time later, under All the steps: her follow-along, exact line timing and the beat.'))] : []),
-      ...(open && next && done.includes(open) ? [h('div', { class: 'row' }, button(`Next: ${NEXT_LABEL[next]}`, () => openStep(next), { variant: 'primary', class: 'btn--big' }))] : []),
+      ...(open && next && done.includes(open) ? [h('div', { class: 'row' }, button(`Next: ${NEXT_LABEL[next]}`, () => openStep(next), next === 'dates' ? {} : { variant: 'primary', class: 'btn--big' }))] : []),
       ...(open && next && !done.includes(open) && !REQUIRED_WIZARD_STEPS.includes(open) ? [h('div', { class: 'row' }, button(`Skip to ${NEXT_LABEL[next]}`, () => openStep(next), { variant: 'quiet' }))] : []),
     )
     foot.replaceChildren(

@@ -26,7 +26,8 @@ open it; it locks again as soon as you leave).
 - **A new song** (version 1.9): tap **New song** and type the song and its singer. The app finds its
   videos on YouTube and fills them in, one of each kind, and finds the words with their times on
   lrclib.net, a free lyrics site, already split into sections. What is left is on that same page: play the
-  music and tap once, right as the first words would start, then set the show date. Tap **Hear the
+  music and tap once, right as the first words would start. Then it says **All set**. If there is a
+  show, add its date there too; a song doesn't need one. Tap **Hear the
   Chorus** to check. The videos are folded away under **See or change them**. The first time, it asks for your
   free YouTube key (see "Your own YouTube key" below); **Start it without videos** skips that.
   - **The music** is the karaoke video it found. It needs the internet and may show an advert first. For
@@ -227,13 +228,23 @@ opened from the Home Screen: tap **Allow**. Her voice stays on the iPad.
 - **Copy the tune** needs nothing from you. Soft tones play a short tune; she sings it back in her own time.
   Her voice is then drawn over the tune, and there is always one line of words. At most two arrows say where the
   tune goes **higher or lower**. There is no score, any octave counts, and nothing about it is kept.
-- **Record my voice** plays a part of her song, records her, and stops by itself. **Hear it back** has a
-  **Studio sound** switch: less room noise, a steadier level, a little echo. It doesn't change the notes she
-  sang. The newest three of each part are in **My clips**. They aren't in backups.
-- **Line by line** does the same as Copy the tune with the lines of her own song. It needs the tune of each line,
-  from **Tunes for singing** below. A part without any opens on **Record my voice**.
+- **Your song:** she picks a part and gets the same numbered steps each time (version 1.18):
+  1. **Sing along** plays the part with the singer, round and round, with the words lighting up. It uses your guide file if
+     there is one, or else the video with the singer. If nobody has marked her part on that video (**Videos**), it starts
+     close to it and she finds it herself.
+  2. **My loops:** she taps the first and the last line she wants, hears it, and saves it. Then **Record my voice** counts
+     her in, plays that bit of her music, records her, and plays it straight back. **Again**, or **Next loop**. Those goes
+     aren't kept. The loops are, also in the practice room. If you line the song up again later, loops made before
+     then stay at their old times: delete them and make them again.
+  3. **Record it all** plays the whole part, records her, and stops by itself. **Hear it back** has a **Studio sound**
+     switch: less room noise, a steadier level, a little echo. It doesn't change the notes she sang. The newest three of
+     each part are in **My clips**. They aren't in backups.
+- **Learn the tune** comes before those when you have kept tunes for the part (**Tunes for singing**, below). It does the
+  same as Copy the tune, line by line.
+- **From a practice step:** every step she raps or sings has **Record my voice** beside its name. **Back to my practice**
+  takes her back to the same step.
 - **Higher or lower is only said when no music is playing.** With the music on, the iPad can't hear her clearly
-  enough to be fair, so Record my voice only records.
+  enough to be fair, so with the music on the app only records.
 
 **Which music do you have?**
 
@@ -243,7 +254,7 @@ opened from the Home Screen: tap **Allow**. Her voice stays on the iPad.
   the iPad's speaker the music is in the recording too, as it sounded in the room, so there is no Studio sound.
   An app can't record or read the sound of a YouTube video, so it can't take the tune from one either.
 
-**Tunes for singing** (grown-ups' area, optional) is where Line by line gets its tunes. She only ever gets a tune
+**Tunes for singing** (grown-ups' area, optional) is where Learn the tune gets its tunes. She only ever gets a tune
 you have heard and kept.
 
 - **With a guide file** in **Her track** the app finds the tunes by itself: from the singer's voice on its own, or
@@ -444,7 +455,8 @@ These can't be checked anywhere else:
   headphones: is her voice in time in **Hear it back**, and is **Studio sound** nicer than without? Is the music
   loud enough while it records? When a call or Siri comes in the middle, does it stop and keep what she had sung,
   and is her music back to normal on other pages afterwards? Then **Tunes for singing**, with one part you have tapped
-  along: do the tones sit on the singer's notes, and does **Line by line** feel right for her?
+  along: do the tones sit on the singer's notes, and does **Learn the tune** feel right for her? In **My loops** (1.18), can
+  she make a loop and sing it without help, and does it start and stop in the right place?
 - **The camera records**: allow the camera when asked. Her clips stay on the iPad. A recording
   always runs at least a second; if one ever comes out empty she sees "Nothing was recorded that time"
   and nothing is kept (it should never happen with the real camera).

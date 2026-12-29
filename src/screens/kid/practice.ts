@@ -30,6 +30,8 @@ import { referencePlayer, trackSource } from '../../ui/video'
 import { voiceControl, type VoiceControl } from '../../ui/voice-control'
 import { rungVoice } from '../../model/guide'
 import { blockTimer, kidScreen, topbar } from './common'
+import { recordFromPractice } from './sing-steps'
+import { routineIn, usesVoice } from '../../model/routine-type'
 
 const P = KID_COPY.practice
 
@@ -58,10 +60,13 @@ export const practiceScreen: Screen = (root, { params, query }) => {
   const timer = blockTimer()
   const copy = stepCopyFor(step, source, mode)
   const el = kidScreen(root, 'practice', topbar(timer?.el ?? null))
+  const wantsVoice = step.ladder !== 'dance' && usesVoice(routineIn(save()))
   // Back a step (1.4): always there on the rap ladder after its first rung, and it never counts against her.
   const before = step.ladder === 'rap' ? stepBefore(step.id) : null
+  // Her voice (1.18): on every step she raps or sings, one tap from recording it.
+  const recordBtn = wantsVoice ? recordFromPractice(sid) : null
   const back = before ? button(P.back, () => go(stepRoute(save(), sid, before.id, inSession ? 'session=1' : '')), { variant: 'quiet', class: 'back-step' }) : null
-  el.append(h('header', { class: 'practice__head' }, h('h1', null, section.name), h('div', { class: 'practice__rung' }, h('p', { class: 'practice__step' }, copy.name), back), h('p', { class: 'note' }, copy.how)))
+  el.append(h('header', { class: 'practice__head' }, h('h1', null, section.name), h('div', { class: 'practice__rung' }, h('p', { class: 'practice__step' }, copy.name), back, recordBtn), h('p', { class: 'note' }, copy.how)))
 
   const notes = h('div', { class: 'practice__notes' })
   el.append(notes)

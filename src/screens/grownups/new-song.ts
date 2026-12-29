@@ -22,7 +22,7 @@ import { addLengths, autoPicks, bestKaraoke, findVideos, fitOf, SEARCHES, titleS
 import { findWords, sectionsFromWords, songNameFrom, type FoundWords, type WordsVersion } from '../../model/find-words'
 import { fillWords, firstLine, musicChanged, needsLineUp, setupUsable, useKaraoke } from '../../model/setup'
 import { roleName, type PackRole } from '../../model/song-pack'
-import { currentProject, setShow, setSongVideos, showAhead, startSong } from '../../model/song-setup'
+import { currentProject, setShow, setSongVideos, showAhead, startSong, stepsLeft } from '../../model/song-setup'
 import { pickSong, renameSong, songList } from '../../model/songs'
 import { SONG_NAME_MAX } from '../../storage/schema'
 import { store } from '../../storage/store'
@@ -78,7 +78,7 @@ export const newSongScreen: Screen = (root) => {
       field('Song and singer', song),
       h('div', { class: 'row' }, button('Make this song', make, { variant: 'primary', class: 'btn--big' })),
       status,
-      h('p', { class: 'note' }, 'Solo Studio finds its videos on YouTube and fills them in: lyrics, the official video, a live one, mirrored dance practice, tutorials, slow and karaoke. It finds the words too, on lrclib.net, a free lyrics site, and marks each section. After that, on the same page: one tap to line them up, and the show date.'),
+      h('p', { class: 'note' }, 'Solo Studio finds its videos on YouTube and fills them in: lyrics, the official video, a live one, mirrored dance practice, tutorials, slow and karaoke. It finds the words too, on lrclib.net, a free lyrics site, and marks each section. After that, on the same page: one tap to line them up. A show date is there too, if there is a show.'),
       readYouTubeKey() ? keyRow() : null,
     )
   }
@@ -194,13 +194,14 @@ export const newSongScreen: Screen = (root) => {
       // Ready to practise while it has its music, words and starts; leaving one out takes that back.
       update((d) => void (d.setup.complete = wasReady || setupUsable(d)))
       const p = currentProject(save(), today())
+      const todo = stepsLeft(p).length
+      const allSet = !todo
       const next = p.next
       dots.replaceChildren(setupDots(p))
-      const todo = (['track', 'lines', 'starts', 'date'] as const).filter((x) => !p.done.includes(x)).length
       left.textContent = todo ? `${todo} ${todo === 1 ? 'thing' : 'things'} left` : 'All set: she can practise this song now.'
       const here = music.draw(onePage)
       onward.replaceChildren(
-        ...(here || next === 'date' || next === null
+        ...(here || allSet
           ? []
           : [
               next === 'starts' && onePage
@@ -212,15 +213,15 @@ export const newSongScreen: Screen = (root) => {
       )
       show1.draw()
       finish.replaceChildren(
-        ...(next === 'date' || next === null ? [button('Back to practice', () => go('/today'), { variant: 'primary', class: next === null ? 'btn--big' : '' })] : []),
-        button(next === null ? 'Keep it for later' : 'Do the rest later', () => {
+        ...(allSet ? [button('Back to practice', () => go('/today'), { variant: 'primary', class: 'btn--big' })] : []),
+        button(allSet ? 'Keep it for later' : 'Do the rest later', () => {
           update((d) => {
             pickSong(d, before)
             d.setup.complete = wasReady
           })
           go('/grownups/songs')
         }, { variant: 'quiet' }),
-        h('span', { class: 'note' }, `She goes back to ${lastName} until you ${next === null ? 'pick this one' : 'carry on'}.`),
+        h('span', { class: 'note' }, `She goes back to ${lastName} until you ${allSet ? 'pick this one' : 'carry on'}.`),
       )
     }
 
@@ -331,20 +332,22 @@ export const newSongScreen: Screen = (root) => {
   /** The show date: already set, to set, or the next one once a show has been. */
   const showBlock = (onChange: () => void) => {
     const body = h('div', { class: 'stack' })
-    const el = h('section', { class: 'found-words show-date' }, h('h3', null, 'The show'), body)
+    const head = h('h3')
+    const el = h('section', { class: 'found-words show-date' }, head, body)
     let drawn = ''
     const draw = () => {
       const d = save()
       const key = !d.show ? 'none' : `${showAhead(d, today()) ? 'ahead' : 'past'} ${d.show.name} ${d.show.date}`
       if (key === drawn) return
       drawn = key
+      head.textContent = d.show && showAhead(d, today()) ? 'The show' : 'A show, if there is one'
       if (d.show && showAhead(d, today())) return body.replaceChildren(h('p', { class: 'note' }, `${d.show.name}, ${day(d.show.date)}. Her plan counts back from it.`))
       if (d.show) return body.replaceChildren(h('p', { class: 'note' }, `${d.show.name} was on ${day(d.show.date)}.`), newShowForm(onChange))
       const showName = h('input', { name: 'showName', type: 'text', autocomplete: 'off' })
       const showDate = h('input', { name: 'showDate', type: 'date' })
       const status = h('div', { class: 'form-status', role: 'status' })
       body.replaceChildren(
-        h('p', { class: 'note' }, 'Her plan counts back from it. No show yet? Leave this, and she does the next lessons on her path.'),
+        h('p', { class: 'note' }, 'With a date, her plan counts back from the show. Without one, she does the next lessons on her path.'),
         h('div', { class: 'form-grid' }, field('Show name', showName), field('Show date', showDate)),
         status,
         h('div', { class: 'row' }, button('Save the date', () => {

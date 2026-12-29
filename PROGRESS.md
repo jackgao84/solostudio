@@ -7,9 +7,12 @@
 
 ## Status
 
-- **Version 1.17.0 is built, on the branch `songs-first`, on its way (2026-12-29)**: songs first, the count-in's "8"
-  (see "Version 1.17" below). It starts from `steady-sing-check`. Every check has passed here, and the
-  owner has listened to the new "8" and said go. Merge once every GitHub check has passed.
+- **Version 1.17.0 is live (2026-12-29), build 5fb0f6e**, pull request 13 with the owner's OK: songs first, and the count-in's
+  "8" (see "Version 1.17" below). Merged after GitHub's iPad checks (run 52486434402) passed 414/414, the second run; the first
+  found home running off the screen held sideways. The live site was checked in WebKit at iPad size, both ways up: a browser
+  that had 1.16.0 was offered **New version**, took it, and its save is unchanged; the version line; one cache of 375 files
+  (361 clips), the new "8" among them; switching song and back on home; no errors and nothing sent off the site. Not yet
+  tried: a real iPad, a real child.
 - **Version 1.16.0 is live (2026-12-25), build 635453c**, pull request 12 with the owner's OK: Sing (see "Version 1.16"
   below). Merged after GitHub's iPad checks (run 51709708318) passed 396/396 the first time (31 minutes). The live site was
   checked in WebKit at iPad size, both ways up: a browser that had 1.15.0 was offered **New version**, took it, and its save
@@ -195,7 +198,70 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.17: songs first
+## Version 1.18: singing in steps (branch `singing-steps`, with 1.17.1 in it; the owner said go on 2026-12-29)
+
+The owner (2026-12-29): in a practice session, "say singing, I don't see where the record button is. Can this be more
+systematic, eg practice from a sing along, and then use the karaoke version to record, can be line by line and kids can hear
+themselves"; and "line by line let kids set it up themselves, let them pick what to loop, and save the loop and then
+practice the loop, make the instruction and interface clear though". Not to go live until the owner says so.
+
+- **Every part has the same numbered steps**, always on show, the one she is on lit (`sing-steps.ts`): Sing along, My loops,
+  Record it all. A part with kept tunes has Learn the tune (was Line by line) before them. `/sing` opens a part on its first.
+- **1 Sing along** (`sing-along.ts`): the guide file with the singer turned up; or the video with the singer, in its place
+  with the words lighting up; or, when nobody has marked her part on it, from 5 s before its place on her music, with Loop
+  start and Loop end and no words lit; or her own music, saying there is no singer yet.
+- **2 My loops** (`sing-loops.ts`, `model/sing-loops.ts`): she taps the first and last line, hears it, moves an end if it
+  is a little out, saves it (named for her: "Verse 1, lines 2 to 4"). Then the count-in, her music from 1.5 s before, she is
+  recorded, and it plays straight back by itself. A loop is an ordinary `MyPart`, so the practice room has it too and the save
+  stays at version 7. A part with no lines, or no place in the song, has Loop start and Loop end.
+- **3 Record it all**: the record page of 1.16, unchanged but for the steps. The recording itself moved out of it into
+  `sing-stage.ts`, which the loops use too; the 1.16 checks pass on it unchanged.
+- **Record my voice** is on every rap and together step, in the practice room's too; Back to my practice returns to that step.
+- **Limits:** a web page can't record YouTube's sound, so with a karaoke video she hears her voice alone, or with the music
+  the microphone picked up if she wears no headphones. With a file the two are put together in time. Loops keep the music's
+  times: lining the song up again doesn't move them.
+- **New checks, seen failing first:** unit `sing-loops` (18), WebKit `sing-steps` (16, both ways up).
+- **Wide letters:** the new checks, and the ones that say what must fit on the screen (karaoke, parts-path, reach, room, sing),
+  also pass with Verdana, which is about as wide as the font on GitHub's machine (scratch copies, not kept). Two of the new ones
+  failed that way first: lines that moved, and a button off the screen held sideways.
+
+- **Checks (2026-12-29):** types and build pass. Unit: 984 of 985, the other one (made-up words in a new check instead of the
+  placeholders) put right and passed by itself; not all run together since. `sing-steps` 32/32 on the last build. The whole WebKit
+  run on the build before the last layout change: 358 of 364 outside the recording and tracker specs. The other 6 are the three
+  checks of 1.17.1 below, both ways up; no other existing check disagrees. **Not finished here:** 27 of the 42 recording tests and
+  10 of the 16 tracker tests (all 58 passed on 1.17.1 the same evening), and 12 of the 36 in `sing` and `tunes` on the last
+  build. This Mac ran out of memory again with the kernel holding it, not the browsers; it had not been restarted since 13:32.
+  GitHub runs all of them on the pull request. Not yet tried: YouTube's real player on these pages, a real iPad, a real child.
+
+- D70. The same steps for every part, and one line that always says the next thing to do.
+- D71. Goes at a loop are never kept, so they push nothing out of My clips. D64 stays: with music on, nothing is said about
+  how she sang.
+
+## Version 1.17.1: no show needed (released as part of 1.18)
+
+The owner (2026-12-29): "a new song should count as \"all set\" without a show date. There's no need to require one. If an
+existing check disagrees with the change, bring it to me first."
+
+- A song is all set with its music, her lines and where each section starts, on the new song's page, in setup and on the
+  grown-ups' home. The date can still be added on the same pages; its bar shows only while a show is coming (5 bars, or 6).
+  Setup no longer opens the date step by itself: a button offers it.
+- **New checks, seen failing first:** unit `no-show-needed` (4), WebKit `no-show-needed` (4, both ways up).
+- **Checks (2026-12-29):** types and build pass, unit 967/967 in 78 files. The whole WebKit run in small parts, one browser each:
+  416 of 422. The other 6 are the three checks below, both ways up, each stopping at the line named there. (An earlier run ran
+  this Mac out of memory with 6 browsers at once and is worth nothing.)
+- **Existing checks that disagreed, changed with the owner's OK (2026-12-29), in a commit of their own.** Six lines in three
+  files, tried first on copies outside the repo (22/22, both ways up):
+  - `e2e/one-page-setup.spec.ts`, "one page from the song's name to all set". The title's "one tap and the show date" becomes
+    "one tap, and a show date if there is one". Line 67: "2 things left" becomes "1 thing left". Line 77: "1 thing left"
+    becomes "All set: she can practise this song now."
+  - `e2e/song-setup.spec.ts`, "from a song's name to ready to practise". Line 56: "2 of 6 done" becomes "2 of 5 done". Line 70:
+    "5 of 6 done" becomes "5 of 5 done".
+  - `e2e/wizard.spec.ts`, "a fresh iPad". Line 86: the button "Carry on setting up" becomes "Set up: check or change", which is
+    what the grown-ups' home says for a song that is all set.
+
+- D69. A song never needs a show. A date is something extra, never something left to do.
+
+## Version 1.17: songs first (live 2026-12-29)
 
 The owner (2026-12-29): the count-in "will count 5-9, rather than 5,6,7,8 only"; the song selection "more prominent
 instead of so hidden"; kids should "use the app to manage their practice rather than focusing on the showcase, so no need

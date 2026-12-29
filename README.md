@@ -95,7 +95,8 @@ headset mic while dancing, at a showcase and again at a talent show.
   their times, from lrclib.net (a free lyrics site), split into named sections; the karaoke video found
   is her music until a file is loaded. One tap as the first words start lines everything up. Korean
   lines are written the way they sound. The karaoke video picked is the one as long as the song, and
-  everything left to do is on one page: the tap, then the show date (1.12). **Find a video** and **Find another** search YouTube for one
+  everything left to do is on one page: the tap (1.12). A show date is optional; a song is all set without
+  one (1.17.1). **Find a video** and **Find another** search YouTube for one
   video at a time: for a song she has, a lesson or a move.
 - **Her video in time with the demo** (1.14): add a practice video from Photos (or film one in the app)
   and it plays beside her teacher's demo, or a YouTube dance, at the same moment of the song, at any
@@ -113,6 +114,9 @@ headset mic while dancing, at a showcase and again at a talent show.
   a part with the music and hear it back with Studio sound (less room noise, a steadier level, a little echo;
   never other notes). Her song's tunes are found from a file of the singer's voice, or from the full song and its
   karaoke, or tapped on on-screen keys, and a grown-up keeps them. Her voice never leaves the iPad.
+- **Singing in steps** (1.18): each part of a song has the same numbered steps. She sings along with the singer; makes
+  her own loops by tapping the first and last line she wants, sings them over her music and hears herself straight after;
+  then records the whole part. **Record my voice** is on every practice step she raps or sings.
 - **A routine type per child** (1.6): Rap and dance (as before), or Dance only, which leaves out the
   rap and rap-and-dance ladders, the drills, the voice lessons and the word quizzes, and plans dance,
   run-throughs and a family show instead.

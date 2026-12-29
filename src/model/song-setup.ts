@@ -7,6 +7,8 @@
  *
  * Version 1.11: a song can come with its music (the karaoke video), its words and their times; what is
  * left is then one tap to line them up (`lineUp`), which never holds up her practice either.
+ *
+ * Version 1.17.1: no show is needed. A song is all set without a date; one is only counted while a show is coming.
  */
 import { DEFAULT_HOLIDAY_MINUTES, DEFAULT_SCHOOL_MINUTES, type PlanSettings, type SaveData, type Song } from '../storage/schema'
 import { packFromPicks, SEARCHES, type Picks } from './find-videos'
@@ -72,6 +74,16 @@ export function projects(d: SaveData, today: string): Project[] {
 
 export function currentProject(d: SaveData, today: string): Project {
   return projects(d, today).find((p) => p.current)!
+}
+
+/** What a grown-up still has to do before a song is all set. Never the show date: a song doesn't need a show (1.17.1). */
+export function stepsLeft(p: Pick<Project, 'done'>): ProjectStep[] {
+  return (['track', 'lines', 'starts'] as const).filter((x) => !p.done.includes(x))
+}
+
+/** The steps a song's dots stand for: its own five, and the show date while there is one. */
+export function stepsShown(p: Pick<Project, 'done'>): ProjectStep[] {
+  return PROJECT_STEPS.filter((x) => x !== 'date' || p.done.includes('date'))
 }
 
 /** A new song with its videos in place, picked as the one being worked on. */

@@ -25,7 +25,9 @@ import { weekScreen } from './screens/grownups/week'
 import { notesScreen } from './screens/grownups/notes'
 import { soundsScreen } from './screens/kid/sounds'
 import { singCopyScreen, singPartScreen, singScreen } from './screens/kid/sing'
+import { singAlongScreen } from './screens/kid/sing-along'
 import { singBackScreen } from './screens/kid/sing-back'
+import { singLoopScreen, singLoopsScreen } from './screens/kid/sing-loops'
 import { singRecordScreen } from './screens/kid/sing-record'
 import { tourScreen } from './screens/kid/tour'
 import { myStageScreen } from './screens/kid/mystage'
@@ -112,6 +114,9 @@ const routes: [string, Screen][] = [
   ['/sing/copy', singCopyScreen],
   ['/sing/back/:id', singBackScreen],
   ['/sing/:section', singPartScreen],
+  ['/sing/:section/along', singAlongScreen],
+  ['/sing/:section/loops', singLoopsScreen],
+  ['/sing/:section/loop/:id', singLoopScreen],
   ['/sing/:section/record', singRecordScreen],
   ['/sounds', soundsScreen],
   ['/tour', tourScreen],

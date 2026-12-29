@@ -42,6 +42,7 @@ import { herTrackPlayer, referencePlayer, trackArt } from '../../ui/video'
 import { voiceControl } from '../../ui/voice-control'
 import type { VoiceLevel } from '../../storage/schema'
 import { blockTimer, kidScreen, rungCopy, topbar } from './common'
+import { recordFromPractice } from './sing-steps'
 
 const R = KID_COPY.room
 const P = KID_COPY.practice
@@ -155,7 +156,7 @@ export const roomScreen: Screen = (root, { query }) => {
       'div',
       { class: 'room-step' },
       h('h1', null, sectionName),
-      h('div', { class: 'practice__rung' }, h('p', { class: 'practice__step' }, copy.name), before ? button(P.back, () => go(stepRoute(save(), r.sectionId, before.id, inSession ? 'session=1' : '')), { variant: 'quiet', class: 'back-step' }) : null),
+      h('div', { class: 'practice__rung' }, h('p', { class: 'practice__step' }, copy.name), before ? button(P.back, () => go(stepRoute(save(), r.sectionId, before.id, inSession ? 'session=1' : '')), { variant: 'quiet', class: 'back-step' }) : null, recordFromPractice(r.sectionId)),
       h('p', { class: 'note' }, copy.how),
     )
   }

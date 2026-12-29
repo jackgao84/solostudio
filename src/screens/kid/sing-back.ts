@@ -19,16 +19,17 @@ import type { SaveData, Song } from '../../storage/schema'
 import { readSingLate, writeSingLate } from '../../storage/sing-late'
 import { button, toggle } from '../../ui/components'
 import { fill, h } from '../../ui/dom'
-import { kidScreen, topbar, whenOf } from './common'
+import { kidScreen, whenOf } from './common'
 import { songTitle } from './songs'
 import { takeNotice } from './sing-record'
+import { singTop } from './sing-steps'
 
 const S = KID_COPY.sing
 /** One tap of Sooner or Later (seconds). */
 const NUDGE = 0.04
 
 export const singBackScreen: Screen = (root, { params }) => {
-  const el = kidScreen(root, 'sing-back', topbar(button(KID_COPY.nav.clips, () => go('/clips')), button(S.title, () => go('/sing'))), h('h1', null, S.hearBack))
+  const el = kidScreen(root, 'sing-back', singTop(button(KID_COPY.nav.clips, () => go('/clips'))), h('h1', null, S.hearBack))
   let gone = false
   let player: SoundPlayer | null = null
   let jobs: (() => void)[] = []

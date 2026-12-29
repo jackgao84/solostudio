@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 824 lines in 36 groups
+- 854 lines in 36 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -423,17 +423,47 @@ Start today’s practice: the buttons she taps between reps.
 - Next <sub>`kid.session.next`</sub>
 - Part {n} of {total} <sub>`kid.session.progress`</sub>
 
-## 17. Sing (59)
+## 17. Sing (89)
 
-Version 1.16. Copy the tune and Line by line: soft tones, then her turn, and always one line of words after it. At most two places are pointed out, with the way the tune goes (higher or lower) and never how well she did. When the app isn’t sure, it says one of the lines that claim nothing. Then recording her voice with the music, and hearing it back. {section} is a section’s name.
+Copy the tune and Learn the tune (1.16): soft tones, then her turn, and always one line of words after it. At most two places are pointed out, with the way the tune goes (higher or lower) and never how well she did. When the app isn’t sure, it says one of the lines that claim nothing. Then the steps of singing a part (1.18): singing along, her own loops, recording it all, and hearing it back. {section} is a section’s name; {loop} is the name of one of her loops.
 
 - Sing <sub>`kid.sing.title`</sub>
 - Copy the tune <sub>`kid.sing.copyTune`</sub>
 - Five short tunes. Listen, then sing each one back. <sub>`kid.sing.copyHow`</sub>
 - Start <sub>`kid.sing.copyStart`</sub>
 - Your song <sub>`kid.sing.yourSong`</sub>
+- Pick a part. Sing along, practise your own loops, then record it all. <sub>`kid.sing.partsHow`</sub>
 - Your song’s parts show here once a grown-up has added them. <sub>`kid.sing.noParts`</sub>
-- Line by line <sub>`kid.sing.lineByLine`</sub>
+- Steps for singing {section} <sub>`kid.sing.steps`</sub>
+- Learn the tune <sub>`kid.sing.stepTune`</sub>
+- Sing along <sub>`kid.sing.stepAlong`</sub>
+- My loops <sub>`kid.sing.stepLoops`</sub>
+- Record it all <sub>`kid.sing.stepAll`</sub>
+- Back to my practice <sub>`kid.sing.backToPractice`</sub>
+- Sing with the singer. It goes round until you tap Pause. <sub>`kid.sing.alongHow`</sub>
+- There’s no video with the singer yet. Sing with your music. It goes round until you tap Pause. <sub>`kid.sing.alongOwn`</sub>
+- Your part is close to here. If it isn’t, move the video to it, then tap Loop start and Loop end. <sub>`kid.sing.alongFind`</sub>
+- Next: My loops <sub>`kid.sing.alongNext`</sub>
+- Make a new loop <sub>`kid.sing.newLoop`</sub>
+- Tap the first line you want to sing. <sub>`kid.sing.pickFirst`</sub>
+- Now tap the last line. For just one line, tap it again. <sub>`kid.sing.pickLast`</sub>
+- That’s your loop. Hear it, then save it. <sub>`kid.sing.picked`</sub>
+- Play your music. Tap Loop start where you want to begin, and Loop end where you want to stop. <sub>`kid.sing.byHand`</sub>
+- Starts or stops a bit early or late? Move it with the arrows. <sub>`kid.sing.nudgeHow`</sub>
+- Hear it <sub>`kid.sing.hear`</sub>
+- Save my loop <sub>`kid.sing.saveLoop`</sub>
+- Pick again <sub>`kid.sing.pickAgain`</sub>
+- Sing it <sub>`kid.sing.singLoop`</sub>
+- Sing {loop} <sub>`kid.sing.singLoopLabel`</sub>
+- Next loop <sub>`kid.sing.nextLoop`</sub>
+- , line {n} <sub>`kid.sing.loopLine`</sub>
+- , lines {from} to {to} <sub>`kid.sing.loopLines`</sub>
+- {section}, loop {n} <sub>`kid.sing.loopOwn`</sub>
+- Sing when your line lights up. You hear yourself straight after. <sub>`kid.sing.loopHow`</sub>
+- Sing with your music. You hear yourself straight after. <sub>`kid.sing.loopHowNoLines`</sub>
+- Here you are. Listen… <sub>`kid.sing.hereYouAre`</sub>
+- Go again, or sing another loop. <sub>`kid.sing.goOn`</sub>
+- These goes aren’t kept. Record it all to keep your singing. <sub>`kid.sing.notKept`</sub>
 - Listen first, then sing it back. Just your voice for this one. <sub>`kid.sing.lineHow`</sub>
 - The boxes are the tune. The line is your voice. <sub>`kid.sing.boxes`</sub>
 - The tune as boxes, higher up for higher notes <sub>`kid.sing.picture`</sub>
