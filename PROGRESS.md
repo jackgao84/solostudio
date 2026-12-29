@@ -7,6 +7,19 @@
 
 ## Status
 
+- **Version 1.18.0 is live (2026-12-29), build 333f0d5**, pull request 14 with the owner's OK: singing in steps, and no show date
+  needed (1.17.1). Merged after GitHub's iPad checks (run 52561637642) passed 454/454 the first time. The live site was checked in
+  WebKit at iPad size, both ways up: `sing-steps`, `no-show-needed`, `one-page-setup` and `song-setup` 58/58; a browser that had
+  1.17.0, moved onto the live files, was offered **New version**, took it, and its save is unchanged; the version line; one cache of
+  375 files; no errors, and nothing sent off the site but to YouTube. YouTube's real player was tried on Sing along and one practice
+  step: it plays, the words light up, it stops at the end of the part. It also showed a fault with adverts (see "Known fault"
+  below). Not yet tried: a real iPad, a real child, a real microphone.
+- **Known fault, not fixed: YouTube's adverts are taken for the song.** Seen on the live site (2026-12-29) on Sing along and "From
+  memory, slow". While an advert plays, the player's state is -1 but `getCurrentTime` gives the advert's own time. `RangePlayer`
+  (`src/media/player.ts`, since November, not new in 1.18) goes by the time alone: it counts in, lights the words, and at the
+  part's end pauses the advert. The advert then stays frozen and the count-in goes round and round over it. Recordings only start
+  their music when the state is 1 or 3, so by reading the code an advert is not kept as her singing, but the go is lost (not tried
+  live). A fix would wait while the state is -1 and say so on screen; checks first, and the stand-in player needs an advert.
 - **Version 1.17.0 is live (2026-12-29), build 5fb0f6e**, pull request 13 with the owner's OK: songs first, and the count-in's
   "8" (see "Version 1.17" below). Merged after GitHub's iPad checks (run 52486434402) passed 414/414, the second run; the first
   found home running off the screen held sideways. The live site was checked in WebKit at iPad size, both ways up: a browser
@@ -198,7 +211,7 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.18: singing in steps (branch `singing-steps`, with 1.17.1 in it; the owner said go on 2026-12-29)
+## Version 1.18: singing in steps (live 2026-12-29, with 1.17.1 in it)
 
 The owner (2026-12-29): in a practice session, "say singing, I don't see where the record button is. Can this be more
 systematic, eg practice from a sing along, and then use the karaoke version to record, can be line by line and kids can hear
