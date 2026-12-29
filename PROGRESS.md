@@ -225,6 +225,14 @@ practice the loop, make the instruction and interface clear though". Not to go l
   also pass with Verdana, which is about as wide as the font on GitHub's machine (scratch copies, not kept). Two of the new ones
   failed that way first: lines that moved, and a button off the screen held sideways.
 
+- **Checks (2026-12-29):** types and build pass. Unit: 984 of 985, the other one (made-up words in a new check instead of the
+  placeholders) put right and passed by itself; not all run together since. `sing-steps` 32/32 on the last build. The whole WebKit
+  run on the build before the last layout change: 358 of 364 outside the recording and tracker specs. The other 6 are the three
+  checks of 1.17.1 below, both ways up; no other existing check disagrees. **Not finished here:** 27 of the 42 recording tests and
+  10 of the 16 tracker tests (all 58 passed on 1.17.1 the same evening), and 12 of the 36 in `sing` and `tunes` on the last
+  build. This Mac ran out of memory again with the kernel holding it, not the browsers; it had not been restarted since 13:32.
+  GitHub runs all of them on the pull request. Not yet tried: YouTube's real player on these pages, a real iPad, a real child.
+
 - D70. The same steps for every part, and one line that always says the next thing to do.
 - D71. Goes at a loop are never kept, so they push nothing out of My clips. D64 stays: with music on, nothing is said about
   how she sang.
