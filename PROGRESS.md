@@ -7,9 +7,12 @@
 
 ## Status
 
-- **Version 1.17.0 is built, on the branch `songs-first`, on its way (2026-12-29)**: songs first, the count-in's "8"
-  (see "Version 1.17" below). It starts from `steady-sing-check`. Every check has passed here, and the
-  owner has listened to the new "8" and said go. Merge once every GitHub check has passed.
+- **Version 1.17.0 is live (2026-12-29), build 5fb0f6e**, pull request 13 with the owner's OK: songs first, and the count-in's
+  "8" (see "Version 1.17" below). Merged after GitHub's iPad checks (run 52486434402) passed 414/414, the second run; the first
+  found home running off the screen held sideways. The live site was checked in WebKit at iPad size, both ways up: a browser
+  that had 1.16.0 was offered **New version**, took it, and its save is unchanged; the version line; one cache of 375 files
+  (361 clips), the new "8" among them; switching song and back on home; no errors and nothing sent off the site. Not yet
+  tried: a real iPad, a real child.
 - **Version 1.16.0 is live (2026-12-25), build 635453c**, pull request 12 with the owner's OK: Sing (see "Version 1.16"
   below). Merged after GitHub's iPad checks (run 51709708318) passed 396/396 the first time (31 minutes). The live site was
   checked in WebKit at iPad size, both ways up: a browser that had 1.15.0 was offered **New version**, took it, and its save
@@ -195,7 +198,7 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.17: songs first
+## Version 1.17: songs first (live 2026-12-29)
 
 The owner (2026-12-29): the count-in "will count 5-9, rather than 5,6,7,8 only"; the song selection "more prominent
 instead of so hidden"; kids should "use the app to manage their practice rather than focusing on the showcase, so no need
