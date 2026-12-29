@@ -198,7 +198,7 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.18: singing in steps (local branch `singing-steps`, on top of `no-show-needed`, not pushed)
+## Version 1.18: singing in steps (branch `singing-steps`, with 1.17.1 in it; the owner said go on 2026-12-29)
 
 The owner (2026-12-29): in a practice session, "say singing, I don't see where the record button is. Can this be more
 systematic, eg practice from a sing along, and then use the karaoke version to record, can be line by line and kids can hear
@@ -237,7 +237,7 @@ practice the loop, make the instruction and interface clear though". Not to go l
 - D71. Goes at a loop are never kept, so they push nothing out of My clips. D64 stays: with music on, nothing is said about
   how she sang.
 
-## Version 1.17.1: no show needed (local branch `no-show-needed`, not pushed)
+## Version 1.17.1: no show needed (released as part of 1.18)
 
 The owner (2026-12-29): "a new song should count as \"all set\" without a show date. There's no need to require one. If an
 existing check disagrees with the change, bring it to me first."
@@ -249,8 +249,8 @@ existing check disagrees with the change, bring it to me first."
 - **Checks (2026-12-29):** types and build pass, unit 967/967 in 78 files. The whole WebKit run in small parts, one browser each:
   416 of 422. The other 6 are the three checks below, both ways up, each stopping at the line named there. (An earlier run ran
   this Mac out of memory with 6 browsers at once and is worth nothing.)
-- **Existing checks that disagree: unchanged, waiting for the owner.** Six lines in three files. With these exact changes, tried
-  on copies outside the repo, all three files pass (22/22, both ways up):
+- **Existing checks that disagreed, changed with the owner's OK (2026-12-29), in a commit of their own.** Six lines in three
+  files, tried first on copies outside the repo (22/22, both ways up):
   - `e2e/one-page-setup.spec.ts`, "one page from the song's name to all set". The title's "one tap and the show date" becomes
     "one tap, and a show date if there is one". Line 67: "2 things left" becomes "1 thing left". Line 77: "1 thing left"
     becomes "All set: she can practise this song now."
