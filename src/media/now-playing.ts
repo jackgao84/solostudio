@@ -3,7 +3,7 @@
  * so the voice asks here first. Her track and local videos are media elements on the page; YouTube
  * players are kept in a list while they exist (their state isn't visible from the page).
  */
-import type { Player } from './player'
+import { busy, type Player } from './player'
 
 const youTube = new Set<Player>()
 
@@ -42,7 +42,7 @@ export function soundPlaying(key: object, on: boolean): void {
   else sounds.delete(key)
 }
 
-/** Her track, a video or a YouTube player is playing (the camera preview doesn't count). */
+/** Her track, a video or a YouTube player is playing, an ad on it included (the camera preview doesn't count). */
 export function mediaPlaying(): boolean {
   if (sounds.size) return true
   if (typeof document === 'undefined') return false
@@ -50,6 +50,6 @@ export function mediaPlaying(): boolean {
     if (el.classList.contains('camera-preview')) continue
     if (!el.paused && !el.ended) return true
   }
-  for (const p of youTube) if (p.playing()) return true
+  for (const p of youTube) if (busy(p)) return true
   return false
 }

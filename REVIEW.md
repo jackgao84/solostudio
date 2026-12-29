@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 854 lines in 36 groups
+- 858 lines in 36 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -326,7 +326,7 @@ Each ladder and each rung, with the one-line how-to shown on the practice screen
 - Say it with no voice <sub>`rapGuide.rap-fade.name`</sub>
 - No voice now. A few words hide each time. Keep rapping them anyway. <sub>`rapGuide.rap-fade.how`</sub>
 
-## 12. Practising (43)
+## 12. Practising (44)
 
 The practice screen: buttons, notes, speeds and what she sees when a video won’t play.
 
@@ -358,6 +358,7 @@ The practice screen: buttons, notes, speeds and what she sees when a video won�
 - Your track isn’t loaded yet, so a video is standing in. <sub>`kid.practice.standIn`</sub>
 - Videos need the internet. This one plays as soon as the iPad is back online. <sub>`kid.practice.videoOffline`</sub>
 - The video didn’t load. <sub>`kid.practice.videoNotLoaded`</sub>
+- An ad is on. Your video is next. <sub>`kid.practice.ad`</sub>
 - Try again <sub>`kid.practice.tryAgain`</sub>
 - If it keeps happening, ask a grown-up to check YouTube isn’t blocked on this iPad. <sub>`kid.practice.videoAskGrownUp`</sub>
 - This video won’t play inside the app. <sub>`kid.practice.videoBlocked`</sub>
@@ -423,7 +424,7 @@ Start today’s practice: the buttons she taps between reps.
 - Next <sub>`kid.session.next`</sub>
 - Part {n} of {total} <sub>`kid.session.progress`</sub>
 
-## 17. Sing (89)
+## 17. Sing (90)
 
 Copy the tune and Learn the tune (1.16): soft tones, then her turn, and always one line of words after it. At most two places are pointed out, with the way the tune goes (higher or lower) and never how well she did. When the app isn’t sure, it says one of the lines that claim nothing. Then the steps of singing a part (1.18): singing along, her own loops, recording it all, and hearing it back. {section} is a section’s name; {loop} is the name of one of her loops.
 
@@ -502,6 +503,7 @@ Copy the tune and Learn the tune (1.16): soft tones, then her turn, and always o
 - Getting your music ready… <sub>`kid.sing.gettingReady`</sub>
 - Stop <sub>`kid.sing.stop`</sub>
 - Nothing was recorded that time. Try again. <sub>`kid.sing.nothing`</sub>
+- Not recording yet. You sing after the ad. <sub>`kid.sing.afterAd`</sub>
 - Your recording couldn’t be kept. The iPad may be full: ask a grown-up. <sub>`kid.sing.cantKeep`</sub>
 - Hear it back <sub>`kid.sing.hearBack`</sub>
 - Pause <sub>`kid.sing.pause`</sub>
@@ -776,13 +778,15 @@ The buttons for the coach reading a lesson aloud.
 - Replay <sub>`kid.narrator.replay`</sub>
 - Skip <sub>`kid.narrator.skip`</sub>
 
-## 31. Her own loop (9)
+## 31. Her own loop (11)
 
 Looping any bit of a video or her track herself: tap Loop start and Loop end while it plays, then nudge either end.
 
 - Loop start <sub>`kid.video.loopStart`</sub>
 - Loop end <sub>`kid.video.loopEnd`</sub>
 - Stop the loop <sub>`kid.video.loopClear`</sub>
+- Big video <sub>`kid.video.big`</sub>
+- Small video <sub>`kid.video.small`</sub>
 - Your loop starts at {from}. Now tap Loop end. <sub>`kid.video.loopStarted`</sub>
 - Looping {from} to {to} <sub>`kid.video.looping`</sub>
 - Loop start earlier <sub>`kid.video.startEarlier`</sub>

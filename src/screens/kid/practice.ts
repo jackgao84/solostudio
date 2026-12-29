@@ -11,6 +11,7 @@ import { stepCopyFor } from '../../content/ladders'
 import { sectionFadeLevels } from '../../model/fade'
 import { LADDERS, stepBefore, stepById } from '../../model/ladders'
 import { rapMode, stepRoute, stepSource, stepVideo } from '../../model/videos'
+import { bigVideo } from '../../ui/big-video'
 import { LoopButtons } from '../../ui/loop'
 import { celebrate } from '../../app/celebrate'
 import { logTick } from '../../model/activity'
@@ -59,7 +60,8 @@ export const practiceScreen: Screen = (root, { params, query }) => {
   const prog = () => progressOf(save().progress, sid)
   const timer = blockTimer()
   const copy = stepCopyFor(step, source, mode)
-  const el = kidScreen(root, 'practice', topbar(timer?.el ?? null))
+  const big = bigVideo()
+  const el = kidScreen(root, 'practice', topbar(big.el, timer?.el ?? null))
   const wantsVoice = step.ladder !== 'dance' && usesVoice(routineIn(save()))
   // Back a step (1.4): always there on the rap ladder after its first rung, and it never counts against her.
   const before = step.ladder === 'rap' ? stepBefore(step.id) : null
@@ -87,6 +89,7 @@ export const practiceScreen: Screen = (root, { params, query }) => {
   const side = h('div', { class: 'side' })
   const playerCol = h('div', { class: 'player-col' }, playerArea)
   const stage = h('div', { class: 'stage' }, playerCol)
+  big.of(stage)
   el.append(stage)
 
   const trackSpan = spanOf(section.track)
@@ -129,7 +132,7 @@ export const practiceScreen: Screen = (root, { params, query }) => {
     speed = loop.setSpeed(steps[Math.min(steps.length - 1, Math.max(0, at + dir))])
     speedEl.textContent = fill(P.speed, { speed: Math.round(speed * 100) })
   }
-  controls.append(button(P.slower, () => changeSpeed(-1), { variant: 'quiet' }), speedEl, button(P.faster, () => changeSpeed(1), { variant: 'quiet' }))
+  controls.append(h('div', { class: 'controls__speed' }, button(P.slower, () => changeSpeed(-1), { variant: 'quiet' }), speedEl, button(P.faster, () => changeSpeed(1), { variant: 'quiet' })))
 
   if (lyrics) {
     side.append(lyrics.el)
@@ -313,6 +316,7 @@ export const practiceScreen: Screen = (root, { params, query }) => {
   void setup()
   return () => {
     gone = true
+    big.destroy()
     timer?.stop()
     loop?.destroy()
     player?.destroy()

@@ -12,12 +12,17 @@ export interface Player {
   rate(): number
   duration(): number | null
   playing(): boolean
+  /** YouTube is showing an ad (version 1.19): it isn't "playing", and its time stands still until the song starts. */
+  ad?(): 'on' | 'paused' | null
   /** Silences the sound while the media keeps playing (the rejoin drill's drop-outs). */
   setMuted(on: boolean): void
   /** Called when the media plays to its end. */
   onEnded: (() => void) | null
   destroy(): void
 }
+
+/** The song or an ad is running: what Pause is for. */
+export const busy = (p: Player): boolean => p.playing() || p.ad?.() === 'on'
 
 /**
  * Plays [from, to] of a player at a speed, calling onTick with the time every frame and onStop when
@@ -30,6 +35,8 @@ export class RangePlayer {
   private seen = false
   onTick: ((t: number) => void) | null = null
   onStop: (() => void) | null = null
+  /** An ad came on (true), or is over (false): then the song is held at once, for her to be counted in. Without this it plays on. */
+  onAd: ((on: boolean) => void) | null = null
 
   constructor(
     readonly player: Player,
@@ -62,7 +69,7 @@ export class RangePlayer {
   }
 
   async toggle(): Promise<boolean> {
-    if (this.player.playing()) {
+    if (busy(this.player)) {
       this.pause()
       return false
     }
@@ -97,8 +104,19 @@ export class RangePlayer {
     cancelAnimationFrame(this.raf)
     let lastT = -1
     let movedAt = performance.now()
+    // Carrying on with an ad that may be over by the next frame.
+    let ad = !!this.player.ad?.()
+    if (ad) this.onAd?.(true)
     const step = () => {
       const t = this.player.time()
+      if (ad !== !!this.player.ad?.()) {
+        ad = !ad
+        if (!ad && this.onAd) {
+          this.pause()
+          return this.onAd(false)
+        }
+        this.onAd?.(true)
+      }
       this.onTick?.(t)
       const playing = this.player.playing()
       if (playing) this.seen = true
@@ -111,7 +129,7 @@ export class RangePlayer {
       // The media stopped, or its clock froze, just short of the end without an "ended" event
       // (WebKit's media clock can stall there): that's the end too.
       const nearEnd = Number.isFinite(this.to) && t >= this.to - 0.5
-      if (this.seen && nearEnd && (!playing || now - movedAt > 1000)) return this.finish()
+      if (this.seen && nearEnd && !ad && (!playing || now - movedAt > 1000)) return this.finish()
       this.raf = requestAnimationFrame(step)
     }
     this.raf = requestAnimationFrame(step)
@@ -121,6 +139,7 @@ export class RangePlayer {
     this.pause()
     this.onTick = null
     this.onStop = null
+    this.onAd = null
     this.player.onEnded = null
   }
 }

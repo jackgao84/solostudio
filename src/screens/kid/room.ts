@@ -29,13 +29,14 @@ import { lightOn } from '../../audio/sfx'
 import { say } from '../../audio/voice'
 import { KID_COPY } from '../../content/kid'
 import { roomHint, roomStepHint } from '../../content/narration'
-import type { Player } from '../../media/player'
+import { busy, type Player } from '../../media/player'
 import { RepLoop, cueTime } from '../../media/reploop'
 import { cleanPartName, defaultPartName, defaultSource, nextPartSpeed, partFinished, roomSources, sourceById, tickPart, videoName, type RoomSource } from '../../model/room'
 import { PART_SPEEDS, type MyPart } from '../../storage/schema'
 import { button } from '../../ui/components'
 import { CountInView } from '../../ui/countin'
 import { fill, h } from '../../ui/dom'
+import { bigVideo } from '../../ui/big-video'
 import { LoopButtons } from '../../ui/loop'
 import { Narrator } from '../../ui/narrator'
 import { herTrackPlayer, referencePlayer, trackArt } from '../../ui/video'
@@ -83,7 +84,8 @@ export const roomScreen: Screen = (root, { query }) => {
   // The session's cue: before her part's first go, or before the hint.
   let cue: string | null = inSession ? sessionCue() : null
 
-  const el = kidScreen(root, 'room', topbar(timer?.el ?? null))
+  const big = bigVideo()
+  const el = kidScreen(root, 'room', topbar(big.el, timer?.el ?? null))
 
   // ---- The head: the room's name, and the part she picked with its lamps ---------------------
   const partHead = h('div', { class: 'room-part', hidden: true })
@@ -107,7 +109,7 @@ export const roomScreen: Screen = (root, { query }) => {
   const didBtn = button(P.didIt, () => didIt(), { variant: 'primary', class: 'btn--huge' })
   const main = h('div', { class: 'answer main-actions' }, playBtn, inSession ? button(KID_COPY.session.next, () => sessionNext(), { class: 'btn--huge' }) : null, didBtn)
   const speedEl = h('p', { class: 'speed' })
-  const controls = h('div', { class: 'controls' }, countIn.el, button(P.slower, () => changeSpeed(-1), { variant: 'quiet' }), speedEl, button(P.faster, () => changeSpeed(1), { variant: 'quiet' }))
+  const controls = h('div', { class: 'controls' }, countIn.el, h('div', { class: 'controls__speed' }, button(P.slower, () => changeSpeed(-1), { variant: 'quiet' }), speedEl, button(P.faster, () => changeSpeed(1), { variant: 'quiet' })))
   const loopBtns = new LoopButtons(
     () => player?.time() ?? 0,
     (loop, why) => {
@@ -135,14 +137,14 @@ export const roomScreen: Screen = (root, { query }) => {
   const voiceSlot = h('div', { class: 'voice-slot' })
   let roomVoice: VoiceLevel = 'off'
 
-  el.append(
-    h(
-      'div',
-      { class: 'room' },
-      h('div', { class: 'room__main' }, playerArea, main, controls, voiceSlot, loopBtns.el, saveRow),
-      h('div', { class: 'room__side' }, hint, pick, partsList),
-    ),
+  const stage = h(
+    'div',
+    { class: 'room' },
+    h('div', { class: 'room__main' }, playerArea, main, controls, voiceSlot, loopBtns.el, saveRow),
+    h('div', { class: 'room__side' }, hint, pick, partsList),
   )
+  big.of(stage)
+  el.append(stage)
 
   function drawSpeed(): void {
     speedEl.textContent = fill(P.speed, { speed: Math.round(speed * 100) })
@@ -359,7 +361,7 @@ export const roomScreen: Screen = (root, { query }) => {
   function togglePlay(): void {
     if (!player) return
     if (loopBtns.loop) return rep?.toggle()
-    if (player.playing()) return player.pause()
+    if (busy(player)) return player.pause()
     const p = player
     void p.ready
       .then(() => {
@@ -410,7 +412,7 @@ export const roomScreen: Screen = (root, { query }) => {
 
   // Keep Play's word in step with what is happening.
   const tick = () => {
-    const on = !!rep?.active() || !!player?.playing()
+    const on = !!rep?.active() || (!!player && busy(player))
     const word = on ? P.pause : P.play
     if (playBtn.textContent !== word) playBtn.textContent = word
     raf = window.requestAnimationFrame(tick)
@@ -438,6 +440,7 @@ export const roomScreen: Screen = (root, { query }) => {
     narrator?.destroy()
     window.cancelAnimationFrame(raf)
     timer?.stop()
+    big.destroy()
     rep?.destroy()
     player?.destroy()
   }

@@ -102,7 +102,8 @@ export class LyricsView {
       this.lit = -1
       const el = this.lineEls[i]
       if (el) {
-        const top = el.offsetTop - this.el.clientHeight / 3
+        // A third of the way down, but all of it in sight when there is only room for a line or two.
+        const top = el.offsetTop - Math.max(0, Math.min(this.el.clientHeight / 3, this.el.clientHeight - el.offsetHeight))
         this.el.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
       }
     }

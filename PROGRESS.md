@@ -7,19 +7,15 @@
 
 ## Status
 
+- **Version 1.19.0 is built on the local branch `ads-and-big-video` (2026-12-30), not live and not pushed:** it waits for
+  YouTube's adverts, and has a Big video button (see "Version 1.19" below). It goes live only when the owner says so.
 - **Version 1.18.0 is live (2026-12-29), build 333f0d5**, pull request 14 with the owner's OK: singing in steps, and no show date
   needed (1.17.1). Merged after GitHub's iPad checks (run 52561637642) passed 454/454 the first time. The live site was checked in
   WebKit at iPad size, both ways up: `sing-steps`, `no-show-needed`, `one-page-setup` and `song-setup` 58/58; a browser that had
   1.17.0, moved onto the live files, was offered **New version**, took it, and its save is unchanged; the version line; one cache of
   375 files; no errors, and nothing sent off the site but to YouTube. YouTube's real player was tried on Sing along and one practice
-  step: it plays, the words light up, it stops at the end of the part. It also showed a fault with adverts (see "Known fault"
-  below). Not yet tried: a real iPad, a real child, a real microphone.
-- **Known fault, not fixed: YouTube's adverts are taken for the song.** Seen on the live site (2026-12-29) on Sing along and "From
-  memory, slow". While an advert plays, the player's state is -1 but `getCurrentTime` gives the advert's own time. `RangePlayer`
-  (`src/media/player.ts`, since November, not new in 1.18) goes by the time alone: it counts in, lights the words, and at the
-  part's end pauses the advert. The advert then stays frozen and the count-in goes round and round over it. Recordings only start
-  their music when the state is 1 or 3, so by reading the code an advert is not kept as her singing, but the go is lost (not tried
-  live). A fix would wait while the state is -1 and say so on screen; checks first, and the stand-in player needs an advert.
+  step: it plays, the words light up, it stops at the end of the part. It also showed a fault with adverts and one
+  with long verses, both put right in 1.19 (below). Not yet tried: a real iPad, a real child, a real microphone.
 - **Version 1.17.0 is live (2026-12-29), build 5fb0f6e**, pull request 13 with the owner's OK: songs first, and the count-in's
   "8" (see "Version 1.17" below). Merged after GitHub's iPad checks (run 52486434402) passed 414/414, the second run; the first
   found home running off the screen held sideways. The live site was checked in WebKit at iPad size, both ways up: a browser
@@ -210,6 +206,53 @@
     (Playwright's WebKit drops overrides on the navigator objects ~2 s after load); the offline and
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
+
+## Version 1.19: waiting for adverts, and Big video (built 2026-12-30, not live)
+
+The owner (2026-12-29): "the ads can be skipped? or is there a way to login youtube premium family which won't have ads? Is it
+easy to have the video playing full screen on the ipad?" and, to the offer of both, "Build both".
+
+- **What YouTube does** (measured on the live site): for the whole of an advert the player's state is -1 while `getCurrentTime`
+  runs with the advert's own time, from 0. Pause and play work on the advert; a seek during it is kept until after; then the state
+  goes 3, 1 at the place asked for. Until 1.18 the app took that time for the song: it counted in, lit the words and paused the
+  advert at the part's end, round and round.
+- **The app waits.** `model/song-clock.ts` holds the song's time while the state is -1, and calls it an advert when the clock runs
+  on in small steps. `Player.ad()` says `on` or `paused`; `RangePlayer` (`src/media/player.ts`) stops the song the moment the
+  advert is over and `RepLoop` counts in again. No line lights and no part ends during an advert. Under the video:
+  "An ad is on. Your video is next." The app neither skips nor hides adverts; YouTube's own Skip button stays hers to tap.
+- **Recording waits too** (`sing-stage.ts`): "Not recording yet. You sing after the ad.", then the count-in, then her go. It gives up
+  after 180 s. Stop during an advert goes back to the start.
+- **Big video** (`ui/big-video.ts`): on the practice steps, practice room, singing steps, tutorials, lessons and moves.
+  Solo Studio's own, not YouTube's full screen, so the words and buttons stay. Held sideways the video is about four times the
+  area, with the line she is on and the main buttons in a strip under it. **Small video** goes back. The player is never moved or loaded
+  again, and nothing is drawn over it.
+- **Long verses:** the words of a long verse scrolled wrongly, so lit lines went out of sight (lines 2, 5 and 8 of 16 on the live
+  1.18; that code is from November, so likely in every version before). `ui/lyrics.ts` now keeps the whole lit line in sight.
+- **Limits.** Held sideways, Big video leaves out the speed buttons on practice steps and in the practice room, Mark breaths, the words'
+  own buttons, the voice control and the loop's small moves: they are one tap away in the small view. It isn't remembered from step
+  to step. In Showtime and when filming, the song waits for an advert but there is no second count-in. An advert in the middle of
+  a video was never seen, so that part is a best guess. Whether YouTube Premium removes adverts inside the app was not tried.
+- **New checks, seen failing first:** unit `song-clock` (6); WebKit, both ways up, `ads` (8), `big-video` (14), `long-verse` (1).
+  `e2e/real-youtube.ts` is a stand-in player that behaves as measured above. While building, these new checks had mistakes of their own,
+  put right without changing what they expect: how they start (a missing argument, the wrong Play button, a wrong step name),
+  how they watch the count-in, and how long they wait. No earlier check was changed.
+- **Real YouTube, this build** (2026-12-30, WebKit, held sideways): 14 goes, 5 with a real advert (one on Listen and read, three in Big
+  video, one while recording with a made-up microphone). Each time the words waited and 5, 6, 7, 8 came again when the song began; the
+  recording then ran for the whole part. Pause and Play worked on the advert. For about a second, before the app is sure it is an
+  advert, the record page says Recording; that sound is thrown away. The 9 goes without one ran as before.
+
+- D72. Wait for adverts, never skip or cover them: YouTube's rules, and the words stay in time.
+- D73. Big video is the app's own layout, not YouTube's full screen, which would hide the words and the buttons.
+
+- **Checks on this build (2026-12-30):** types, build and voice check pass. Unit 991/991. WebKit 500/500, both ways up, the
+  recording and tracker specs among them, in eight parts one after the other. An earlier try, stopped part-way, ran while another
+  project's checks used the same Mac: `karaoke.spec.ts` "an unmarked karaoke video opens in the practice room" failed there, because
+  the 5-second practice clock ticked between its two readings of the save. It passed in the full run. It can happen again on a slow
+  machine, and is not from 1.19; the check was left as it is.
+- **Wide letters and other iPads (2026-12-30):** `big-video`, `ads`, `long-verse`, `sing-steps`, `karaoke`, `parts-path`, `reach`, `room`
+  and `sing` pass with Verdana, both ways up (134/134). `big-video` and `long-verse` pass on four more iPad sizes, from the mini to
+  the 12.9-inch, both ways up (120/120). Scratch copies, not kept.
+- **Not yet tried:** a real iPad, a real child, a real microphone.
 
 ## Version 1.18: singing in steps (live 2026-12-29, with 1.17.1 in it)
 

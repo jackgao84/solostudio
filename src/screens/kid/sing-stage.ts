@@ -11,7 +11,7 @@ import { KID_COPY } from '../../content/kid'
 import { runCountIn } from '../../media/countin-run'
 import { openEars, type Ears } from '../../media/ears'
 import { partMusic, type PartMusic } from '../../media/part-music'
-import { RangePlayer, type Player } from '../../media/player'
+import { busy, RangePlayer, type Player } from '../../media/player'
 import { soundPlayer, type SoundPlayer } from '../../media/sound-player'
 import { COUNT_IN_LEAD_MS } from '../../model/countin'
 import { joined, type Piece } from '../../model/take'
@@ -27,8 +27,10 @@ import { youTubeIn } from '../../ui/video'
 const S = KID_COPY.sing
 /** Her last note rings on after the music (ms). */
 const TAIL_MS = 700
-/** What a video may take before it plays: an advert, a slow connection (seconds). */
+/** What a video may take before it plays, on a slow connection (seconds). */
 const WAIT = 60
+/** The longest the microphone stays open for ads (seconds). */
+const AD_WAIT = 180
 /** A second tap on Stop doesn't start her next go (ms). */
 const NOT_YET = 500
 
@@ -106,7 +108,7 @@ export function singStage(o: SingStageOpts): SingStage {
 
   async function record(): Promise<void> {
     // She may have started it herself, to hear it first.
-    if (video?.playing()) video.pause()
+    if (video && busy(video)) video.pause()
     row.replaceChildren()
     tip.hidden = true
     now.className = 'sing-now'
@@ -120,6 +122,7 @@ export function singStage(o: SingStageOpts): SingStage {
     let cancelCount: (() => void) | null = null
     let frame = 0
     let tail = 0
+    let ad = false
     const put = () => {
       over = true
       cancelCount?.()
@@ -150,9 +153,8 @@ export function singStage(o: SingStageOpts): SingStage {
     if (over) return put()
     const clock = audioContext()!
     const rate = ears.rate
-    ears.to((samples, at) => pieces.push({ at, samples }))
-    now.textContent = ''
-    const counted = clock.currentTime
+    ears.to((samples, at) => void (ad || pieces.push({ at, samples })))
+    let counted = clock.currentTime
 
     async function finish(stopped: boolean, nothing: string = S.nothing): Promise<void> {
       if (over) return
@@ -190,12 +192,22 @@ export function singStage(o: SingStageOpts): SingStage {
       }
     }
     // Nor does a second tap on Record stop it again.
-    const stop = button(S.stop, () => (cancelCount ? (put(), ready(o.how, S.record, true)) : void finish(true)), { variant: 'primary', class: 'btn--huge', disabled: true })
+    const stop = button(S.stop, () => (cancelCount || ad ? (put(), ready(o.how, S.record, true)) : void finish(true)), { variant: 'primary', class: 'btn--huge', disabled: true })
     window.setTimeout(() => (stop.disabled = false), NOT_YET)
     row.replaceChildren(stop)
-    cancelCount = runCountIn(d.tempo.bpm, 1, (w) => count.show(w), () => {
-      cancelCount = null
-      if (over) return
+    /** Count her in, then her music. What the microphone heard before this, an ad say, isn't hers. */
+    const countHer = () => {
+      ad = false
+      pieces.length = 0
+      counted = clock.currentTime
+      now.className = 'sing-now'
+      now.textContent = ''
+      cancelCount = runCountIn(d.tempo.bpm, 1, (w) => count.show(w), () => {
+        cancelCount = null
+        if (!over) go()
+      })
+    }
+    const go = () => {
       now.textContent = KID_COPY.record.recording
       now.className = 'sing-now rec-dot'
       const ended = () => {
@@ -213,7 +225,7 @@ export function singStage(o: SingStageOpts): SingStage {
         follow()
       } else if (video) {
         const p = video
-        playing = new RangePlayer(p, from, to, 1)
+        playing ??= new RangePlayer(p, from, to, 1)
         let last = -Infinity
         playing.onTick = (t) => {
           lyrics?.update(t, 1)
@@ -223,11 +235,24 @@ export function singStage(o: SingStageOpts): SingStage {
           last = t
         }
         playing.onStop = ended
+        playing.onAd = (on) => {
+          window.clearTimeout(tail)
+          if (!on) return countHer()
+          // One in the middle of her song: what she has sung so far is hers.
+          if (musicAt != null) return void finish(true)
+          ad = true
+          now.className = 'sing-now'
+          now.textContent = S.afterAd
+          tail = window.setTimeout(() => (put(), ready(o.how)), AD_WAIT * 1000)
+        }
         void playing.playFromTop().then((ok) => ok || over || (put(), ready(S.nothing)))
-        // It may wait for an advert, but not for ever with the microphone open.
+        // It may take a while to load, but not for ever with the microphone open.
         tail = window.setTimeout(() => void finish(false), (to - from + WAIT) * 1000)
       }
-    })
+    }
+    // Still on an ad from before: that comes first, and then her count-in.
+    if (video?.ad?.()) go()
+    else countHer()
   }
 
   void (async () => {
