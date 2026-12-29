@@ -13,6 +13,10 @@
  * Version 1.13: one button for the day. Home is the big button (what comes first and how long; Carry on
  * part way through, at the place she left), the D-day, today's steps and More. The practice room, her
  * path, the other pages and Change the order wait behind More; once today is done they are simply there.
+ *
+ * Version 1.17: songs first. Her songs and the parts of the one she is on are at the top, so she picks
+ * what to practise; the big button still takes her through it. A show that is coming is one quiet line,
+ * and a few days after one home is ordinary practice again.
  */
 import { go, save, sectionsInOrder, today, update } from '../../app/ctx'
 import { begunToday, startSession, todaysItems } from '../../app/session'
@@ -36,9 +40,10 @@ import { laddersFor, routineIn, usesVoice } from '../../model/routine-type'
 import { button } from '../../ui/components'
 import { fill, h, type Child } from '../../ui/dom'
 import { icon, type IconName } from '../../ui/icons'
-import { homeMode } from '../../model/showday'
+import { homeMode, lookingBack } from '../../model/showday'
 import { kidScreen } from './common'
 import { showDayView } from './showday'
+import { songShelf } from './song-shelf'
 import { afterShowView, nextShowView } from './aftershow'
 
 const T = KID_COPY.today
@@ -54,8 +59,24 @@ function countdownText(days: number, show: string): string {
 }
 
 export const todayScreen: Screen = (root) => {
+  let stop = homeView(root, again)
+  return () => stop()
+
+  /** Another song is the one she is on: home again, for that song. */
+  function again(): void {
+    stop()
+    root.replaceChildren()
+    stop = homeView(root, again)
+    root.querySelector<HTMLElement>('.song-tile.is-current')?.focus()
+  }
+}
+
+function homeView(root: HTMLElement, again: () => void): () => void {
   const d = save()
   const t = today()
+  // The look back lasts a few days; then practice, whether or not there is another show (1.17).
+  const mode = homeMode(d, t) === 'afterShow' && !lookingBack(d, t) ? 'plan' : homeMode(d, t)
+  const coming = d.show && d.show.date >= t ? d.show : null
   const el = kidScreen(root, 'today')
   const updateSlot = h('div', { class: 'update-banner', hidden: true })
   const stopUpdates = onUpdateReady(() => {
@@ -69,8 +90,8 @@ export const todayScreen: Screen = (root) => {
   const hello = h('h1', { class: 'today__hello' }, d.profile.name ? fill(T.hello, { name: d.profile.name }) : T.helloNoName)
   const headText = h('div', { class: 'dday-row__text' })
   head.append(headText)
-  // The greeting: above everything on a practice day, beside the D-day on the show day and after it.
-  const practising = homeMode(d, t) !== 'showDay' && homeMode(d, t) !== 'afterShow'
+  // The greeting: above everything, or beside the D-day on the show day.
+  const practising = mode !== 'showDay'
   const greet = practising ? h('div', { class: 'home-hello' }, hello) : head
   if (practising) el.append(greet)
   else headText.append(hello)
@@ -88,6 +109,7 @@ export const todayScreen: Screen = (root) => {
       ),
     )
   }
+  if (practising) el.append(songShelf(t, again))
   el.append(top, updateSlot)
   const below = h('div', { class: 'home-below' })
   el.append(below)
@@ -110,7 +132,7 @@ export const todayScreen: Screen = (root) => {
 
   const showName = d.show?.name || T.showFallback
   // On the show date (version 1.5): the calm Show day page in place of the plan.
-  if (homeMode(d, t) === 'showDay') {
+  if (mode === 'showDay') {
     head.prepend(h('p', { class: 'dday' }, T.ddayToday))
     headText.append(h('p', { class: 'countdown' }, countdownText(0, showName)))
     top.append(head, showDayView({ tryEarly: false }))
@@ -123,29 +145,29 @@ export const todayScreen: Screen = (root) => {
   /** What More shows and hides (1.13); null on a day with no practice left, when it is all there. */
   let folds: ((open: boolean) => void)[] | null = null
   // From the day after the show (version 1.5): what she did to get there, her thoughts, the next show.
-  if (homeMode(d, t) === 'afterShow') {
-    top.append(h('div', { class: 'today__start' }, button(KID_COPY.room.open, () => go('/room'), { class: 'btn--huge room-go' })), head, ...afterShowView())
+  if (mode === 'afterShow') {
+    top.append(h('div', { class: 'today__start' }, button(KID_COPY.room.open, () => go('/room'), { class: 'btn--huge room-go' })), ...afterShowView())
     below.append(nextShowView())
   } else {
-    if (d.show) {
-      const dday = ddayLabel(daysBetween(t, d.show.date))
+    if (coming) {
+      const dday = ddayLabel(daysBetween(t, coming.date))
       if (dday) head.prepend(h('p', { class: 'dday' }, dday))
-      headText.append(h('p', { class: 'countdown' }, countdownText(daysBetween(t, d.show.date), showName)))
-    } else if (day) headText.append(h('p', { class: 'note' }, H.noDates))
-    if (day && d.show) headText.append(h('p', { class: 'phase' }, PHASE_COPY[day.phase].name))
+      headText.append(h('p', { class: 'countdown' }, countdownText(daysBetween(t, coming.date), showName)))
+    }
+    if (day && coming) headText.append(h('p', { class: 'phase' }, PHASE_COPY[day.phase].name))
     // One main action: the guided session through today's lessons.
     const items = todaysItems()
     // Version 1.13: the practice room is behind More, and the button says what comes first.
     if (items.length) folds = []
     top.append(h('div', { class: 'today__start' }, items.length && day ? startButton(day, items) : doneCard()))
-    top.append(head)
+    if (coming) top.append(head)
     if (day) top.append(blocksList(day.blocks, items))
     if (!d.tour.seen && day) below.append(tourCard())
     // The day before the show (version 1.5): what the day is for, in place of the light-day line and the phase.
-    if (day && d.show && day.daysToShow === 1) below.append(h('p', { class: 'day-before' }, T.dayBefore))
+    if (day && coming && day.daysToShow === 1) below.append(h('p', { class: 'day-before' }, T.dayBefore))
     else {
       if (day?.light && day.phase !== 'showDay') below.append(h('p', { class: 'light-day' }, T.lightDay))
-      if (day && d.show) about = d.routine === 'dance' ? DANCE_PHASE_ABOUT[day.phase] : PHASE_COPY[day.phase].about
+      if (day && coming) about = d.routine === 'dance' ? DANCE_PHASE_ABOUT[day.phase] : PHASE_COPY[day.phase].about
     }
     const checks = checksList(items)
     if (checks) below.append(checks)
@@ -160,12 +182,10 @@ export const todayScreen: Screen = (root) => {
     // Version 1.16: only when the routine uses her voice.
     usesVoice(routineIn(d)) ? place('sing', KID_COPY.nav.sing, '/sing') : null,
     place('film', KID_COPY.nav.clips, '/clips'),
-    // Version 1.6: her song library, once a grown-up has added a second song.
-    d.songs.length ? place('notes', KID_COPY.songs.nav, '/songs') : null,
     place('sound', KID_COPY.nav.sounds, '/sounds'),
   )
   const path = lessonPathView(save(), about)
-  if (homeMode(d, t) === 'afterShow') {
+  if (mode === 'afterShow') {
     below.append(path, pages, h('div', { class: 'row' }, gateButton()))
     return () => stopUpdates()
   }

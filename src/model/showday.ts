@@ -12,6 +12,7 @@ import { BLOCK_COPY } from '../content/blocks'
 import { KID_COPY } from '../content/kid'
 import type { SaveData, ShowtimeSettings } from '../storage/schema'
 import { fill } from '../ui/dom'
+import { daysBetween } from './dates'
 import { bowRoutine, showtimeRoutine, walkOnRoutine, type RoutineStep } from './routine'
 
 export type ShowDayStep = 'warmup' | 'mark' | 'walkon' | 'breathe' | 'excited'
@@ -31,6 +32,14 @@ export function homeMode(save: Pick<SaveData, 'show'>, today: string): HomeMode 
   if (!save.show) return 'plan'
   if (today === save.show.date) return 'showDay'
   return today > save.show.date ? 'afterShow' : 'plan'
+}
+
+/** How long home looks back after a show (version 1.17). */
+export const LOOK_BACK_DAYS = 3
+
+/** The few days after a show, when home is the look back; after them it is ordinary practice, next show or not. */
+export function lookingBack(save: Pick<SaveData, 'show'>, today: string): boolean {
+  return !!save.show && today > save.show.date && daysBetween(save.show.date, today) <= LOOK_BACK_DAYS
 }
 
 export function isShowDayStep(s: string | undefined): s is ShowDayStep {

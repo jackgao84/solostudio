@@ -7,9 +7,16 @@
 
 ## Status
 
-- **Version 1.16.0 is built on the branch `singing`, on this Mac only (2026-12-25): Sing** (see "Version 1.16"
-  below). It goes live when the owner says so. Before she uses it: about 20 minutes with it on her iPad
-  (SETUP.md, the list of what only an iPad can show).
+- **Version 1.17.0 is built, on the branch `songs-first`, on its way (2026-12-29)**: songs first, the count-in's "8"
+  (see "Version 1.17" below). It starts from `steady-sing-check`. Every check has passed here, and the
+  owner has listened to the new "8" and said go. Merge once every GitHub check has passed.
+- **Version 1.16.0 is live (2026-12-25), build 635453c**, pull request 12 with the owner's OK: Sing (see "Version 1.16"
+  below). Merged after GitHub's iPad checks (run 51709708318) passed 396/396 the first time (31 minutes). The live site was
+  checked in WebKit at iPad size, both ways up: a browser that had 1.15.0 was offered **New version**, took it, and its save
+  is unchanged; the version line; one cache of 375 files (361 clips); Sing under More; no errors and nothing sent off the
+  site. The `sing` and `tunes` specs against the live site: 35 of 36. The other one was a weak check, not the app, since
+  put right: see there. Not yet tried: a real iPad, a real child, a real song; nobody has listened to Studio sound. The owner's
+  20 minutes with it come before she uses it (SETUP.md).
 - **Version 1.15.0 is live (2026-12-24), build 0d52860**, pull request 11 with the owner's OK: moments to watch
   again (see "Version 1.15" below), and the steadier voice check. Merged after GitHub's iPad checks (run
   51619440292) passed 360/360 the first time, the 16 tracker checks among them on GitHub's Mac (9.2 minutes).
@@ -188,7 +195,50 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.16: Sing (built, not live)
+## Version 1.17: songs first
+
+The owner (2026-12-29): the count-in "will count 5-9, rather than 5,6,7,8 only"; the song selection "more prominent
+instead of so hidden"; kids should "use the app to manage their practice rather than focusing on the showcase, so no need
+to be so schedule focused now".
+
+- **The count-in.** The app always counted 5, 6, 7, 8. The recorded "8" said something heard as "nine" (an offline
+  transcriber gave "Fine", "Mine", "That's fine"; never "eight"). `npm run voice` needs a key that isn't on this Mac, so the
+  "8" is now cut, without re-encoding, from the good recording of the whole count, same voice: MP3 frames 37 to 53 of
+  `c513cab413e830ed.mp3`, with one silent frame in front for the bits they borrow. Same file name
+  (`071443ed07865dab.mp3`), 1880 bytes, 470 ms; the service worker sees a new hash and fetches it. **If `npm run voice` ever
+  records it again, listen to it:** the voice check compares names and sizes and can't hear a wrong word.
+- **Songs on home** (`src/screens/kid/song-shelf.ts`): a tile a song, the one she is on in green; a tap switches there
+  and then. At most four, then **All my songs (n)**. **Add a song** is a press and hold for a grown-up. Under them the
+  parts of her song with their stage lights, one tap from practising. My songs is gone from More.
+- **The show takes a back seat:** one small line under Start, only while a show is coming; with no date home says nothing
+  about one. The look back lasts three days (`LOOK_BACK_DAYS`), then home is ordinary practice from her path. Before,
+  home had no daily practice from the day after a show until a grown-up set the next one.
+- **Each song has its own day:** the steps of any song but the first carry its id (`…-rap~song-2`), so finishing one
+  song's day no longer marks the others done, and Carry on belongs to the song it was started on. The save is still
+  version 7.
+- **Known and left:** changing the order of today's steps in one song forgets the order set in another that day (it goes
+  back to the usual one). On the day of the update, ticks already made in a second song are asked for again. A new
+  song's setup page still counts the show date as a thing left to do, though it says it can be left out.
+  Held sideways with a show coming, a song with six parts puts the bottom edge of More just off the screen (18 px).
+- **New checks:** unit `songs-first` (7), WebKit `songs-first` (9). The unit ones were not seen failing first.
+- **Checks on this Mac (2026-12-29):** unit 963/963 in 77 files; type check, build and voice check (361 clips) pass; privacy scan
+  finds only no-reply addresses in the git log. Playwright WebKit 410/412 (206 tests, both ways up). A line of words on home
+  changed after that run; the 13 home specs ran again after it, 100/102. The two that failed, both times, were one check:
+- **One check changed, with the owner's OK (2026-12-29, 9938663):** `e2e/one-button-day.spec.ts`, now "home is her songs, one big
+  button, today's steps and More", counts the buttons on home. Songs on home broke it on purpose: her three parts and Add a
+  song are there too, 12 for 8. It was `day.blocks.length + 3`, now `day.blocks.length + 3 + save.sections.length + 1`; the rest
+  of it is as it was. After it, `one-button-day` and `songs-first` 32/32, both ways up.
+- **GitHub's first run (52480588111) found a real weakness:** 410 of 412 passed; the two that failed were
+  "an ordinary day fits on one screen" and "home is her songs, one big button …", both held sideways on Linux. Its font is wider, words wrapped, and More ended at 868
+  of 820. On the iPad's own font it fitted by a few px only. The app is fixed, not the checks: held sideways, "Tap a part to
+  practise it." sits beside the parts, Start is a little lower, and a step keeps to one line. More now ends at 756, and at 794 in
+  Verdana, which gives GitHub's number here to the pixel. A new check, seen failing first, holds that. The 13 home specs after it: 104/104.
+- **Not tried:** a real iPad, a real child. The owner has listened to the new "8" (2026-12-29): it sounds right.
+
+- D67. Home is for choosing what to practise. A show is one line on it, never the reason she can't practise.
+- D68. Home shows at most four songs, so Start stays on the first screen.
+
+## Version 1.16: Sing
 
 The owner (2026-12-25, "maybe start with singing, to give real feedback, build some sort of pitch measuring bar …,
 record her actual singing, and try to simulate studio type of enhancement") chose: **say higher or lower**, at most
@@ -258,6 +308,14 @@ own song's tunes in this version. That changes D59 and D62 **for singing only**.
   `vite build`, which doesn't check types: the type check stopped at `e2e/sing.spec.ts` line 376, a new check, where
   `tempo.bpm` may be null. Now `tempo.bpm!`, with the owner's OK (2026-12-25): the type check and `npm run build` pass, and
   the `sing` and `tunes` specs passed again after it, 36/36.
+- **A check that could fail by chance (found on the live site, 2026-12-25; changed with the owner's OK):** `e2e/sing.spec.ts`,
+  "a recording of another song says which", wrote the next save into storage while the app was open, then reloaded. The
+  practice-time counter ticks every 5 seconds and is written 150 ms later, or as the page closes: a check that writes in
+  between has its save written over, as it should be (8 of 8 when aimed there, 0 of 10 beside it). It also reloaded while the
+  Studio sound worker was still loading, which WebKit reports as an error. Now it waits for "My voice sooner" and writes with
+  the app closed (`seedSave`), as every other check that writes a save does. After it: `sing` and `tunes` 36/36 on this Mac and
+  36/36 against the live site, and this one 10 of 10 more there. **On the local branch `steady-sing-check`, not pushed: start
+  the next update from it.** It changes nothing in the app.
 
 - D63. Singing is the one place where the app says which way: higher or lower, never by how much, two places at most.
 - D64. Never while music plays. Record my voice records and says nothing about how it went.

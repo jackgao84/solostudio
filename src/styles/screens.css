@@ -2193,7 +2193,7 @@ html[data-theme='mint'] {
 /* Today: one slim row a step, and the whole row is its button. */
 .today-lessons .blocks {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr));
   gap: 8px;
   margin: 8px 0 0;
 }
@@ -2278,6 +2278,132 @@ html[data-theme='mint'] {
   padding-inline: 20px;
 }
 
+/* Songs first (version 1.17): her songs as big tiles, then the parts of the one she is on. */
+.home-songs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.home-songs h2 {
+  margin: 0;
+}
+
+.song-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.song-tile,
+.song-add,
+.song-all {
+  min-height: 84px;
+  border-radius: var(--radius);
+}
+
+.song-tile {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.song-tile__words,
+.song-add .hold__label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.song-tile__name {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.song-tile__how,
+.song-add__how {
+  color: var(--muted);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.song-tile.is-current {
+  border: 2px solid var(--lime);
+  background: color-mix(in srgb, var(--lime) 14%, var(--panel));
+}
+
+.song-tile.is-current .icon,
+.song-tile.is-current .song-tile__how {
+  color: var(--lime);
+}
+
+.song-add {
+  border-style: dashed;
+}
+
+.song-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+  gap: 10px;
+}
+
+.song-part {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  min-height: 72px;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+.song-part__lights {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+}
+
+.song-part__lights .lamp {
+  flex: 0 1 9px;
+  min-width: 0;
+  border-width: 1px;
+}
+
+.song-pick .note {
+  margin: 0 0 6px;
+}
+
+.song-pick--none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+.song-pick--none .note {
+  margin: 0;
+}
+
+/* A show that is coming is one quiet line on a practice day. */
+.home-top .dday-row:not(:has(.today__hello)) :is(.dday, .countdown, .phase) {
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.home-top .dday-row:not(:has(.today__hello)) .dday {
+  padding: 0 10px;
+  border: 1px solid currentcolor;
+  background: none;
+  box-shadow: none;
+}
+
 /* On its side, the iPad is wide and short: more across, less down. */
 @media (min-width: 1000px) {
   .home-hello .today__hello {
@@ -2302,9 +2428,56 @@ html[data-theme='mint'] {
 /* One button for the day (version 1.13): as wide as the page, saying what comes first. */
 .home-top .today__start .btn--primary {
   max-width: none;
-  min-height: 132px;
+  min-height: 116px;
   flex-direction: column;
   gap: 6px;
+}
+
+/* On its side there is less height: the words sit beside the parts, and a step keeps to one line even in a wide
+   font, so More stays on screen (1.17). */
+@media (min-width: 1000px) {
+  .home-top .today__start .btn--primary {
+    min-height: 100px;
+    padding-block: 10px;
+  }
+
+  .song-tile {
+    padding-inline: 12px 6px;
+  }
+
+  .song-tile__how {
+    white-space: nowrap;
+  }
+
+  .song-pick:not(.song-pick--none) {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+  }
+
+  .song-pick:not(.song-pick--none) .note {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.25;
+  }
+
+  .song-parts {
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  }
+
+  .today-lessons .block__go {
+    gap: 10px;
+    padding-inline: 10px 14px;
+  }
+
+  .today-lessons .block__go .block__info {
+    column-gap: 10px;
+  }
+
+  .today-lessons .block__go .block__title {
+    font-size: 24px;
+  }
 }
 
 .start-line {
