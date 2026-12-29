@@ -226,13 +226,18 @@ existing check disagrees with the change, bring it to me first."
   grown-ups' home. The date can still be added on the same pages; its bar shows only while a show is coming (5 bars, or 6).
   Setup no longer opens the date step by itself: a button offers it.
 - **New checks, seen failing first:** unit `no-show-needed` (4), WebKit `no-show-needed` (4, both ways up).
-- **Checks so far (2026-12-29):** unit 967/967 in 78 files, types and build pass. The new WebKit checks passed 8/8, then the
-  show's heading changed, and they have not passed again since. The whole WebKit run stopped being worth anything after 177
-  passes: this Mac ran out of memory (load over 100, no page would load). **To do after a restart: run it all again.**
-- **Existing checks that disagree, unchanged, to bring to the owner:** `e2e/one-page-setup.spec.ts` line 67 wants "2 things
-  left" without a date (confirmed, both ways up). Expected from reading them, not run yet: line 77 there; `e2e/song-setup.spec.ts`
-  ("2 of 6 done", "5 of 6 done" without a date); `e2e/wizard.spec.ts` ("Carry on setting up", and All the steps, on a song that is
-  now all set).
+- **Checks (2026-12-29):** types and build pass, unit 967/967 in 78 files. The whole WebKit run in small parts, one browser each:
+  416 of 422. The other 6 are the three checks below, both ways up, each stopping at the line named there. (An earlier run ran
+  this Mac out of memory with 6 browsers at once and is worth nothing.)
+- **Existing checks that disagree: unchanged, waiting for the owner.** Six lines in three files. With these exact changes, tried
+  on copies outside the repo, all three files pass (22/22, both ways up):
+  - `e2e/one-page-setup.spec.ts`, "one page from the song's name to all set". The title's "one tap and the show date" becomes
+    "one tap, and a show date if there is one". Line 67: "2 things left" becomes "1 thing left". Line 77: "1 thing left"
+    becomes "All set: she can practise this song now."
+  - `e2e/song-setup.spec.ts`, "from a song's name to ready to practise". Line 56: "2 of 6 done" becomes "2 of 5 done". Line 70:
+    "5 of 6 done" becomes "5 of 5 done".
+  - `e2e/wizard.spec.ts`, "a fresh iPad". Line 86: the button "Carry on setting up" becomes "Set up: check or change", which is
+    what the grown-ups' home says for a song that is all set.
 
 - D69. A song never needs a show. A date is something extra, never something left to do.
 
