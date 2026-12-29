@@ -1,5 +1,5 @@
 /**
- * Tunes for singing (version 1.16): what Line by line plays to her and draws. The app finds them by itself when
+ * Tunes for singing (version 1.16): what Learn the tune plays to her and draws. The app finds them by itself when
  * there is a guide file (the voice on its own, or a full mix beside her karaoke); otherwise a grown-up who plays
  * taps a line on the keys, or sings it twice. She never sees a tune until a grown-up has heard it and kept it.
  * All of it is optional, and each part opens in place, so nothing half done is lost.
@@ -130,7 +130,7 @@ export const tunesScreen: Screen = (root) => {
     h(
       'section',
       { class: 'card stack' },
-      h('p', null, 'For Line by line in Sing: soft tones play a line, she sings it back, and the app shows where the tune goes higher or lower. A line is only used once you have heard its tune here and kept it.'),
+      h('p', null, 'For Learn the tune in Sing: soft tones play a line, she sings it back, and the app shows where the tune goes higher or lower. A line is only used once you have heard its tune here and kept it.'),
       h('p', { class: 'note' }, 'This page is optional. Copy the tune and Record my voice work without it.'),
       news,
     ),

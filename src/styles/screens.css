@@ -3499,6 +3499,167 @@ html[data-theme='sunset'] .tune {
   transform: scaleX(var(--p, 0));
 }
 
+/* The steps of singing a part (1.18): numbered, always all there, the one she is on lit. */
+.sing-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0 16px;
+}
+.sing-steps__step {
+  flex: 1 1 0;
+  min-width: max-content;
+  min-height: 56px;
+  padding: 6px 16px;
+  gap: 10px;
+  justify-content: flex-start;
+  opacity: 1;
+}
+.sing-steps__n {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  background: var(--panel-strong);
+  font-weight: 700;
+}
+.sing-steps__step[aria-current='step'] {
+  border-color: var(--lime);
+  box-shadow: 0 0 14px rgba(198, 255, 107, 0.35);
+}
+.sing-steps__step[aria-current='step'] .sing-steps__n {
+  background: var(--lime);
+  color: #14101f;
+}
+.sing-how {
+  margin: 0 0 14px;
+}
+/* Making a loop: her lines are the buttons, so they come first. The video is small (never under 200 by 200) with
+   what to do beside it, or above the buttons when held sideways; and room is kept for all of it from the start. */
+.loop-pick .player-col {
+  display: grid;
+  grid-template-columns: 356px minmax(0, 1fr);
+  gap: 12px 20px;
+  align-items: start;
+}
+.loop-pick .player-col > .player-area {
+  max-height: 200px;
+}
+.loop-pick .yt-frame {
+  width: 356px;
+  height: 200px;
+  min-height: 200px;
+}
+.loop-pick .track-area > * {
+  height: 200px;
+}
+.loop-pick .sing-now {
+  min-height: 2.8em;
+}
+.loop-pick .sing-ctl {
+  scroll-margin: 16px;
+}
+.loop-pick .sing-row {
+  align-content: start;
+  min-height: 146px;
+}
+.loop-pick .sing-row .btn {
+  padding-inline: 22px;
+}
+.loop-pick .sing-nudges {
+  order: 3;
+  grid-column: 1 / -1;
+  min-height: 96px;
+}
+@media (orientation: landscape) and (min-width: 900px) {
+  .loop-pick .player-col {
+    grid-template-columns: minmax(0, 1fr);
+    position: sticky;
+    top: 12px;
+  }
+  .loop-pick .sing-now {
+    min-height: 1.4em;
+  }
+  .loop-pick .sing-row {
+    min-height: 76px;
+  }
+  .loop-pick .sing-nudges {
+    min-height: 130px;
+  }
+}
+.loop-lines {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.loop-line {
+  justify-content: flex-start;
+  min-height: 60px;
+  padding: 10px 18px;
+  font-size: 1.2em;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  white-space: normal;
+}
+.loop-line[aria-pressed='true'] {
+  border-color: var(--lime);
+  background: rgba(198, 255, 107, 0.18);
+}
+.loop-line.is-active {
+  box-shadow: inset 8px 0 0 var(--cyan);
+}
+.sing-nudges {
+  align-items: center;
+  gap: 8px 20px;
+}
+.sing-nudges > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.sing-loops__list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sing-loops[hidden] {
+  display: none;
+}
+.sing-loops:not([hidden]) + .sing-make {
+  margin-top: 24px;
+}
+.sing-loop-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.sing-loop-row__what p {
+  margin: 0;
+}
+.sing-loop-row__name {
+  font-size: 1.15em;
+  font-weight: 700;
+}
+.sing-loop__head {
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.sing-loop__name {
+  margin: 0;
+}
+/* Recording her voice, on the practice steps. */
+.record-voice {
+  min-height: 48px;
+  border-color: var(--pink);
+}
+
 /* Tunes for singing (1.16, grown-ups): lines to open, and a few piano keys. */
 .tune-line {
   display: flex;

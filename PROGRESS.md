@@ -198,24 +198,33 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Next: singing practice in steps (planned 2026-12-29, nothing built)
+## Version 1.18: singing in steps (local branch `singing-steps`, on top of `no-show-needed`, not pushed)
 
 The owner (2026-12-29): in a practice session, "say singing, I don't see where the record button is. Can this be more
 systematic, eg practice from a sing along, and then use the karaoke version to record, can be line by line and kids can hear
 themselves"; and "line by line let kids set it up themselves, let them pick what to loop, and save the loop and then
 practice the loop, make the instruction and interface clear though". Not to go live until the owner says so.
 
-- **Today:** her voice is recorded only under More, Sing, a part, Record my voice. When a part has tunes kept, that page opens
-  on Line by line and the button is a small one at the top. The practice steps themselves have no way to record a voice.
-- **The plan:** one singing page for each part, with three numbered steps always on show. **1 Sing along:** the version
-  with the singer, words lighting up. **2 My loops:** she taps the first line and the last line she wants, hears it, saves it;
-  then the count-in, the karaoke plays that loop, she is recorded, and it plays straight back; Again, or the next loop.
-  **3 Record it all:** the whole part, kept in My clips. The practice steps of a part get a Record my voice button too.
-- **To build on:** `MyPart` and `LoopButtons` (the practice room's saved loops), `sing-record.ts`, `sing-back.ts`, `take-store.ts`.
-  Where the lines have no times, Loop start and Loop end as in the practice room.
+- **Every part has the same numbered steps**, always on show, the one she is on lit (`sing-steps.ts`): Sing along, My loops,
+  Record it all. A part with kept tunes has Learn the tune (was Line by line) before them. `/sing` opens a part on its first.
+- **1 Sing along** (`sing-along.ts`): the guide file with the singer turned up; or the video with the singer, in its place
+  with the words lighting up; or, when nobody has marked her part on it, from 5 s before its place on her music, with Loop
+  start and Loop end and no words lit; or her own music, saying there is no singer yet.
+- **2 My loops** (`sing-loops.ts`, `model/sing-loops.ts`): she taps the first and last line, hears it, moves an end if it
+  is a little out, saves it (named for her: "Verse 1, lines 2 to 4"). Then the count-in, her music from 1.5 s before, she is
+  recorded, and it plays straight back by itself. A loop is an ordinary `MyPart`, so the practice room has it too and the save
+  stays at version 7. A part with no lines, or no place in the song, has Loop start and Loop end.
+- **3 Record it all**: the record page of 1.16, unchanged but for the steps. The recording itself moved out of it into
+  `sing-stage.ts`, which the loops use too; the 1.16 checks pass on it unchanged.
+- **Record my voice** is on every rap and together step, in the practice room's too; Back to my practice returns to that step.
 - **Limits:** a web page can't record YouTube's sound, so with a karaoke video she hears her voice alone, or with the music
-  the microphone picked up if she wears no headphones. With a karaoke file on the iPad the two are put together in time.
-  D64 stays: with music playing the app says nothing about how she sang.
+  the microphone picked up if she wears no headphones. With a file the two are put together in time. Loops keep the music's
+  times: lining the song up again doesn't move them.
+- **New checks, seen failing first:** unit `sing-loops` (18), WebKit `sing-steps` (16, both ways up).
+
+- D70. The same steps for every part, and one line that always says the next thing to do.
+- D71. Goes at a loop are never kept, so they push nothing out of My clips. D64 stays: with music on, nothing is said about
+  how she sang.
 
 ## Version 1.17.1: no show needed (local branch `no-show-needed`, not pushed)
 

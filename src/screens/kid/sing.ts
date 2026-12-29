@@ -1,6 +1,7 @@
 /**
  * Sing (version 1.16): copying short tunes, which needs nothing set up, and the parts of her song. A part opens
- * on Line by line when a grown-up has kept tunes for it, and on recording her voice when not.
+ * on the first of its steps (version 1.18): learning the tune line by line when a grown-up has kept one for it,
+ * and singing along when not.
  */
 import { go, save, sectionsInOrder } from '../../app/ctx'
 import { me } from '../../app/profiles'
@@ -8,12 +9,14 @@ import type { Screen } from '../../app/router'
 import { KID_COPY } from '../../content/kid'
 import { copyTune, HOME, nextHome, TUNES } from '../../model/copy-tune'
 import { usesVoice, routineIn } from '../../model/routine-type'
+import { singSteps } from '../../model/sing-loops'
 import { spanOf } from '../../model/timing'
 import { inHerOctave, tuned } from '../../model/tunes-kept'
 import { button } from '../../ui/components'
 import { h } from '../../ui/dom'
 import { kidScreen, topbar } from './common'
 import { singRecordScreen } from './sing-record'
+import { singTop, stepBar } from './sing-steps'
 import { singTurns } from './sing-turns'
 
 const S = KID_COPY.sing
@@ -32,7 +35,8 @@ export const singScreen: Screen = (root) => {
       'section',
       { class: 'card stack' },
       h('h2', null, S.yourSong),
-      parts.length ? h('div', { class: 'row sing-parts' }, ...parts.map((s) => button(s.name, () => go(`/sing/${s.id}`), { class: 'btn--big' }))) : h('p', { class: 'note' }, S.noParts),
+      parts.length ? h('p', null, S.partsHow) : null,
+      parts.length ? h('div', { class: 'row sing-parts' }, ...parts.map((s) => button(s.name, () => go(singSteps(s)[0].to), { class: 'btn--big' }))) : h('p', { class: 'note' }, S.noParts),
     ),
   )
 }
@@ -61,7 +65,7 @@ export const singPartScreen: Screen = (root, ctx) => {
   const record = () => go(`/sing/${section.id}/record`)
   // Only when there is something to sing it with.
   const music = (!!save().track.mediaId || !!save().track.standInYoutubeId) && !!spanOf(section.track)
-  const el = kidScreen(root, 'sing-lines', topbar(button(S.title, () => go('/sing')), music ? button(S.record, record) : null), h('h1', null, section.name), h('p', { class: 'note' }, S.lineHow))
+  const el = kidScreen(root, 'sing-lines', singTop(), h('h1', null, section.name), stepBar(section, 'tune'), h('p', { class: 'note' }, S.lineHow))
   return singTurns(el, {
     total: lines.length,
     item: (n) => ({ notes: inHerOctave(lines[n].tune!.notes), line: lines[n] }),
