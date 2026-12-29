@@ -8,8 +8,8 @@
 ## Status
 
 - **Version 1.17.0 is built, on the local branch `songs-first`, not pushed (2026-12-29)**: songs first, the count-in's "8"
-  (see "Version 1.17" below). It starts from `steady-sing-check`. Waiting for the owner: the OK to change one check, a listen
-  to the new "8", then the go to push.
+  (see "Version 1.17" below). It starts from `steady-sing-check`. Every check has passed. Waiting for the
+  owner: a listen to the new "8", then the go to push.
 - **Version 1.16.0 is live (2026-12-25), build 635453c**, pull request 12 with the owner's OK: Sing (see "Version 1.16"
   below). Merged after GitHub's iPad checks (run 51709708318) passed 396/396 the first time (31 minutes). The live site was
   checked in WebKit at iPad size, both ways up: a browser that had 1.15.0 was offered **New version**, took it, and its save
@@ -223,11 +223,11 @@ to be so schedule focused now".
 - **New checks:** unit `songs-first` (7), WebKit `songs-first` (8). The unit ones were not seen failing first.
 - **Checks on this Mac (2026-12-29):** unit 963/963 in 77 files; type check, build and voice check (361 clips) pass; privacy scan
   finds only no-reply addresses in the git log. Playwright WebKit 410/412 (206 tests, both ways up). A line of words on home
-  changed after that run; the 13 home specs ran again after it, 100/102. The two that fail, both times, are one check:
-- **One check waits for the owner's OK, not changed:** `e2e/one-button-day.spec.ts` line 47, "home is one big button, today's
-  steps and More", counts the buttons on home ("nothing else to choose from"). Songs on home break that on purpose: her three
-  parts and Add a song are there too, 12 for 8. Proposed: `day.blocks.length + 3 + save.sections.length + 1`, and the title
-  and comment to match. Tried on a copy: it passes both ways up, everything still on one screen.
+  changed after that run; the 13 home specs ran again after it, 100/102. The two that failed, both times, were one check:
+- **One check changed, with the owner's OK (2026-12-29, 9938663):** `e2e/one-button-day.spec.ts`, now "home is her songs, one big
+  button, today's steps and More", counts the buttons on home. Songs on home broke it on purpose: her three parts and Add a
+  song are there too, 12 for 8. It was `day.blocks.length + 3`, now `day.blocks.length + 3 + save.sections.length + 1`; the rest
+  of it is as it was. After it, `one-button-day` and `songs-first` 32/32, both ways up.
 - **Not tried:** a real iPad, a real child. Nobody has listened to the new "8": it was checked by transcript and loudness.
 
 - D67. Home is for choosing what to practise. A show is one line on it, never the reason she can't practise.
