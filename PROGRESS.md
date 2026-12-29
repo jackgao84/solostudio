@@ -7,9 +7,9 @@
 
 ## Status
 
-- **Version 1.17.0 is built, on the local branch `songs-first`, not pushed (2026-12-29)**: songs first, the count-in's "8"
-  (see "Version 1.17" below). It starts from `steady-sing-check`. Every check has passed. Waiting for the
-  owner: a listen to the new "8", then the go to push.
+- **Version 1.17.0 is built, on the branch `songs-first`, on its way (2026-12-29)**: songs first, the count-in's "8"
+  (see "Version 1.17" below). It starts from `steady-sing-check`. Every check has passed here, and the
+  owner has listened to the new "8" and said go. Merge once every GitHub check has passed.
 - **Version 1.16.0 is live (2026-12-25), build 635453c**, pull request 12 with the owner's OK: Sing (see "Version 1.16"
   below). Merged after GitHub's iPad checks (run 51709708318) passed 396/396 the first time (31 minutes). The live site was
   checked in WebKit at iPad size, both ways up: a browser that had 1.15.0 was offered **New version**, took it, and its save
@@ -228,7 +228,7 @@ to be so schedule focused now".
   button, today's steps and More", counts the buttons on home. Songs on home broke it on purpose: her three parts and Add a
   song are there too, 12 for 8. It was `day.blocks.length + 3`, now `day.blocks.length + 3 + save.sections.length + 1`; the rest
   of it is as it was. After it, `one-button-day` and `songs-first` 32/32, both ways up.
-- **Not tried:** a real iPad, a real child. Nobody has listened to the new "8": it was checked by transcript and loudness.
+- **Not tried:** a real iPad, a real child. The owner has listened to the new "8" (2026-12-29): it sounds right.
 
 - D67. Home is for choosing what to practise. A show is one line on it, never the reason she can't practise.
 - D68. Home shows at most four songs, so Start stays on the first screen.
