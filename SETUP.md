@@ -26,7 +26,8 @@ open it; it locks again as soon as you leave).
 - **A new song** (version 1.9): tap **New song** and type the song and its singer. The app finds its
   videos on YouTube and fills them in, one of each kind, and finds the words with their times on
   lrclib.net, a free lyrics site, already split into sections. What is left is on that same page: play the
-  music and tap once, right as the first words would start, then set the show date. Tap **Hear the
+  music and tap once, right as the first words would start. Then it says **All set**. If there is a
+  show, add its date there too; a song doesn't need one. Tap **Hear the
   Chorus** to check. The videos are folded away under **See or change them**. The first time, it asks for your
   free YouTube key (see "Your own YouTube key" below); **Start it without videos** skips that.
   - **The music** is the karaoke video it found. It needs the internet and may show an advert first. For

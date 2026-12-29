@@ -95,7 +95,8 @@ headset mic while dancing, at a showcase and again at a talent show.
   their times, from lrclib.net (a free lyrics site), split into named sections; the karaoke video found
   is her music until a file is loaded. One tap as the first words start lines everything up. Korean
   lines are written the way they sound. The karaoke video picked is the one as long as the song, and
-  everything left to do is on one page: the tap, then the show date (1.12). **Find a video** and **Find another** search YouTube for one
+  everything left to do is on one page: the tap (1.12). A show date is optional; a song is all set without
+  one (1.17.1). **Find a video** and **Find another** search YouTube for one
   video at a time: for a song she has, a lesson or a move.
 - **Her video in time with the demo** (1.14): add a practice video from Photos (or film one in the app)
   and it plays beside her teacher's demo, or a YouTube dance, at the same moment of the song, at any

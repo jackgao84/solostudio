@@ -198,6 +198,44 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
+## Next: singing practice in steps (planned 2026-12-29, nothing built)
+
+The owner (2026-12-29): in a practice session, "say singing, I don't see where the record button is. Can this be more
+systematic, eg practice from a sing along, and then use the karaoke version to record, can be line by line and kids can hear
+themselves"; and "line by line let kids set it up themselves, let them pick what to loop, and save the loop and then
+practice the loop, make the instruction and interface clear though". Not to go live until the owner says so.
+
+- **Today:** her voice is recorded only under More, Sing, a part, Record my voice. When a part has tunes kept, that page opens
+  on Line by line and the button is a small one at the top. The practice steps themselves have no way to record a voice.
+- **The plan:** one singing page for each part, with three numbered steps always on show. **1 Sing along:** the version
+  with the singer, words lighting up. **2 My loops:** she taps the first line and the last line she wants, hears it, saves it;
+  then the count-in, the karaoke plays that loop, she is recorded, and it plays straight back; Again, or the next loop.
+  **3 Record it all:** the whole part, kept in My clips. The practice steps of a part get a Record my voice button too.
+- **To build on:** `MyPart` and `LoopButtons` (the practice room's saved loops), `sing-record.ts`, `sing-back.ts`, `take-store.ts`.
+  Where the lines have no times, Loop start and Loop end as in the practice room.
+- **Limits:** a web page can't record YouTube's sound, so with a karaoke video she hears her voice alone, or with the music
+  the microphone picked up if she wears no headphones. With a karaoke file on the iPad the two are put together in time.
+  D64 stays: with music playing the app says nothing about how she sang.
+
+## Version 1.17.1: no show needed (local branch `no-show-needed`, not pushed)
+
+The owner (2026-12-29): "a new song should count as \"all set\" without a show date. There's no need to require one. If an
+existing check disagrees with the change, bring it to me first."
+
+- A song is all set with its music, her lines and where each section starts, on the new song's page, in setup and on the
+  grown-ups' home. The date can still be added on the same pages; its bar shows only while a show is coming (5 bars, or 6).
+  Setup no longer opens the date step by itself: a button offers it.
+- **New checks, seen failing first:** unit `no-show-needed` (4), WebKit `no-show-needed` (4, both ways up).
+- **Checks so far (2026-12-29):** unit 967/967 in 78 files, types and build pass. The new WebKit checks passed 8/8, then the
+  show's heading changed, and they have not passed again since. The whole WebKit run stopped being worth anything after 177
+  passes: this Mac ran out of memory (load over 100, no page would load). **To do after a restart: run it all again.**
+- **Existing checks that disagree, unchanged, to bring to the owner:** `e2e/one-page-setup.spec.ts` line 67 wants "2 things
+  left" without a date (confirmed, both ways up). Expected from reading them, not run yet: line 77 there; `e2e/song-setup.spec.ts`
+  ("2 of 6 done", "5 of 6 done" without a date); `e2e/wizard.spec.ts` ("Carry on setting up", and All the steps, on a song that is
+  now all set).
+
+- D69. A song never needs a show. A date is something extra, never something left to do.
+
 ## Version 1.17: songs first (live 2026-12-29)
 
 The owner (2026-12-29): the count-in "will count 5-9, rather than 5,6,7,8 only"; the song selection "more prominent
