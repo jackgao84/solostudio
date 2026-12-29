@@ -7,8 +7,8 @@
 
 ## Status
 
-- **Version 1.19.0 is built on the local branch `ads-and-big-video` (2026-12-30), not live and not pushed:** it waits for
-  YouTube's adverts, and has a Big video button (see "Version 1.19" below). It goes live only when the owner says so.
+- **Version 1.19.0 has the owner's OK to go live (2026-12-30: "Go live on the newest solostudio")**, once every GitHub check on
+  its pull request has passed: it waits for YouTube's adverts, and has a Big video button (see "Version 1.19" below).
 - **Version 1.18.0 is live (2026-12-29), build 333f0d5**, pull request 14 with the owner's OK: singing in steps, and no show date
   needed (1.17.1). Merged after GitHub's iPad checks (run 52561637642) passed 454/454 the first time. The live site was checked in
   WebKit at iPad size, both ways up: `sing-steps`, `no-show-needed`, `one-page-setup` and `song-setup` 58/58; a browser that had
@@ -207,7 +207,7 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.19: waiting for adverts, and Big video (built 2026-12-30, not live)
+## Version 1.19: waiting for adverts, and Big video (2026-12-30, with the owner's OK)
 
 The owner (2026-12-29): "the ads can be skipped? or is there a way to login youtube premium family which won't have ads? Is it
 easy to have the video playing full screen on the ipad?" and, to the offer of both, "Build both".
