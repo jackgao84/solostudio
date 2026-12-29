@@ -104,6 +104,8 @@ function loopMaker(section: Section, made: (id: string) => void): { el: HTMLElem
 
   const area = h('div', { class: 'player-area' })
   const now = h('p', { class: 'sing-now', role: 'status' })
+  // Room for the longest of what it says, whatever the letters: no line may move under her finger.
+  const says = h('div', { class: 'loop-says' }, now, ...(starts ? [S.pickFirst, S.pickLast, S.picked] : []).map((t) => h('p', { class: 'loop-says__room is-room', 'aria-hidden': 'true' }, t)))
   const row = h('div', { class: 'row sing-row' })
   const nudges = h('div', { class: 'row sing-nudges' })
   const lines = starts ? section.lines.map((l, i) => button(l.lyric, () => pick(i), { class: `loop-line${l.lang === 'ko' ? ' is-ko' : ''}` })) : []
@@ -120,7 +122,7 @@ function loopMaker(section: Section, made: (id: string) => void): { el: HTMLElem
   const el = h(
     'div',
     { class: `stage${starts ? ' has-side loop-pick' : ''}` },
-    h('div', { class: 'player-col' }, area, h('div', { class: 'sing-ctl' }, now, row, byHand?.el ?? null), starts ? nudges : null),
+    h('div', { class: 'player-col' }, area, h('div', { class: 'sing-ctl' }, says, row, byHand?.el ?? null), starts ? nudges : null),
     starts ? h('div', { class: 'side loop-lines' }, ...lines) : null,
   )
 
@@ -138,7 +140,7 @@ function loopMaker(section: Section, made: (id: string) => void): { el: HTMLElem
     }
     draw()
     // A long verse may have taken the buttons off the top of the screen: what to do next comes to her.
-    if (loop) now.parentElement!.scrollIntoView({ block: 'nearest' })
+    if (loop) says.parentElement!.scrollIntoView({ block: 'nearest' })
   }
   /** Her loop from just before its start, or (making one by hand) her music from where the part begins. */
   function play(): void {
@@ -159,16 +161,22 @@ function loopMaker(section: Section, made: (id: string) => void): { el: HTMLElem
     now.textContent = loop ? S.picked : !starts ? S.byHand : first == null ? S.pickFirst : S.pickLast
     const [a, b] = [Math.min(first ?? -1, last ?? first ?? -1), Math.max(first ?? -1, last ?? first ?? -1)]
     lines.forEach((l, i) => l.setAttribute('aria-pressed', first != null && i >= a && i <= b ? 'true' : 'false'))
-    const hear = button(hearing ? (loop ? S.stop : KID_COPY.practice.pause) : loop ? S.hear : KID_COPY.practice.play, play, { variant: loop ? undefined : 'primary', class: 'btn--big', disabled: !range })
+    // Making one by hand, she plays her music to find it; otherwise this is only ever for hearing her loop.
+    const finding = !starts && !loop
+    const [name, stop] = finding ? [KID_COPY.practice.play, KID_COPY.practice.pause] : [S.hear, S.stop]
+    const hear = button(hearing ? stop : name, play, { variant: finding ? 'primary' : undefined, class: 'btn--big', disabled: !range })
+    // With her lines as the buttons, what she can't use yet only leaves its place empty. By hand there is nothing to keep still.
+    const put = (el: HTMLElement, ready: boolean) => (el.classList.toggle('is-room', !ready), ready || starts ? [el] : [])
     row.replaceChildren(
-      ...(loop || !starts ? [hear] : []),
-      ...(loop ? [button(S.saveLoop, keep, { variant: 'primary', class: 'btn--big' })] : []),
-      ...(first != null ? [button(S.pickAgain, again, { variant: 'quiet' })] : []),
+      ...put(hear, !!loop || !starts),
+      ...put(button(S.saveLoop, keep, { variant: 'primary', class: 'btn--big' }), !!loop),
+      ...put(button(S.pickAgain, again, { variant: 'quiet' }), first != null),
     )
+    // By hand, the arrows are on Loop start and Loop end themselves.
     const end = (name: string, which: 'from' | 'to', labels: [string, string]) =>
       h('div', { class: 'loop-end' }, h('span', { class: 'note' }, name), ...([-1, 1] as const).map((way, i) => button(way < 0 ? '◀' : '▶', () => move(which, way), { variant: 'quiet', class: 'nudge', label: labels[i] })))
-    // Their place is kept while they aren't there, so no line moves under her finger.
-    nudges.replaceChildren(...(loop ? [h('p', { class: 'note' }, S.nudgeHow), end(V.loopStart, 'from', [V.startEarlier, V.startLater]), end(V.loopEnd, 'to', [V.endEarlier, V.endLater])] : []))
+    nudges.classList.toggle('is-room', !loop)
+    nudges.replaceChildren(h('p', { class: 'note' }, S.nudgeHow), end(V.loopStart, 'from', [V.startEarlier, V.startLater]), end(V.loopEnd, 'to', [V.endEarlier, V.endLater]))
   }
 
   function move(which: 'from' | 'to', way: -1 | 1): void {

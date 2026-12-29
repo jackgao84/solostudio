@@ -3452,7 +3452,8 @@ html[data-theme='sunset'] .tune {
   font-size: 1.5em;
   font-weight: 700;
 }
-.sing-now {
+.sing-now,
+.loop-says__room {
   min-height: 1.4em;
   margin: 0;
   font-size: 1.35em;
@@ -3555,15 +3556,21 @@ html[data-theme='sunset'] .tune {
 .loop-pick .track-area > * {
   height: 200px;
 }
-.loop-pick .sing-now {
-  min-height: 2.8em;
+/* All three things it can say lie on top of each other, two of them unseen, so it is always as tall as the longest. */
+.loop-says {
+  display: grid;
+}
+.loop-says > * {
+  grid-area: 1 / 1;
+}
+.is-room {
+  visibility: hidden;
 }
 .loop-pick .sing-ctl {
   scroll-margin: 16px;
 }
 .loop-pick .sing-row {
   align-content: start;
-  min-height: 146px;
 }
 .loop-pick .sing-row .btn {
   padding-inline: 22px;
@@ -3571,7 +3578,6 @@ html[data-theme='sunset'] .tune {
 .loop-pick .sing-nudges {
   order: 3;
   grid-column: 1 / -1;
-  min-height: 96px;
 }
 @media (orientation: landscape) and (min-width: 900px) {
   .loop-pick .player-col {
@@ -3579,14 +3585,9 @@ html[data-theme='sunset'] .tune {
     position: sticky;
     top: 12px;
   }
-  .loop-pick .sing-now {
-    min-height: 1.4em;
-  }
-  .loop-pick .sing-row {
-    min-height: 76px;
-  }
-  .loop-pick .sing-nudges {
-    min-height: 130px;
+  /* Room for Record my voice under the video, also when the letters are wide. */
+  .screen[data-screen='sing-loop'] .yt-frame {
+    max-height: 32vh;
   }
 }
 .loop-lines {

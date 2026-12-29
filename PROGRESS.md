@@ -221,6 +221,9 @@ practice the loop, make the instruction and interface clear though". Not to go l
   the microphone picked up if she wears no headphones. With a file the two are put together in time. Loops keep the music's
   times: lining the song up again doesn't move them.
 - **New checks, seen failing first:** unit `sing-loops` (18), WebKit `sing-steps` (16, both ways up).
+- **Wide letters:** the new checks, and the ones that say what must fit on the screen (karaoke, parts-path, reach, room, sing),
+  also pass with Verdana, which is about as wide as the font on GitHub's machine (scratch copies, not kept). Two of the new ones
+  failed that way first: lines that moved, and a button off the screen held sideways.
 
 - D70. The same steps for every part, and one line that always says the next thing to do.
 - D71. Goes at a loop are never kept, so they push nothing out of My clips. D64 stays: with music on, nothing is said about
