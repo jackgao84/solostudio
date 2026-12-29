@@ -2307,8 +2307,8 @@ html[data-theme='mint'] {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 14px;
-  padding: 10px 16px;
+  gap: 10px;
+  padding: 10px 12px;
   text-align: left;
 }
 
@@ -2431,6 +2431,53 @@ html[data-theme='mint'] {
   min-height: 116px;
   flex-direction: column;
   gap: 6px;
+}
+
+/* On its side there is less height: the words sit beside the parts, and a step keeps to one line even in a wide
+   font, so More stays on screen (1.17). */
+@media (min-width: 1000px) {
+  .home-top .today__start .btn--primary {
+    min-height: 100px;
+    padding-block: 10px;
+  }
+
+  .song-tile {
+    padding-inline: 12px 6px;
+  }
+
+  .song-tile__how {
+    white-space: nowrap;
+  }
+
+  .song-pick:not(.song-pick--none) {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+  }
+
+  .song-pick:not(.song-pick--none) .note {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.25;
+  }
+
+  .song-parts {
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  }
+
+  .today-lessons .block__go {
+    gap: 10px;
+    padding-inline: 10px 14px;
+  }
+
+  .today-lessons .block__go .block__info {
+    column-gap: 10px;
+  }
+
+  .today-lessons .block__go .block__title {
+    font-size: 24px;
+  }
 }
 
 .start-line {

@@ -171,3 +171,14 @@ test('with a lot of songs, home shows four, the one she is on among them; the re
   await expect(page.locator('.song-tile')).toHaveCount(4)
   await expect(tile(page, 'song-6')).toHaveAttribute('aria-current', 'true')
 })
+
+test('an ordinary day still fits on one screen when the letters are wide', async ({ page }) => {
+  const save = setUpSave()
+  save.tour.seen = true
+  await home(page, save)
+  // Verdana is about as wide as the font on GitHub's Linux machine, where home first ran off the screen (1.17).
+  await page.addStyleTag({ content: '* { font-family: Verdana, sans-serif !important; }' })
+  const more = page.getByRole('button', { name: T.more, exact: true })
+  const box = (await more.boundingBox())!
+  expect(box.y + box.height, 'More is on screen without scrolling').toBeLessThanOrEqual(page.viewportSize()!.height)
+})

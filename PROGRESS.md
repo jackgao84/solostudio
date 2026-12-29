@@ -219,8 +219,8 @@ to be so schedule focused now".
 - **Known and left:** changing the order of today's steps in one song forgets the order set in another that day (it goes
   back to the usual one). On the day of the update, ticks already made in a second song are asked for again. A new
   song's setup page still counts the show date as a thing left to do, though it says it can be left out.
-  Held sideways, a song with six parts or more puts the last of today's steps and More a short scroll down.
-- **New checks:** unit `songs-first` (7), WebKit `songs-first` (8). The unit ones were not seen failing first.
+  Held sideways with a show coming, a song with six parts puts the bottom edge of More just off the screen (18 px).
+- **New checks:** unit `songs-first` (7), WebKit `songs-first` (9). The unit ones were not seen failing first.
 - **Checks on this Mac (2026-12-29):** unit 963/963 in 77 files; type check, build and voice check (361 clips) pass; privacy scan
   finds only no-reply addresses in the git log. Playwright WebKit 410/412 (206 tests, both ways up). A line of words on home
   changed after that run; the 13 home specs ran again after it, 100/102. The two that failed, both times, were one check:
@@ -228,6 +228,11 @@ to be so schedule focused now".
   button, today's steps and More", counts the buttons on home. Songs on home broke it on purpose: her three parts and Add a
   song are there too, 12 for 8. It was `day.blocks.length + 3`, now `day.blocks.length + 3 + save.sections.length + 1`; the rest
   of it is as it was. After it, `one-button-day` and `songs-first` 32/32, both ways up.
+- **GitHub's first run (52480588111) found a real weakness:** 410 of 412 passed; the two that failed were
+  "an ordinary day fits on one screen" and "home is her songs, one big button …", both held sideways on Linux. Its font is wider, words wrapped, and More ended at 868
+  of 820. On the iPad's own font it fitted by a few px only. The app is fixed, not the checks: held sideways, "Tap a part to
+  practise it." sits beside the parts, Start is a little lower, and a step keeps to one line. More now ends at 756, and at 794 in
+  Verdana, which gives GitHub's number here to the pixel. A new check, seen failing first, holds that. The 13 home specs after it: 104/104.
 - **Not tried:** a real iPad, a real child. The owner has listened to the new "8" (2026-12-29): it sounds right.
 
 - D67. Home is for choosing what to practise. A show is one line on it, never the reason she can't practise.
