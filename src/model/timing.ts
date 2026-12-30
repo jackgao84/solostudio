@@ -99,6 +99,12 @@ export function previousSection<T extends Pick<Section, 'id' | 'track' | 'create
   return i > 0 ? ordered[i - 1] : null
 }
 
+/** "1:05": whole seconds that have passed, for a clock that runs. */
+export function clockTime(t: number): string {
+  const s = Math.floor(Math.max(0, t))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
 /** "1:05.4". */
 export function formatTime(t: number): string {
   const tenths = Math.round(Math.max(0, t) * 10 + 1e-6)

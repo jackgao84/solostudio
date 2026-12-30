@@ -13,6 +13,8 @@ import { seeded } from './rng'
 import { heardDelay, takeTrackOut } from './take-line-up'
 
 export const STUDIO = {
+  /** A recording longer than this is lined up by this much of it, and gets no Studio sound: the iPad has too little memory, and it would take too long (seconds). */
+  longest: 120,
   /** How late a voice is when nobody knows (seconds). */
   guess: 0.06,
   /** How loud it all ends up (LUFS), and the highest peak (dB). */
@@ -107,11 +109,17 @@ export interface BackOut {
   touched: boolean
 }
 
+/** How much of a long recording is looked at to tell how loud the music is in it (seconds). */
+const PIECE = 40
+
 export function hearBack(x: BackIn): BackOut {
   const { rate } = x
   const take = numbers(x.take)
   const known = { late: x.late ?? STUDIO.guess, by: x.late === null ? ('guess' as const) : ('given' as const) }
-  const studio = x.studio && take.length >= rate
+  // She may sing a whole song (1.20): what can be learnt from its first two minutes is true for the rest.
+  const long = Math.round(STUDIO.longest * rate)
+  const isLong = take.length > long
+  const studio = x.studio && take.length >= rate && !isLong
   const music = x.music?.[0]?.length ? x.music.map(numbers) : null
   if (!music) {
     const musicInTake = louderWithMusic(take, x)
@@ -123,8 +131,8 @@ export function hearBack(x: BackIn): BackOut {
 
   const part = music[0].length
   const began = Math.round(x.musicAt * rate)
-  const track = middleOf(music)
-  const found = heardDelay(track, cut(take, began, take.length - began), rate)
+  const track = middleOf(isLong ? music.map((c) => c.subarray(0, long)) : music)
+  const found = heardDelay(track, cut(take, began, Math.min(long, take.length - began)), rate)
   const musicInTake = found.there
   const lined = { ...(found.sure ? { late: found.delay, by: 'heard' as const } : known), musicInTake }
   /** Is there anything but the room while the music plays? */
@@ -137,14 +145,20 @@ export function hearBack(x: BackIn): BackOut {
     return { channels: together(inTime, music, rate, studio, there), ...lined, withTrack: true, touched: studio && there }
   }
 
+  const piece = () => {
+    const from = long - PIECE * rate
+    return takeTrackOut(take.subarray(from, from + PIECE * rate), track, rate, x.musicAt + found.delay - from / rate)
+  }
+
   // Nobody, and no music to speak of: the clean track is all there is to hear, and her recording isn't turned up.
   if (!heard(take)) return withTrack(take, false)
   if (!musicInTake) return withTrack(studio ? cleanVoice(take, rate) : take, true)
   // In there, but moving about, or in two places at once: nothing can be laid on top of it.
   if (!found.sure) return alone()
-  const { left, music: its } = takeTrackOut(take, track, rate, x.musicAt + found.delay)
+  // A long one is judged by the last stretch of those two minutes.
+  const { left, music: its } = isLong ? piece() : takeTrackOut(take, track, rate, x.musicAt + found.delay)
   // Only the music was heard, and it came out: the same again. (From a speaker so loud that some stays in, her recording is played.)
-  if (!heard(left)) return withTrack(left, false)
+  if (!isLong && !heard(left)) return withTrack(left, false)
   // How loud the microphone heard the music, against her.
   const under = loudness([its], rate) - loudness([left], rate)
   if (!studio) return under > STUDIO.unnoticed ? alone() : withTrack(take, true)
@@ -636,20 +650,21 @@ function holdBack(out: Float32Array[], rate: number): void {
       if (i + 1 < n) need[i + 1] = Math.min(need[i + 1], top / m)
     }
   const ahead = Math.max(1, Math.round(rate * 0.004))
-  // The least needed over the next 4 ms, kept as a queue of lower and lower ones.
-  const queue = new Int32Array(n)
+  // The least needed over the next 4 ms, kept as a queue of lower and lower ones: never more than fit in those 4 ms.
+  const room = ahead + 2
+  const queue = new Int32Array(room)
   const least = new Float32Array(n)
   let head = 0
   let tail = 0
   for (let i = 0; i < n + ahead; i++) {
     if (i < n) {
-      while (tail > head && need[queue[tail - 1]] >= need[i]) tail--
-      queue[tail++] = i
+      while (tail > head && need[queue[(tail - 1) % room]] >= need[i]) tail--
+      queue[tail++ % room] = i
     }
     const o = i - ahead
     if (o < 0) continue
-    while (queue[head] < o) head++
-    least[o] = need[queue[head]]
+    while (queue[head % room] < o) head++
+    least[o] = need[queue[head % room]]
   }
   const back = 1 - Math.exp(-1 / (0.08 * rate))
   let v = 1

@@ -1,7 +1,6 @@
 /**
- * Sing (version 1.16): copying short tunes, which needs nothing set up, and the parts of her song. A part opens
- * on the first of its steps (version 1.18): learning the tune line by line when a grown-up has kept one for it,
- * and singing along when not.
+ * Learn a tune (version 1.16; behind More since 1.20): copying short tunes, which needs nothing set up, and the tunes
+ * a grown-up has kept for her own lines, one line at a time. Singing with her music is on one page: sing-song.ts.
  */
 import { go, save, sectionsInOrder } from '../../app/ctx'
 import { me } from '../../app/profiles'
@@ -9,35 +8,27 @@ import type { Screen } from '../../app/router'
 import { KID_COPY } from '../../content/kid'
 import { copyTune, HOME, nextHome, TUNES } from '../../model/copy-tune'
 import { usesVoice, routineIn } from '../../model/routine-type'
-import { singSteps } from '../../model/sing-loops'
-import { spanOf } from '../../model/timing'
 import { inHerOctave, tuned } from '../../model/tunes-kept'
 import { button } from '../../ui/components'
 import { h } from '../../ui/dom'
 import { kidScreen, topbar } from './common'
-import { singRecordScreen } from './sing-record'
-import { singTop, stepBar } from './sing-steps'
+import { singSongScreen } from './sing-song'
+import { singTop } from './sing-top'
 import { singTurns } from './sing-turns'
 
 const S = KID_COPY.sing
-const backToSing = () => topbar(button(S.title, () => go('/sing')))
+const back = () => button(S.learnTune, () => go('/sing'))
 
 export const singScreen: Screen = (root) => {
   if (!usesVoice(routineIn(save()))) return go('/today')
-  const parts = sectionsInOrder()
+  const parts = sectionsInOrder().filter((s) => tuned(s).length)
   kidScreen(
     root,
     'sing',
     topbar(),
-    h('h1', null, S.title),
+    h('h1', null, S.learnTune),
     h('section', { class: 'card stack' }, h('h2', null, S.copyTune), h('p', null, S.copyHow), h('div', { class: 'row' }, button(S.copyStart, () => go('/sing/copy'), { variant: 'primary', class: 'btn--big' }))),
-    h(
-      'section',
-      { class: 'card stack' },
-      h('h2', null, S.yourSong),
-      parts.length ? h('p', null, S.partsHow) : null,
-      parts.length ? h('div', { class: 'row sing-parts' }, ...parts.map((s) => button(s.name, () => go(singSteps(s)[0].to), { class: 'btn--big' }))) : h('p', { class: 'note' }, S.noParts),
-    ),
+    parts.length ? h('section', { class: 'card stack' }, h('h2', null, S.yourSong), h('p', null, S.partsHow), h('div', { class: 'row sing-parts' }, ...parts.map((s) => button(s.name, () => go(`/sing/${s.id}`), { class: 'btn--big' })))) : null,
   )
 }
 
@@ -45,7 +36,7 @@ export const singScreen: Screen = (root) => {
 const homes = new Map<string, number>()
 
 export const singCopyScreen: Screen = (root) => {
-  const el = kidScreen(root, 'sing-copy', backToSing(), h('h1', null, S.copyTune))
+  const el = kidScreen(root, 'sing-copy', topbar(back()), h('h1', null, S.copyTune))
   const who = me().id
   let home = homes.get(who) ?? HOME
   return singTurns(el, {
@@ -59,13 +50,12 @@ export const singCopyScreen: Screen = (root) => {
 
 export const singPartScreen: Screen = (root, ctx) => {
   const section = save().sections.find((s) => s.id === ctx.params.section)
-  if (!section) return go('/sing')
-  const lines = tuned(section)
-  if (!lines.length) return singRecordScreen(root, ctx)
+  const lines = section ? tuned(section) : []
+  if (!section || !lines.length) return singSongScreen(root, ctx)
   const record = () => go(`/sing/${section.id}/record`)
   // Only when there is something to sing it with.
-  const music = (!!save().track.mediaId || !!save().track.standInYoutubeId) && !!spanOf(section.track)
-  const el = kidScreen(root, 'sing-lines', singTop(), h('h1', null, section.name), stepBar(section, 'tune'), h('p', { class: 'note' }, S.lineHow))
+  const music = !!save().track.mediaId || !!save().track.standInYoutubeId
+  const el = kidScreen(root, 'sing-lines', singTop(back()), h('h1', null, section.name), h('p', { class: 'note' }, S.lineHow))
   return singTurns(el, {
     total: lines.length,
     item: (n) => ({ notes: inHerOctave(lines[n].tune!.notes), line: lines[n] }),
@@ -74,3 +64,6 @@ export const singPartScreen: Screen = (root, ctx) => {
     end: music ? { words: S.lastLine, go: { name: S.record, to: record } } : { words: S.lastLineOnly, go: null },
   })
 }
+
+/** A page of the 1.18 steps, from a bookmark or an open tab: that part, on the one page. */
+export const singOldScreen: Screen = (_root, { params }) => void window.location.replace(`#/sing/${params.section}/record`)

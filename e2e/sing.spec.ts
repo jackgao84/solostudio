@@ -1,12 +1,12 @@
 /**
- * Version 1.16: Sing, on her iPad.
+ * Version 1.16: Sing, on her iPad (Learn a tune, and Sing and record, since 1.20).
  *  - Copy the tune works with nothing set up. The microphone is asked for once, by itself, with the voice
  *    processing off, before anything sounds; and it is let go as soon as she leaves.
  *  - Line by line: soft tones play a kept tune; when she sings it back there is always one line of words, at
  *    most two arrows, never a number, and nothing about how she sang is kept.
  *  - When the microphone is refused or taken away she is told, and can carry on.
- *  - Record my voice: the count-in, the part, and it stops by itself. She hears it back, with Studio sound on or
- *    off, finds it in My clips, and can delete it. It works with a video for her music too.
+ *  - Record my voice: the count-in, the song, and it stops by itself. Saved, it is in My clips: she hears it back
+ *    there with Studio sound on or off, and can delete it. It works with a video for her music too.
  *  - Her video loads slowly, waits, or stops: only what was sung to music is kept, and all of that.
  *  - A dance-only routine has no Sing.
  * No real microphone is ever used: see singer.ts.
@@ -53,9 +53,9 @@ test('copy the tune: nothing to set up, the microphone asked for once and let go
   await seedSave(page, setUpSave())
   await page.goto('./#/today')
   await openMore(page)
-  await tap(page.getByRole('button', { name: 'Sing', exact: true }))
+  await tap(page.getByRole('button', { name: 'Learn a tune', exact: true }))
   await expectRoute(page, '/sing')
-  await checkScreen(page, 'kid', 'Sing')
+  await checkScreen(page, 'kid', 'Learn a tune')
   await tap(page.getByRole('button', { name: 'Start', exact: true }))
   await expectRoute(page, '/sing/copy')
   await expect(page.locator('.sing-count')).toHaveText('Tune 1 of 5')
@@ -74,7 +74,7 @@ test('copy the tune: nothing to set up, the microphone asked for once and let go
   await expect(page.locator('.sing-count')).toHaveText('Tune 2 of 5')
   expect(await mic(page)).toMatchObject({ asked: 1, open: 1 })
   // Leaving in the middle of a tune lets the microphone go.
-  await tap(page.locator('.topbar').getByRole('button', { name: 'Sing', exact: true }))
+  await tap(page.locator('.topbar').getByRole('button', { name: 'Learn a tune', exact: true }))
   await expectRoute(page, '/sing')
   expect(await mic(page)).toMatchObject({ asked: 1, open: 0 })
 })
@@ -139,16 +139,16 @@ test('the microphone refused, then taken away in the middle', async ({ page }) =
   expect(await turn(page, 'Start again', off(-1, 0))).toBe('You sang the tune!')
 })
 
-test('record my voice with her track: it stops by itself, plays back, and is in My clips', async ({ page }) => {
+test('record my voice with her track: it stops by itself, plays back, and once saved is in My clips', async ({ page }) => {
   test.setTimeout(150_000)
   await seedSave(page, setUpSave())
   await page.goto('./#/today')
   await holdGate(page)
   await loadTrack(page, 20)
-  await page.goto('./#/sing/sec-1')
+  await page.goto('./#/sing/sec-2')
   // No tunes kept: the part opens on recording.
   await expect(page.locator('[data-screen="sing-record"]')).toBeVisible()
-  await expect(words(page)).toHaveText('Sing or rap it with the music. It stops by itself.')
+  await expect(words(page)).toHaveText('Tap red and sing, or tap a line to start there.')
   await checkScreen(page, 'kid', 'Record my voice')
   await tap(page.getByRole('button', { name: 'Record my voice' }))
   await expect(page.locator('.count-in')).toHaveText('5', { timeout: 10_000 })
@@ -156,11 +156,14 @@ test('record my voice with her track: it stops by itself, plays back, and is in 
   await sing(page, [[2.4, 1, 62], [4, 1, 64], [5.6, 1, 66]])
   await expect(page.locator('.lyric-line.is-active')).toHaveCount(1)
   await checkScreen(page, 'kid', 'Record my voice, recording')
+  await heard(page)
+  expect(await mic(page)).toMatchObject({ asked: 1, open: 0 })
+  const take = await saved(page)
+  expect(take).toMatchObject({ group: 'section:sec-2', type: 'audio/wav' })
+  await page.goto('./#/clips')
+  await tap(page.getByRole('button', { name: 'Hear it back' }))
   await expectRoute(page, /^\/sing\/back\/take-/)
   await expect(page.getByRole('button', { name: 'Hear it back' })).toBeEnabled({ timeout: 30_000 })
-  expect(await mic(page)).toMatchObject({ asked: 1, open: 0 })
-  const [take] = (await readMedia(page)).filter((m) => m.kind === 'take')
-  expect(take).toMatchObject({ group: 'section:sec-1', type: 'audio/wav' })
   await checkScreen(page, 'kid', 'Hear it back')
   await inReach(page, 'Record again')
 
@@ -224,10 +227,29 @@ const LASTS = () => {
 }
 interface Take {
   id: string
+  group: string
+  type: string
   size: number
   sung: { on: string; musicAt: number; quiet: [number, number] }
 }
 const takes = async (page: Page): Promise<Take[]> => (await readMedia(page)).filter((m) => m.kind === 'take') as unknown as Take[]
+/** Her go is over and plays back by itself, on the same page. */
+const heard = (page: Page) => expect(words(page)).toHaveText('Here you are. Listen…', { timeout: 60_000 })
+/** She saves the go she hears: the newest recording there is. */
+async function saved(page: Page): Promise<Take> {
+  const had = (await takes(page)).map((t) => t.id)
+  await tap(page.getByRole('button', { name: 'Save', exact: true }))
+  await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible()
+  const [take] = (await takes(page)).filter((t) => !had.includes(t.id))
+  return take
+}
+const stop = (page: Page) => tap(page.getByRole('button', { name: 'Stop when you like' }))
+/** The whole of it, from My clips. */
+async function openClip(page: Page): Promise<void> {
+  await page.goto('./#/clips')
+  await tap(page.getByRole('button', { name: 'Hear it back' }).first())
+  await expectRoute(page, /^\/sing\/back\/take-/)
+}
 /** Tap Hear it back: how long what she hears lasts, and how long her whole recording is. */
 async function heardOf(page: Page, take: Take): Promise<{ lasts: number; whole: number }> {
   await expect(page.getByRole('button', { name: 'Hear it back' })).toBeEnabled({ timeout: 30_000 })
@@ -250,27 +272,28 @@ test('record my voice with a video for her music, stop early, and leave half way
   await inReach(page, 'Record my voice')
   await tap(page.getByRole('button', { name: 'Record my voice' }))
   // Stopped in the count-in: nothing is kept.
-  await tap(page.getByRole('button', { name: 'Stop' }))
+  await stop(page)
   await expect(page.locator('.count-in')).toBeHidden()
   expect(await mic(page)).toMatchObject({ asked: 1, open: 0 })
   // A second quick tap, on what has taken the button's place, doesn't stop it again.
   await page.waitForTimeout(600)
   await page.evaluate(async () => {
-    const find = (text: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === text)
-    find('Record my voice')!.click()
-    while (!find('Stop')) await new Promise(requestAnimationFrame)
-    find('Stop')!.click()
+    const find = (kind: string) => document.querySelector<HTMLButtonElement>(`.sing-buttons [data-kind="${kind}"]`)
+    find('record')!.click()
+    while (!find('stop')) await new Promise(requestAnimationFrame)
+    find('stop')!.click()
   })
   await expect(page.locator('.count-in')).toBeVisible()
   await expect(page.locator('.rec-dot')).toBeVisible({ timeout: 15_000 })
   await sing(page, [[1, 1, 62]])
   await page.waitForTimeout(3000)
-  await tap(page.getByRole('button', { name: 'Stop' }))
-  await expectRoute(page, /^\/sing\/back\/take-/)
+  await stop(page)
+  await heard(page)
+  const take = await saved(page)
+  await openClip(page)
   await expect(page.getByRole('button', { name: 'Hear it back' })).toBeEnabled({ timeout: 30_000 })
   // By itself: there is no video on this page. Nor is there anything to hear before the music began.
   await expect(page.locator('iframe')).toHaveCount(0)
-  const [take] = await takes(page)
   expect(take.sung.on).toMatch(/^yt:/)
   expect(take.sung.musicAt).toBeGreaterThan(2.5)
   const { lasts, whole } = await heardOf(page, take)
@@ -323,8 +346,9 @@ test('what she has sung is kept: when the iPad takes the microphone, and when it
   await expect(page.locator('.rec-dot')).toBeVisible({ timeout: 15_000 })
   await page.waitForTimeout(3000)
   await loseMic(page)
-  await expectRoute(page, /^\/sing\/back\/take-/)
-  const [take] = await takes(page)
+  await heard(page)
+  const take = await saved(page)
+  await openClip(page)
   expect(take.sung.on).toMatch(/^yt:/)
   await expect(page.getByRole('button', { name: 'Hear it back' })).toBeEnabled({ timeout: 30_000 })
   await expect(page.getByText(/isn’t on this iPad|couldn’t be opened/)).toHaveCount(0)
@@ -370,9 +394,9 @@ test('her video loads slowly, waits or stops: what was sung to music is kept, an
   await page.waitForTimeout(4000)
   await video('run')
   await page.waitForTimeout(500)
-  await tap(page.getByRole('button', { name: 'Stop' }))
-  await expectRoute(page, /^\/sing\/back\/take-/)
-  const [first] = await takes(page)
+  await stop(page)
+  await heard(page)
+  const first = await saved(page)
   const countIn = (4 * 60) / (await readSave(page)).tempo.bpm!
   expect(first.sung.musicAt - first.sung.quiet[1]).toBeLessThan(countIn + 1)
 
@@ -382,7 +406,7 @@ test('her video loads slowly, waits or stops: what was sung to music is kept, an
   await tap(start)
   await recording()
   await page.waitForTimeout(2000)
-  await tap(page.getByRole('button', { name: 'Stop' }))
+  await stop(page)
   await expect(words(page)).toHaveText('Nothing was recorded that time. Try again.')
   expect(await takes(page)).toHaveLength(1)
 
@@ -392,7 +416,8 @@ test('her video loads slowly, waits or stops: what was sung to music is kept, an
   await recording()
   await page.waitForTimeout(2500)
   await video('fail')
-  await expectRoute(page, /^\/sing\/back\/take-/)
+  await heard(page)
+  await saved(page)
   expect(await takes(page)).toHaveLength(2)
 
   // She has started it herself: it waits for the count-in. It stops then: no button to sing without it.
@@ -404,7 +429,7 @@ test('her video loads slowly, waits or stops: what was sung to music is kept, an
   await video('fail')
   await expect(page.locator('.yt-error')).toBeVisible()
   await expect(start).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Stop' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Stop when you like' })).toHaveCount(0)
   expect(await takes(page)).toHaveLength(2)
   expect(await mic(page)).toMatchObject({ open: 0 })
 })
@@ -419,8 +444,10 @@ test('a recording of another song says which, and has that song’s music', asyn
   await tap(page.getByRole('button', { name: 'Record my voice' }))
   await expect(page.locator('.rec-dot')).toBeVisible({ timeout: 15_000 })
   await page.waitForTimeout(2500)
-  await tap(page.getByRole('button', { name: 'Stop' }))
-  await expectRoute(page, /^\/sing\/back\/take-/)
+  await stop(page)
+  await heard(page)
+  await saved(page)
+  await openClip(page)
   await expect(page.getByRole('button', { name: 'My voice sooner' })).toBeVisible({ timeout: 30_000 })
   // She is on another song now. Written with the app closed, so its own saving can't land on top.
   const d = await readSave(page)
@@ -453,7 +480,7 @@ test('a dance-only routine has no Sing', async ({ page }) => {
   await page.goto('./#/today')
   await openMore(page)
   await expect(page.getByRole('button', { name: 'My clips' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Sing', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Learn a tune', exact: true })).toHaveCount(0)
   await page.goto('./#/sing')
   await expectRoute(page, '/today')
 })

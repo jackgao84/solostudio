@@ -109,14 +109,16 @@ headset mic while dancing, at a showcase and again at a talent show.
   nothing. It needs the dance as a video on the iPad; with a YouTube dance it can compare two of her own
   videos instead, since an app can't see YouTube's picture. The tracker is about 20 MB, fetched once from
   this site.
-- **Sing** (1.16): she copies short tunes, or the lines of her own song, and the app shows her voice on the tune
+- **Learn a tune** (1.16): she copies short tunes, or the lines of her own song, and the app shows her voice on the tune
   and says at most twice where it goes higher or lower. No score, and nothing about it is kept. She can record
   a part with the music and hear it back with Studio sound (less room noise, a steadier level, a little echo;
   never other notes). Her song's tunes are found from a file of the singer's voice, or from the full song and its
   karaoke, or tapped on on-screen keys, and a grown-up keeps them. Her voice never leaves the iPad.
-- **Singing in steps** (1.18): each part of a song has the same numbered steps. She sings along with the singer; makes
-  her own loops by tapping the first and last line she wants, sings them over her music and hears herself straight after;
-  then records the whole part. **Record my voice** is on every practice step she raps or sings.
+- **Sing and record** (1.20): one page with her video, the words of the whole song and one red button, in place of the steps
+  of 1.18. She stops when she likes, hears herself straight after, and saves only the goes she wants. On the practice steps
+  where the voice is hers it records by itself; when she pauses she can hear it or save it, and a grown-up can turn that off.
+- **Better sound** (1.20): filming no longer uses the iPad's phone-call processing, a light shows the iPad hears her, and the
+  app says when Bluetooth headphones are the microphone.
 - **Waits for YouTube's adverts** (1.19): when one comes first, the app says so, holds the words and any recording, and counts
   in when the song really starts. It never skips an advert; YouTube's own Skip button still works.
 - **Big video** (1.19): a button on every page where she practises with a video. It fills the screen with the video and keeps

@@ -204,6 +204,8 @@ export interface Settings {
   trackSpeed: number
   /** Show recorded clips mirrored, like the camera preview. */
   mirrorClips: boolean
+  /** False when a grown-up has turned off recording her voice while she practises (version 1.20); on in every other save. */
+  practiceVoice?: boolean
 }
 
 /** Her stage: its name, its colour theme and the colour of her light stick. */

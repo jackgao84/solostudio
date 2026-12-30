@@ -17,7 +17,7 @@ permissions:
 
 env:
   RECORDING_SPECS: >-
-    e2e/countin-everywhere.spec.ts e2e/filming.spec.ts e2e/guide.spec.ts
+    e2e/countin-everywhere.spec.ts e2e/film-sound.spec.ts e2e/filming.spec.ts e2e/guide.spec.ts
     e2e/in-time-filming.spec.ts e2e/recording.spec.ts e2e/short-recording.spec.ts e2e/youtube.spec.ts
   # The body tracker has to keep up with two videos: these run on the Mac too, with nothing beside them.
   TRACKER_SPECS: e2e/moments.spec.ts e2e/moments-offline.spec.ts

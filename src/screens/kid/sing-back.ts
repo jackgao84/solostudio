@@ -18,11 +18,10 @@ import { media, type MediaRecord, type Sung } from '../../storage/media'
 import type { SaveData, Song } from '../../storage/schema'
 import { readSingLate, writeSingLate } from '../../storage/sing-late'
 import { button, toggle } from '../../ui/components'
-import { fill, h } from '../../ui/dom'
+import { h } from '../../ui/dom'
 import { kidScreen, whenOf } from './common'
 import { songTitle } from './songs'
-import { takeNotice } from './sing-record'
-import { singTop } from './sing-steps'
+import { singTop } from './sing-top'
 
 const S = KID_COPY.sing
 /** One tap of Sooner or Later (seconds). */
@@ -172,22 +171,20 @@ export const singBackScreen: Screen = (root, { params }) => {
     }
     const own = songOf(rec)
     const part = own.sections.find((s) => `section:${s.id}` === rec.group)
-    // Only a part of the song she is on can be recorded again from here.
-    const section = own === save() ? part : undefined
-    const room = takeNotice()
+    // Only the song she is on can be recorded again from here: the part it was of, or all of it.
+    const again = own === save() ? (part ? `/sing/${part.id}/record` : rec.group === 'run' ? '/sing/song' : null) : null
     el.append(
       h(
         'div',
         { class: 'stack sing-back' },
-        h('p', { class: 'note' }, ['name' in own ? songTitle(own.name, songList(save()).findIndex((s) => s.id === own.id) + 1) : '', part?.name, whenOf(rec)].filter(Boolean).join(' · ')),
+        h('p', { class: 'note' }, ['name' in own ? songTitle(own.name, songList(save()).findIndex((s) => s.id === own.id) + 1) : '', part?.name ?? (rec.group === 'run' ? KID_COPY.clips.wholeSong : ''), whenOf(rec)].filter(Boolean).join(' · ')),
         h('div', { class: 'row' }, play),
         h('div', { class: 'sing-bar', 'aria-hidden': 'true' }, bar),
         state,
         // Above what comes a little later, so it doesn't go from under her finger.
-        section ? h('div', { class: 'row' }, button(S.recordAgain, () => go(`/sing/${section.id}/record`))) : '',
+        again ? h('div', { class: 'row' }, button(S.recordAgain, () => go(again))) : '',
         extra,
         h('p', { class: 'note' }, S.kept),
-        room ? h('p', { class: 'notice', role: 'status' }, fill(S.deletedOne, { section: room })) : '',
       ),
     )
     await open(rec, rec.sung)

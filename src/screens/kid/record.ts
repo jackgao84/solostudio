@@ -13,6 +13,7 @@ import type { Screen } from '../../app/router'
 import { KID_COPY } from '../../content/kid'
 import { keepable, stopDelay } from '../../model/clips'
 import { playRange, spanOf } from '../../model/timing'
+import { CAMERA, openCamera, type Camera } from '../../media/camera'
 import { keepClip, pickMime } from '../../media/clip-store'
 import { runGetReady } from '../../media/countin-run'
 import { RangePlayer, type Player } from '../../media/player'
@@ -49,9 +50,8 @@ export const recordScreen: Screen = (root, { params }) => {
   const trackArea = h('div', { class: 'player-area' })
   el.append(view)
 
-  let stream: MediaStream | null = null
-  /** The camera's tracks, held for as long as the camera is on, and stopped when she leaves. */
-  let tracks: MediaStreamTrack[] = []
+  /** The camera, held for as long as it is on, and stopped when she leaves. */
+  let camera: Camera | null = null
   let recorder: MediaRecorder | null = null
   let src: TrackSource | null = null
   /** Her track (or the video standing in) has been looked for: only then can it be missing. */
@@ -68,9 +68,8 @@ export const recordScreen: Screen = (root, { params }) => {
   let recVoice: VoiceLevel = 'off'
 
   const stopCamera = () => {
-    for (const t of tracks) t.stop()
-    tracks = []
-    stream = null
+    camera?.close()
+    camera = null
   }
 
   const startView = () => {
@@ -79,10 +78,7 @@ export const recordScreen: Screen = (root, { params }) => {
 
   async function startCamera(): Promise<void> {
     try {
-      if (!stream) {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true })
-        tracks = stream.getTracks()
-      }
+      camera ??= await openCamera(navigator.mediaDevices.getUserMedia(CAMERA))
     } catch (err) {
       console.warn('[solostudio] camera failed', err)
       view.append(h('p', { class: 'note' }, R.cameraOff))
@@ -95,7 +91,7 @@ export const recordScreen: Screen = (root, { params }) => {
   const cameraView = (note: string | null = null) => {
     const preview = h('video', { class: 'camera-preview', playsinline: true, autoplay: true, muted: true }) as HTMLVideoElement
     preview.muted = true
-    preview.srcObject = stream
+    preview.srcObject = camera?.view ?? null
     void preview.play().catch(() => undefined)
     const vc = src && !src.standIn ? voiceControl(save(), recVoice, START_CHOICES) : null
     if (vc && src) {
@@ -109,7 +105,8 @@ export const recordScreen: Screen = (root, { params }) => {
   }
 
   async function record(): Promise<void> {
-    if (!stream || !src || cancelCount) return
+    if (!camera || !src || cancelCount) return
+    const stream = camera.toRecord()
     const chunks: Blob[] = []
     const mime = pickMime()
     recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream)
@@ -290,7 +287,7 @@ export const recordScreen: Screen = (root, { params }) => {
           refPlayer?.destroy()
           refPlayer = null
           refRange = null
-          if (stream) cameraView()
+          if (camera) cameraView()
           else void startCamera()
         }),
       ),

@@ -7,8 +7,16 @@
 
 ## Status
 
-- **Version 1.19.0 has the owner's OK to go live (2026-12-30: "Go live on the newest solostudio")**, once every GitHub check on
-  its pull request has passed: it waits for YouTube's adverts, and has a Big video button (see "Version 1.19" below).
+- **Version 1.20.0 is built, on the local branch `one-button`; nothing is pushed** (see "Version 1.20" below). The checks that no longer
+  fitted are changed, with the owner's OK. It waits for the owner's OK to go live.
+- **Version 1.19.0 is live (2026-12-30), build e54c724**, pull request 15 with the owner's OK: it waits for YouTube's adverts, and
+  has a Big video button (see "Version 1.19" below). Merged after GitHub's iPad checks (run 52660181912) passed 500/500 the first
+  time, with two older checks put right first, also with the owner's OK. The live site was checked in WebKit at iPad size, both
+  ways up: `ads`, `big-video`, `long-verse`, `sing-steps`, `filming` and `karaoke` 96/96; a browser that had 1.18.0 was offered
+  **New version**, took it, and its save is unchanged; the version line; one cache of 375 files; no errors, and nothing sent off the
+  site but to YouTube. YouTube's real player, held sideways: 4 goes, 2 with a real advert (one on Listen and read in Big video,
+  one while recording with a made-up microphone); both times the app waited and counted in again. Not yet tried: a real iPad, a
+  real child, a real microphone.
 - **Version 1.18.0 is live (2026-12-29), build 333f0d5**, pull request 14 with the owner's OK: singing in steps, and no show date
   needed (1.17.1). Merged after GitHub's iPad checks (run 52561637642) passed 454/454 the first time. The live site was checked in
   WebKit at iPad size, both ways up: `sing-steps`, `no-show-needed`, `one-page-setup` and `song-setup` 58/58; a browser that had
@@ -207,7 +215,60 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.19: waiting for adverts, and Big video (2026-12-30, with the owner's OK)
+## Version 1.20: one button to sing and record (built 2026-12-30, on a local branch, not live)
+
+The owner (2026-12-30): "how to boost the ipad's mic quality for recording? Can the recording be the default and make a flow to
+record and listen a lot more intuitive and clean up the UI even more?", then "can the length or verses not be fixed, just let her
+sing and let her determine when she should end it, if like this, can the UI be even simpler?", then "do you think there is a place for
+auto recording in practice mode, but choose if she want to save it or not?", and to the plan for all of it, "Build all together".
+
+- **One page** (`screens/kid/sing-song.ts`, `/sing/song`; `/sing/:section/record` opens it at that part): her video, the words of the
+  whole song, one red button. Tap, count-in, sing, tap to stop; it stops by itself at the end of the song (10 minutes at most). A line
+  she taps is where it starts. While she sings: the time, a loudness light, Today and Stop. It plays back by itself on the same page
+  with the words; **Go again**, **Save**. Home has **Sing and record** beside Start today's practice.
+- **It takes the place of** the steps of 1.18 (Sing along, My loops, Record it all); their addresses lead to it. **Hear the singer**
+  (`sing-listen.ts`) plays the whole song with the singer. Copy the tune and the kept tunes are **Learn a tune**, under More.
+  Loops she had made are in the practice room. My clips still opens each recording with Studio sound (`sing-back.ts`).
+- **Only what she saves is kept:** the newest three of each part; a go over several parts is "The whole song", three of each song.
+- **By itself in practice** (`ui/practice-voice.ts`): on `rap-say`, `rap-fade`, `rap-memory-75` and `rap-memory-100`, also when they open
+  in the practice room. A red dot on Pause; when she pauses, **Hear me** and **Save**. It never plays by itself. Not saved, it is gone with
+  her next go or when she leaves. A grown-up can turn it off (`settings.practiceVoice`, only in the save when off).
+- **Sound:** filming asks for no voice processing, as singing has since 1.16, and is mixed to both ears (`media/camera.ts`). The light
+  (`model/loud-light.ts`) says once "Come a bit closer to the iPad." when she is hardly louder than the room. After a go with a Bluetooth
+  microphone, and in Test the microphone, the app says which one it was (`model/mic-kind.ts`).
+- **Long recordings** (`model/studio.ts`): lined up by their first two minutes, and no Studio sound over two minutes: too much memory.
+- **Limits.** With the music on the speaker it is in the recording, and "a bit closer" is a rough guide. With Bluetooth headphones practice
+  doesn't record: opening their microphone would turn her music into phone-call sound. Held sideways, the loop buttons of a paused
+  practice step go just below the screen while Hear me and Save are up. A video of the singer that nobody has marked has no lit words on Hear
+  the singer.
+
+- **New checks:** unit `song-lines`, `went`, `loud-light`, `mic-kind`, `practice-voice`, `studio-long` (written first) and `sing-with` (after);
+  WebKit, both ways up, `one-button` (12), `practice-voice` (8), `film-sound` (2; it needs MediaRecorder, so it runs with the recording
+  specs on GitHub's Mac).
+- **Older checks found four slips while building,** all put right in the app: nothing said when her video never got going; the
+  recording mark in the page during an advert; Stop left on the screen when her video failed in the count-in; and the camera's tracks not held
+  from the start, so leaving didn't surely switch it off. The red button on home has its own place beside `.today__start`, so the
+  checks of the day's button hold as they are.
+- **Existing checks changed, with the owner's OK** (2026-12-30: "Update the checks", to a list of each with the exact changes; tried on
+  scratch copies first). *Removed, their pages are gone:* 12 of `sing-steps`, one of `ads` (Hear it on a new loop), three pages of
+  `big-video`, and `tests/unit/sing-loops.test.ts` (18) with `src/model/sing-loops.ts`, which nothing used any more. *Updated to the new page:*
+  six of `sing`, three of `ads`, two of `sing-steps`, and "home is her songs…" of `one-button-day` (one more button; the two share the
+  width). *Made to look for the new name:* `sing` "a dance-only routine has no Sing" (Learn a tune). *New ones put right:* `one-button`
+  "home has one red button…" starts after the first visit, looks at the row both buttons are in, and reads `seeks` with a type;
+  `practice-voice` "in today's practice…" starts when Listen and read is done.
+
+- **Checks on this build (2026-12-30), all in place:** unit 1015/1015 (86 files); WebKit, both ways up, 512/512 (64 files), the first time;
+  types, the voice check, the privacy scan and the build pass. Before the changes above, the 57 files that stay as they were passed
+  392/392 on the same app code. A first try beside a second set of checks ran the Mac out of memory and was thrown away.
+- **Tried on YouTube's real player** (WebKit at iPad size, both ways up, a made-up voice): Sing and record from the start and from a line,
+  Hear the singer, and recording in practice, each through the count-in, the song, playing back and saving. No advert came up, so
+  recording after a real advert has not been seen on this version.
+- **Not yet tried:** a real iPad, a real child, a real microphone, real Bluetooth headphones, and a real advert with this version.
+
+- D74. She decides how long a go is, and only saved goes are kept, so an ordinary one never pushes out a good one.
+- D75. Practice records only on the four steps where the voice is hers, and never at the cost of her music.
+
+## Version 1.19: waiting for adverts, and Big video (live 2026-12-30)
 
 The owner (2026-12-29): "the ads can be skipped? or is there a way to login youtube premium family which won't have ads? Is it
 easy to have the video playing full screen on the ipad?" and, to the offer of both, "Build both".
