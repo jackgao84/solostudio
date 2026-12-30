@@ -235,7 +235,13 @@ easy to have the video playing full screen on the ipad?" and, to the offer of bo
 - **New checks, seen failing first:** unit `song-clock` (6); WebKit, both ways up, `ads` (8), `big-video` (14), `long-verse` (1).
   `e2e/real-youtube.ts` is a stand-in player that behaves as measured above. While building, these new checks had mistakes of their own,
   put right without changing what they expect: how they start (a missing argument, the wrong Play button, a wrong step name),
-  how they watch the count-in, and how long they wait. No earlier check was changed.
+  how they watch the count-in, and how long they wait.
+- **Two existing checks changed, with the owner's OK (2026-12-30: "Yes, fix both"),** both noted as tight since 2026-12-23, neither
+  about 1.19. `filming.spec.ts` "before recording a section…" looked for the countdown's 5 while it was up, for one second; now the
+  page notes each number as it comes, and the check also asks for exactly 5, 4, 3, 2, 1. `karaoke.spec.ts` "an unmarked karaoke
+  video…" compared the whole practice log, seconds included, and the clock ticks every 5 seconds; now it compares what is
+  logged of her practice (`ticks` and `shaky`). Tried first on scratch copies: made to look late, the old ones fail 4 of 4 and the
+  new ones pass 4 of 4; a countdown from 4 still fails. In place: both files 14/14, the two checks ten times each way up 40/40.
 - **Real YouTube, this build** (2026-12-30, WebKit, held sideways): 14 goes, 5 with a real advert (one on Listen and read, three in Big
   video, one while recording with a made-up microphone). Each time the words waited and 5, 6, 7, 8 came again when the song began; the
   recording then ran for the whole part. Pause and Play worked on the advert. For about a second, before the app is sure it is an
@@ -247,8 +253,10 @@ easy to have the video playing full screen on the ipad?" and, to the offer of bo
 - **Checks on this build (2026-12-30):** types, build and voice check pass. Unit 991/991. WebKit 500/500, both ways up, the
   recording and tracker specs among them, in eight parts one after the other. An earlier try, stopped part-way, ran while another
   project's checks used the same Mac: `karaoke.spec.ts` "an unmarked karaoke video opens in the practice room" failed there, because
-  the 5-second practice clock ticked between its two readings of the save. It passed in the full run. It can happen again on a slow
-  machine, and is not from 1.19; the check was left as it is.
+  the 5-second practice clock ticked between its two readings of the save. It passed in the full run, and is put right (above).
+- **GitHub's first run (52593284569):** 499 of 500. `filming.spec.ts` "before recording a section…" first looked when the 5 had gone. The
+  recording part, repeated on the same code, passed 42/42 and 16/16. Not merged on that: the two checks were put right first, and
+  every check runs again.
 - **Wide letters and other iPads (2026-12-30):** `big-video`, `ads`, `long-verse`, `sing-steps`, `karaoke`, `parts-path`, `reach`, `room`
   and `sing` pass with Verdana, both ways up (134/134). `big-video` and `long-verse` pass on four more iPad sizes, from the mini to
   the 12.9-inch, both ways up (120/120). Scratch copies, not kept.
@@ -668,7 +676,7 @@ The owner (2026-12-23): make everything simpler and more automated. Song setup f
   video…" compares the whole practice log twice, and the log adds 5 seconds every 5 seconds: it fails on
   the live code too (4 of 10, against 2 of 10 here). `filming.spec.ts` "before recording a section…"
   looks for the countdown's 5, which is up for a second: 0 of 10 on both when repeated. Neither is
-  changed; both need the owner's OK.
+  changed; both need the owner's OK. (Both put right in 1.19, with it.)
 - **New checks:** `one-page-setup` (e2e), `karaoke-fit` (unit), and more in `find-words` and `song-setup`.
 
 - D56. The one tap stays: YouTube's player gives an app no sound, so it can't hear where the words start. A
