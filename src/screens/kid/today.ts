@@ -146,7 +146,7 @@ function homeView(root: HTMLElement, again: () => void): () => void {
   let folds: ((open: boolean) => void)[] | null = null
   // From the day after the show (version 1.5): what she did to get there, her thoughts, the next show.
   if (mode === 'afterShow') {
-    top.append(h('div', { class: 'today__start' }, button(KID_COPY.room.open, () => go('/room'), { class: 'btn--huge room-go' })), ...afterShowView())
+    top.append(startRow(button(KID_COPY.room.open, () => go('/room'), { class: 'btn--huge room-go' })), ...afterShowView())
     below.append(nextShowView())
   } else {
     if (coming) {
@@ -159,7 +159,7 @@ function homeView(root: HTMLElement, again: () => void): () => void {
     const items = todaysItems()
     // Version 1.13: the practice room is behind More, and the button says what comes first.
     if (items.length) folds = []
-    top.append(h('div', { class: 'today__start' }, items.length && day ? startButton(day, items) : doneCard()))
+    top.append(startRow(items.length && day ? startButton(day, items) : doneCard()))
     if (coming) top.append(head)
     if (day) top.append(blocksList(day.blocks, items))
     if (!d.tour.seen && day) below.append(tourCard())
@@ -180,7 +180,7 @@ function homeView(root: HTMLElement, again: () => void): () => void {
     place('book', KID_COPY.nav.lessons, '/lessons'),
     place('dancer', KID_COPY.nav.moves, '/moves'),
     // Version 1.16: only when the routine uses her voice.
-    usesVoice(routineIn(d)) ? place('sing', KID_COPY.nav.sing, '/sing') : null,
+    usesVoice(routineIn(d)) ? place('sing', KID_COPY.sing.learnTune, '/sing') : null,
     place('film', KID_COPY.nav.clips, '/clips'),
     place('sound', KID_COPY.nav.sounds, '/sounds'),
   )
@@ -223,6 +223,20 @@ function homeView(root: HTMLElement, again: () => void): () => void {
       startSession()
     }, { variant: 'primary', class: 'btn--huge', label: name })
     if (line) b.setAttribute('aria-describedby', 'start-line')
+    return b
+  }
+
+  /** The top of home: what comes first today, and singing beside it. */
+  function startRow(first: HTMLElement): HTMLElement {
+    return h('div', { class: 'today__go' }, h('div', { class: 'today__start' }, first), singButton())
+  }
+
+  /** Singing whenever she likes (1.20), beside her practice: one red button. */
+  function singButton(): HTMLButtonElement | null {
+    if (!usesVoice(routineIn(d))) return null
+    const { singAndRecord, stopWhen } = KID_COPY.sing
+    const b = button([h('span', { class: 'sing-go__name' }, h('span', { class: 'sing-go__dot', 'aria-hidden': 'true' }), singAndRecord), h('span', { class: 'sing-go__line', id: 'sing-line' }, stopWhen)], () => go('/sing/song'), { class: 'btn--huge sing-go', label: singAndRecord })
+    b.setAttribute('aria-describedby', 'sing-line')
     return b
   }
 

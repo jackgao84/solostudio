@@ -220,31 +220,43 @@ and when the app isn't sure she sees nothing.
   runs where it can't reach the internet. Google's own notes don't say it was tested on children.
 - **Try it yourself first**, with one of her videos, before she uses it.
 
-### Sing (version 1.16)
+### Sing and record (version 1.20)
 
-**Sing** is under **More** on her home page. The iPad asks to use the microphone the first time each day it is
-opened from the Home Screen: tap **Allow**. Her voice stays on the iPad.
+**Sing and record** is the red button on her home page, beside today's practice. The iPad asks to use the microphone the
+first time each day the app is opened from the Home Screen: tap **Allow**. Her voice stays on the iPad.
 
-- **Copy the tune** needs nothing from you. Soft tones play a short tune; she sings it back in her own time.
-  Her voice is then drawn over the tune, and there is always one line of words. At most two arrows say where the
-  tune goes **higher or lower**. There is no score, any octave counts, and nothing about it is kept.
-- **Your song:** she picks a part and gets the same numbered steps each time (version 1.18):
-  1. **Sing along** plays the part with the singer, round and round, with the words lighting up. It uses your guide file if
-     there is one, or else the video with the singer. If nobody has marked her part on that video (**Videos**), it starts
-     close to it and she finds it herself.
-  2. **My loops:** she taps the first and the last line she wants, hears it, and saves it. Then **Record my voice** counts
-     her in, plays that bit of her music, records her, and plays it straight back. **Again**, or **Next loop**. Those goes
-     aren't kept. The loops are, also in the practice room. If you line the song up again later, loops made before
-     then stay at their old times: delete them and make them again.
-  3. **Record it all** plays the whole part, records her, and stops by itself. **Hear it back** has a **Studio sound**
-     switch: less room noise, a steadier level, a little echo. It doesn't change the notes she sang. The newest three of
-     each part are in **My clips**. They aren't in backups.
-- **Learn the tune** comes before those when you have kept tunes for the part (**Tunes for singing**, below). It does the
-  same as Copy the tune, line by line.
-- **From a practice step:** every step she raps or sings has **Record my voice** beside its name. **Back to my practice**
-  takes her back to the same step.
+- **One page, one button.** She sees her video and the words of the whole song. She taps the red button, is counted in,
+  sings as long as she likes, and taps it again. It stops by itself when the song ends. To start in the middle, she taps
+  the line she wants.
+- **While she sings,** the time is running and a small light shows the iPad hears her. If she is very quiet it says once
+  "Come a bit closer to the iPad." With the music on the speaker that is only a rough guide.
+- **She hears it straight after,** on the same page, with the words lighting up. Then **Go again** or **Save**. Only what
+  she saves is kept: the newest three of each part, and of the whole song, in **My clips**. They aren't in backups.
+  There, **Hear it back** has a **Studio sound** switch: less room noise, a steadier level, a little echo. It doesn't
+  change the notes she sang. A recording longer than two minutes has no Studio sound.
+- **Hear the singer** at the top plays the whole song with the singer: from your guide file if there is one, or else the
+  video with the singer. The words light up when her parts are marked on that video (**Videos**).
+- **By itself while she practises.** On the steps where the voice is hers (after **Listen and read**), a small red dot on
+  the Pause button shows the iPad is recording. When she pauses she can tap **Hear me**, or **Save**. What she doesn't save is
+  gone with her next go. Without headphones the music is in it too. To turn it off: grown-ups' home, **Record her voice
+  while she practises**. With Bluetooth headphones it doesn't listen, because their microphone would make her music sound
+  like a phone call.
+- **From a practice step:** every step she raps or sings also has **Record my voice** beside its name. It opens the same
+  page at that part, and **Back to my practice** takes her back to the same step.
+- **Learn a tune** is under **More**. **Copy the tune** needs nothing from you: soft tones play a short tune and she sings
+  it back in her own time. Her voice is then drawn over the tune, and there is always one line of words. At most two
+  arrows say where the tune goes **higher or lower**. There is no score, any octave counts, and nothing about it is kept.
+  When you have kept tunes for a part (**Tunes for singing**, below), she can learn it there line by line in the same way.
 - **Higher or lower is only said when no music is playing.** With the music on, the iPad can't hear her clearly
   enough to be fair, so with the music on the app only records.
+- **Loops she made in 1.18** (My loops) are in the practice room, with her other parts.
+
+**For the best sound**
+
+- An arm's length from the iPad, in a room with soft things in it, and nothing over the microphones at its edges.
+- Wired headphones, so the microphone hears only her. Bluetooth headphones use their own microphone, which usually sounds
+  like a phone call: the app says so after a recording. To use the iPad's own instead, open Control Center while the app is
+  listening and choose the microphone there. **Test the microphone** says which one is in use.
 
 **Which music do you have?**
 
@@ -453,12 +465,16 @@ These can't be checked anywhere else:
   the app twice the time. If it still can't, or points at nothing, it needs work before she uses this.
 - **Sing** (1.16), about 20 minutes, before she uses it. **Test the microphone** first. In **Copy the tune**, sing a
   tune right, then one note clearly low: the arrow should be at that note and say higher. Talk, and stay silent: it
-  should never say she sang the tune. (A hum that happens to fit a very short tune can be taken for it.) Then **Record my voice** on the speaker and with wired
-  headphones: is her voice in time in **Hear it back**, and is **Studio sound** nicer than without? Is the music
+  should never say she sang the tune. (A hum that happens to fit a very short tune can be taken for it.) Then **Sing and record** on the speaker and with wired
+  headphones: is her voice in time when it plays back, and is **Studio sound** (My clips) nicer than without? Is the music
   loud enough while it records? When a call or Siri comes in the middle, does it stop and keep what she had sung,
   and is her music back to normal on other pages afterwards? Then **Tunes for singing**, with one part you have tapped
-  along: do the tones sit on the singer's notes, and does **Learn the tune** feel right for her? In **My loops** (1.18), can
-  she make a loop and sing it without help, and does it start and stop in the right place?
+  along: do the tones sit on the singer's notes, and does **Learn the tune** feel right for her? Can
+  she record, listen and save without help?
+- **Recording while she practises** (1.20), with the music on the speaker: does the music stay as loud as before when the
+  red dot is on, and does the iPad ask for the microphone more than once a day? Is **Hear me** loud enough? If anything
+  about practice got worse, turn it off on the grown-ups' home. Then film a part: is the sound fuller than before, and in
+  both ears?
 - **The camera records**: allow the camera when asked. Her clips stay on the iPad. A recording
   always runs at least a second; if one ever comes out empty she sees "Nothing was recorded that time"
   and nothing is kept (it should never happen with the real camera).

@@ -38,12 +38,13 @@ import { CountInView } from '../../ui/countin'
 import { fill, h } from '../../ui/dom'
 import { bigVideo } from '../../ui/big-video'
 import { LoopButtons } from '../../ui/loop'
+import { practiceVoice } from '../../ui/practice-voice'
 import { Narrator } from '../../ui/narrator'
 import { herTrackPlayer, referencePlayer, trackArt } from '../../ui/video'
 import { voiceControl } from '../../ui/voice-control'
 import type { VoiceLevel } from '../../storage/schema'
 import { blockTimer, kidScreen, rungCopy, topbar } from './common'
-import { recordFromPractice } from './sing-steps'
+import { recordFromPractice } from './sing-top'
 
 const R = KID_COPY.room
 const P = KID_COPY.practice
@@ -110,6 +111,12 @@ export const roomScreen: Screen = (root, { query }) => {
   const main = h('div', { class: 'answer main-actions' }, playBtn, inSession ? button(KID_COPY.session.next, () => sessionNext(), { class: 'btn--huge' }) : null, didBtn)
   const speedEl = h('p', { class: 'speed' })
   const controls = h('div', { class: 'controls' }, countIn.el, h('div', { class: 'controls__speed' }, button(P.slower, () => changeSpeed(-1), { variant: 'quiet' }), speedEl, button(P.faster, () => changeSpeed(1), { variant: 'quiet' })))
+  // A rap rung opened here: her voice, recorded by itself on the steps where it is hers (1.20).
+  const heard = rung ? practiceVoice(rung.step.id, rung.sectionId, null) : null
+  if (heard) {
+    main.append(heard.dot)
+    controls.append(heard.offer)
+  }
   const loopBtns = new LoopButtons(
     () => player?.time() ?? 0,
     (loop, why) => {
@@ -304,6 +311,7 @@ export const roomScreen: Screen = (root, { query }) => {
   function setSource(id: string | null): void {
     rep?.destroy()
     player?.destroy()
+    heard?.state('idle')
     rep = null
     player = null
     playerArea.replaceChildren()
@@ -337,6 +345,9 @@ export const roomScreen: Screen = (root, { query }) => {
       () => save().tempo.bpm,
     )
     r.onCount = (w) => countIn.show(w)
+    heard?.on(player)
+    const goes = () => (loopBtns.loop ? (loopBtns.loop.to - loopBtns.loop.from) / speed : Infinity)
+    r.onState = (s) => heard?.state(s, goes())
     rep = r
   }
 
@@ -411,8 +422,13 @@ export const roomScreen: Screen = (root, { query }) => {
   }
 
   // Keep Play's word in step with what is happening.
+  let ran = false
   const tick = () => {
-    const on = !!rep?.active() || (!!player && busy(player))
+    const runs = !!player && busy(player)
+    const on = !!rep?.active() || runs
+    // Without a loop the video just plays, and there is no count-in.
+    if (on !== ran && !rep?.active() && rep?.state !== 'paused') heard?.state(on ? 'counting' : 'paused')
+    ran = on
     const word = on ? P.pause : P.play
     if (playBtn.textContent !== word) playBtn.textContent = word
     raf = window.requestAnimationFrame(tick)
@@ -441,6 +457,7 @@ export const roomScreen: Screen = (root, { query }) => {
     window.cancelAnimationFrame(raf)
     timer?.stop()
     big.destroy()
+    heard?.destroy()
     rep?.destroy()
     player?.destroy()
   }

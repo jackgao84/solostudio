@@ -24,11 +24,10 @@ import { startActivityLog } from './app/activity'
 import { weekScreen } from './screens/grownups/week'
 import { notesScreen } from './screens/grownups/notes'
 import { soundsScreen } from './screens/kid/sounds'
-import { singCopyScreen, singPartScreen, singScreen } from './screens/kid/sing'
-import { singAlongScreen } from './screens/kid/sing-along'
+import { singCopyScreen, singOldScreen, singPartScreen, singScreen } from './screens/kid/sing'
 import { singBackScreen } from './screens/kid/sing-back'
-import { singLoopScreen, singLoopsScreen } from './screens/kid/sing-loops'
-import { singRecordScreen } from './screens/kid/sing-record'
+import { singListenScreen } from './screens/kid/sing-listen'
+import { singSongScreen } from './screens/kid/sing-song'
 import { tourScreen } from './screens/kid/tour'
 import { myStageScreen } from './screens/kid/mystage'
 import { applyTheme } from './ui/theme'
@@ -112,12 +111,16 @@ const routes: [string, Screen][] = [
   ['/compare/:clip', compareScreen],
   ['/sing', singScreen],
   ['/sing/copy', singCopyScreen],
+  // Version 1.20: one page to sing and record on, and one to hear the singer.
+  ['/sing/song', singSongScreen],
+  ['/sing/listen', singListenScreen],
   ['/sing/back/:id', singBackScreen],
   ['/sing/:section', singPartScreen],
-  ['/sing/:section/along', singAlongScreen],
-  ['/sing/:section/loops', singLoopsScreen],
-  ['/sing/:section/loop/:id', singLoopScreen],
-  ['/sing/:section/record', singRecordScreen],
+  ['/sing/:section/record', singSongScreen],
+  // The steps of 1.18, from before: they lead to the one page.
+  ['/sing/:section/along', singOldScreen],
+  ['/sing/:section/loops', singOldScreen],
+  ['/sing/:section/loop/:id', singOldScreen],
   ['/sounds', soundsScreen],
   ['/tour', tourScreen],
   ['/my-stage', myStageScreen],

@@ -26,6 +26,7 @@ import { KID_COPY } from '../../content/kid'
 import { bowRoutine, showtimeRoutine, walkOnRoutine, type RoutineStep } from '../../model/routine'
 import { LINE_LEAD, lineStarts } from '../../model/sync'
 import { spanOf } from '../../model/timing'
+import { CAMERA, openCamera, type Camera } from '../../media/camera'
 import { RangePlayer } from '../../media/player'
 import { songClock, trackKey } from '../../model/in-time'
 import { keepClip, pickMime } from '../../media/clip-store'
@@ -83,19 +84,16 @@ export const showtimeScreen: Screen = (root, { query }) => {
   let clap: SoundHandle | null = null
   let keepTimer = 0
   const timers = new Set<number>()
-  // Film my Showtime: the camera's stream for this show, and its recorder once her track starts.
+  // Film my Showtime: the camera for this show, and its recorder once her track starts.
   let film = false
-  let cam: MediaStream | null = null
-  /** The camera's tracks, held from the moment it starts (WebKit hands out fresh wrappers later). */
-  let camTracks: MediaStreamTrack[] = []
+  let cam: Camera | null = null
   let recorder: MediaRecorder | null = null
   /** Where her track was at moments of the film, so the clip's place in the song is known (1.14). */
   let filmedAt = 0
   let clock = songClock(0)
   let chunks: Blob[] = []
   const stopCam = () => {
-    for (const t of camTracks) t.stop()
-    camTracks = []
+    cam?.close()
     cam = null
   }
   const stopFilming = (): Promise<Blob | null> =>
@@ -112,7 +110,8 @@ export const showtimeScreen: Screen = (root, { query }) => {
     chunks = []
     const mime = pickMime()
     try {
-      recorder = mime ? new MediaRecorder(cam, { mimeType: mime }) : new MediaRecorder(cam)
+      const film = cam.toRecord()
+      recorder = mime ? new MediaRecorder(film, { mimeType: mime }) : new MediaRecorder(film)
     } catch (err) {
       console.warn('[solostudio] filming failed', err)
       return
@@ -268,8 +267,7 @@ export const showtimeScreen: Screen = (root, { query }) => {
     const id = run
     if (film) {
       try {
-        cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true })
-        camTracks = cam.getTracks()
+        cam = await openCamera(navigator.mediaDevices.getUserMedia(CAMERA))
       } catch (err) {
         console.warn('[solostudio] camera failed', err)
         cam = null

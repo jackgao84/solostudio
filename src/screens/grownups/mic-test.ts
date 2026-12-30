@@ -5,6 +5,7 @@
 import { audioContext } from '../../audio/sfx'
 import { openEars, type Ears } from '../../media/ears'
 import { quantile } from '../../model/dsp'
+import { micKind } from '../../model/mic-kind'
 import { pitchTracker, type Heard } from '../../model/pitch'
 import { LOW_VOICE } from '../../model/tune'
 import { readSingLate } from '../../storage/sing-late'
@@ -23,6 +24,14 @@ const WORDS: Record<MicTest, string> = {
   faint: 'The iPad hears you, but only faintly. Come closer, or take the case off the microphone.',
   nothing: 'The iPad didn’t hear any singing. Try again, a little closer.',
   refused: 'The microphone didn’t start. Check that this app may use it in the iPad’s Settings.',
+}
+
+/** Which microphone it was (version 1.20). A Bluetooth one is worth a word: it is chosen by itself when headphones connect. */
+function whichMic(name: string): string {
+  const kind = micKind(name)
+  if (kind === 'own') return 'It used the iPad’s own microphone.'
+  if (kind === 'bluetooth') return `It used ${name}. A Bluetooth microphone usually sounds like a phone call. For singing, the iPad’s own is better: choose it in Control Center while the app is listening, or use headphones with a cable.`
+  return name.trim() ? `It used ${name}.` : ''
 }
 
 /** What a few seconds of listening come to. */
@@ -74,7 +83,9 @@ export function micTest(): { el: HTMLElement; stop: () => void } {
       const c = audioContext() as (AudioContext & { outputLatency?: number }) | null
       const db = (q: number, of: Heard[]) => (of.length ? `${Math.round(quantile(of.map((x) => x.level), q))} dB` : 'none')
       const late = readSingLate()
+      const which = whichMic(mine.name)
       more.replaceChildren(
+        ...(which ? [h('p', { class: 'mic-test-which' }, which)] : []),
         h(
           'details',
           null,

@@ -2516,7 +2516,8 @@ html[data-theme='mint'] {
   }
 }
 
-.start-line {
+.start-line,
+.sing-go__line {
   font-size: 24px;
   font-weight: 500;
 }
@@ -3488,8 +3489,7 @@ html[data-theme='sunset'] .tune {
   font-size: 1.5em;
   font-weight: 700;
 }
-.sing-now,
-.loop-says__room {
+.sing-now {
   min-height: 1.4em;
   margin: 0;
   font-size: 1.35em;
@@ -3503,11 +3503,6 @@ html[data-theme='sunset'] .tune {
 }
 .sing-row {
   min-height: 72px;
-}
-.sing-ctl {
-  order: 2;
-  display: grid;
-  gap: 14px;
 }
 .track-area:empty {
   display: none;
@@ -3536,166 +3531,6 @@ html[data-theme='sunset'] .tune {
   transform: scaleX(var(--p, 0));
 }
 
-/* The steps of singing a part (1.18): numbered, always all there, the one she is on lit. */
-.sing-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 8px 0 16px;
-}
-.sing-steps__step {
-  flex: 1 1 0;
-  min-width: max-content;
-  min-height: 56px;
-  padding: 6px 16px;
-  gap: 10px;
-  justify-content: flex-start;
-  opacity: 1;
-}
-.sing-steps__n {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 1.6em;
-  height: 1.6em;
-  border-radius: 50%;
-  background: var(--panel-strong);
-  font-weight: 700;
-}
-.sing-steps__step[aria-current='step'] {
-  border-color: var(--lime);
-  box-shadow: 0 0 14px rgba(198, 255, 107, 0.35);
-}
-.sing-steps__step[aria-current='step'] .sing-steps__n {
-  background: var(--lime);
-  color: #14101f;
-}
-.sing-how {
-  margin: 0 0 14px;
-}
-/* Making a loop: her lines are the buttons, so they come first. The video is small (never under 200 by 200) with
-   what to do beside it, or above the buttons when held sideways; and room is kept for all of it from the start. */
-.loop-pick .player-col {
-  display: grid;
-  grid-template-columns: 356px minmax(0, 1fr);
-  gap: 12px 20px;
-  align-items: start;
-}
-.loop-pick .player-col > .player-area {
-  max-height: 200px;
-}
-.loop-pick .yt-box {
-  width: 356px;
-  height: 200px;
-  min-height: 200px;
-}
-.loop-pick .player-col > .player-area:has(.yt-ad),
-.loop-pick .track-area > .yt-box:has(.yt-ad) {
-  height: auto;
-  max-height: none;
-}
-.loop-pick .track-area > * {
-  height: 200px;
-}
-/* All three things it can say lie on top of each other, two of them unseen, so it is always as tall as the longest. */
-.loop-says {
-  display: grid;
-}
-.loop-says > * {
-  grid-area: 1 / 1;
-}
-.is-room {
-  visibility: hidden;
-}
-.loop-pick .sing-ctl {
-  scroll-margin: 16px;
-}
-.loop-pick .sing-row {
-  align-content: start;
-}
-.loop-pick .sing-row .btn {
-  padding-inline: 22px;
-}
-.loop-pick .sing-nudges {
-  order: 3;
-  grid-column: 1 / -1;
-}
-@media (orientation: landscape) and (min-width: 900px) {
-  .loop-pick .player-col {
-    grid-template-columns: minmax(0, 1fr);
-    position: sticky;
-    top: 12px;
-  }
-  /* Room for Record my voice under the video, also when the letters are wide. */
-  .screen[data-screen='sing-loop'] .yt-box {
-    max-height: 32vh;
-  }
-}
-.loop-lines {
-  display: grid;
-  gap: 10px;
-  align-content: start;
-}
-.loop-line {
-  justify-content: flex-start;
-  min-height: 60px;
-  padding: 10px 18px;
-  font-size: 1.2em;
-  font-weight: 700;
-  line-height: 1.25;
-  text-align: left;
-  white-space: normal;
-}
-.loop-line[aria-pressed='true'] {
-  border-color: var(--lime);
-  background: rgba(198, 255, 107, 0.18);
-}
-.loop-line.is-active {
-  box-shadow: inset 8px 0 0 var(--cyan);
-}
-.sing-nudges {
-  align-items: center;
-  gap: 8px 20px;
-}
-.sing-nudges > p {
-  flex-basis: 100%;
-  margin: 0;
-}
-.sing-loops__list {
-  display: grid;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.sing-loops[hidden] {
-  display: none;
-}
-.sing-loops:not([hidden]) + .sing-make {
-  margin-top: 24px;
-}
-.sing-loop-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-}
-.sing-loop-row__what p {
-  margin: 0;
-}
-.sing-loop-row__name {
-  font-size: 1.15em;
-  font-weight: 700;
-}
-.sing-loop__head {
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-.sing-loop__name {
-  margin: 0;
-}
 /* Recording her voice, on the practice steps. */
 .record-voice {
   min-height: 48px;
@@ -3796,7 +3631,7 @@ html.has-big {
   grid-template: var(--video) minmax(0, 1fr) / minmax(0, 1fr) auto auto auto;
   grid-template-areas:
     'video video video video'
-    'words says main small';
+    'words words main small';
   gap: 0 14px;
   align-items: center;
   margin: 0;
@@ -3804,11 +3639,11 @@ html.has-big {
   background: var(--bg);
 }
 
-.is-big.is-big :is(.player-col, .side, .room__main, .sing-ctl, .controls) {
+.is-big.is-big :is(.player-col, .side, .room__main, .controls) {
   display: contents;
 }
 
-.is-big.is-big :is(.side > :not(.lyrics, .counts), .controls > :not(.count-in), .sing-ctl > .note, .voice-control, .voice-slot, .room__side, .room-save, .lesson-video__label, .nudge) {
+.is-big.is-big :is(.side > :not(.lyrics, .counts), .controls > :not(.count-in, .voice-offer), .voice-control, .voice-slot, .room__side, .room-save, .lesson-video__label, .nudge) {
   display: none;
 }
 
@@ -3832,7 +3667,7 @@ html.has-big {
   padding-inline: 20px;
 }
 
-.is-big.is-big :is(.lyrics, .counts, .loop-row, .count-in, .video-controls) {
+.is-big.is-big :is(.lyrics, .counts, .loop-row, .count-in, .voice-offer, .video-controls) {
   grid-area: words;
   margin: 0 0 0 20px;
 }
@@ -3847,8 +3682,8 @@ html.has-big {
   font-size: 32px;
 }
 
-/* In the place of the words while she counts in. */
-.is-big.is-big .count-in {
+/* In the place of the words while she counts in, and when she has paused. */
+.is-big.is-big :is(.count-in, .voice-offer) {
   z-index: 1;
   align-self: stretch;
   align-content: center;
@@ -3871,14 +3706,8 @@ html.has-big {
   white-space: nowrap;
 }
 
-.is-big.is-big .sing-now {
-  grid-area: says;
-  max-width: 260px;
-  font-size: 24px;
-}
-
 .is-big.is-big > .row,
-.is-big.is-big :is(.main-actions, .sing-row) {
+.is-big.is-big .main-actions {
   grid-area: main;
   flex-wrap: nowrap;
   gap: 12px;
@@ -3963,6 +3792,11 @@ html.has-big {
     padding: 20px 0;
     font-size: 170px;
   }
+  .is-big.is-big .voice-offer {
+    align-self: end;
+    margin: 0 20px;
+    padding: 14px 0;
+  }
   .is-big.is-big .loop-row {
     grid-area: loop;
     display: flex;
@@ -3972,12 +3806,321 @@ html.has-big {
     align-self: end;
     margin-right: 20px;
   }
-  .is-big.is-big .sing-now {
-    max-width: none;
-    margin: 0 20px;
-  }
   .is-big.is-big > .row,
-  .is-big.is-big :is(.main-actions, .sing-row) {
+  .is-big.is-big .main-actions {
     margin-left: 20px;
   }
+}
+
+/* ---- Sing and record (version 1.20) --------------------------------------------------------------
+   One page that never scrolls: her video, the words of the whole song, and one big button. Nothing is over the video. */
+.screen:is([data-screen='sing-record'], [data-screen='sing-listen']) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+
+.sing-stage {
+  --ctl: 232px;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  grid-template-areas:
+    'video'
+    'words'
+    'notes'
+    'ctl';
+  column-gap: 14px;
+}
+
+.sing-stage > .player-area {
+  grid-area: video;
+  justify-self: center;
+  width: 100%;
+  max-width: none;
+  margin: 0 0 14px;
+}
+
+.sing-stage .yt-box,
+.sing-stage .local-video {
+  max-height: none;
+}
+
+.sing-stage > .lyrics {
+  grid-area: words;
+  max-height: none;
+}
+
+.sing-stage > .sing-ctl {
+  grid-area: ctl;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  min-height: var(--ctl);
+  text-align: center;
+}
+
+/* What she may need to know takes its room from the words: the buttons keep their place. */
+.sing-stage > .sing-notes {
+  grid-area: notes;
+  padding-top: 12px;
+}
+.sing-stage > .sing-notes:empty {
+  display: none;
+}
+.sing-notes > * {
+  margin: 0;
+}
+
+/* Held sideways: the words beside the button, under the video. */
+@media (orientation: landscape) and (min-width: 900px) {
+  .sing-stage {
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(400px, 500px);
+    grid-template-areas:
+      'video video'
+      'words ctl'
+      'notes ctl';
+  }
+  .sing-stage > .player-area {
+    width: min(100%, calc((100dvh - 88px - 14px - 14px - var(--ctl)) * 16 / 9));
+  }
+}
+
+/* A line she can tap looks as it does everywhere else. */
+button.lyric-line {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.lyric-line.is-active {
+  background: rgba(255, 95, 174, 0.14);
+}
+button.lyric-line > span {
+  display: block;
+}
+
+/* What is going on: words, the count-in, or the time and the light. Always as tall, so the button never moves. */
+.sing-says {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  height: 64px;
+}
+.sing-says > * {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+.sing-says .sing-now {
+  font-size: 1.1em;
+  text-wrap: balance;
+  line-height: 1.25;
+}
+.sing-says .count-in {
+  font-size: 72px;
+}
+.sing-says:not([data-show='words']) > .sing-now,
+.sing-says:not([data-show='count']) > .count-in,
+.sing-says:not([data-show='meter']) > .sing-meter {
+  display: none;
+}
+.sing-time {
+  min-width: 2.4em;
+  color: var(--text);
+  font-size: 1.35em;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.loud-light {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 36px;
+}
+.loud-light i {
+  width: 8px;
+  height: 30%;
+  border-radius: 4px;
+  background: var(--panel-strong);
+}
+.loud-light i:nth-child(n + 3) {
+  height: 48%;
+}
+.loud-light i:nth-child(n + 5) {
+  height: 70%;
+}
+.loud-light i:nth-child(n + 7) {
+  height: 100%;
+}
+.loud-light i.is-on {
+  background: var(--lime);
+}
+
+.sing-buttons {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 18px;
+  min-height: 148px;
+}
+
+/* The round buttons. */
+.round {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  min-width: 112px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.round:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.round__ring {
+  display: grid;
+  place-items: center;
+  width: 108px;
+  height: 108px;
+  border: 6px solid #fff;
+  border-radius: 50%;
+}
+.round:active .round__ring {
+  background: rgba(255, 255, 255, 0.16);
+}
+.round__sign {
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background: #ff3b4e;
+}
+.round[data-kind='stop'] .round__sign {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+}
+.round--small .round__ring {
+  width: 80px;
+  height: 80px;
+  margin-top: 14px;
+  border-width: 3px;
+  border-color: rgba(167, 123, 255, 0.9);
+}
+.round--small .round__sign {
+  width: 34px;
+  height: 34px;
+  border-radius: 0;
+  background: currentColor;
+}
+.round[data-kind='play'] .round__sign {
+  clip-path: polygon(16% 0, 100% 50%, 16% 100%);
+}
+.round[data-kind='pause'] .round__sign {
+  clip-path: polygon(8% 0, 38% 0, 38% 100%, 62% 100%, 62% 0, 92% 0, 92% 100%, 8% 100%);
+}
+/* Save: an arrow into a tray. Saved: a tick. */
+.round[data-kind='save'] .round__sign {
+  width: 40px;
+  height: 40px;
+  clip-path: polygon(41% 0, 59% 0, 59% 38%, 80% 38%, 50% 70%, 20% 38%, 41% 38%, 41% 100%, 0 100%, 0 62%, 14% 62%, 14% 86%, 86% 86%, 86% 62%, 100% 62%, 100% 100%, 41% 100%);
+}
+.round[data-kind='saved'] .round__sign {
+  width: 42px;
+  height: 42px;
+  background: var(--lime);
+  clip-path: polygon(0 54%, 14% 40%, 36% 62%, 86% 10%, 100% 24%, 36% 90%);
+}
+
+/* Practice (1.20): the dot is on the Pause button, and takes no room; Hear me and Save are there while she has paused. */
+.main-actions:has(> .voice-dot) {
+  position: relative;
+}
+.voice-dot {
+  position: absolute;
+  top: 12px;
+  left: 26px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ff3b4e;
+  box-shadow: 0 0 14px rgba(255, 59, 78, 0.9);
+  pointer-events: none;
+}
+.voice-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.controls > .voice-offer {
+  flex: 1 0 100%;
+}
+.voice-offer .note {
+  flex: 1 1 0;
+  min-width: 240px;
+  margin: 0;
+}
+.voice-offer .note:empty,
+.voice-offer[hidden] {
+  display: none;
+}
+
+/* While she sings there is only Today and the button: the rest of the bar keeps its place, unseen. */
+.is-singing > .topbar > .btn ~ .btn {
+  visibility: hidden;
+}
+
+/* Home (1.20): the red button beside today's practice. */
+/* Home: today's practice, and Sing and record beside it. */
+.today__go {
+  display: flex;
+  gap: 16px;
+  margin: 14px 0 8px;
+}
+.today__go > .today__start {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+.today__go > .today__start:has(> .btn--primary) {
+  flex-grow: 1.7;
+}
+.sing-go {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 640px;
+  flex-direction: column;
+  gap: 6px;
+  padding-inline: 24px;
+  white-space: nowrap;
+  border-color: #ff5d6c;
+  box-shadow: 0 0 16px rgba(255, 77, 94, 0.35);
+}
+.sing-go__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.sing-go__dot {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ff3b4e;
+  box-shadow: 0 0 14px rgba(255, 59, 78, 0.8);
 }

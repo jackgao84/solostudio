@@ -395,6 +395,7 @@ export function normalize(raw: unknown): SaveData {
       showtimeLyrics: bool(settings.showtimeLyrics, defaults.showtimeLyrics),
       trackSpeed: Math.min(1, Math.max(0.5, num(settings.trackSpeed, defaults.trackSpeed) as number)),
       mirrorClips: bool(settings.mirrorClips, defaults.mirrorClips),
+      ...(settings.practiceVoice === false ? { practiceVoice: false } : {}),
     },
     stage: stage(o.stage),
     sound: sound(o.sound),

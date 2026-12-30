@@ -27,11 +27,12 @@ import { CountInView } from '../../ui/countin'
 import { CountsView } from '../../ui/counts'
 import { fill, h } from '../../ui/dom'
 import { LyricsView } from '../../ui/lyrics'
+import { practiceVoice } from '../../ui/practice-voice'
 import { referencePlayer, trackSource } from '../../ui/video'
 import { voiceControl, type VoiceControl } from '../../ui/voice-control'
 import { rungVoice } from '../../model/guide'
 import { blockTimer, kidScreen, topbar } from './common'
-import { recordFromPractice } from './sing-steps'
+import { recordFromPractice } from './sing-top'
 import { routineIn, usesVoice } from '../../model/routine-type'
 
 const P = KID_COPY.practice
@@ -122,6 +123,12 @@ export const practiceScreen: Screen = (root, { params, query }) => {
   const main = h('div', { class: 'answer main-actions' }, playBtn, secondBtn, button(P.didIt, () => didIt(), { variant: 'primary', class: 'btn--huge' }))
   // The count-in shows in the row under the main buttons, so they never move while she heads to her spot.
   const controls = h('div', { class: 'controls' }, countIn.el)
+  // Her voice, recorded by itself on the steps where it is hers (1.20): she can hear it when she pauses.
+  const heard = practiceVoice(step.id, sid, lyrics)
+  if (heard) {
+    main.append(heard.dot)
+    controls.append(heard.offer)
+  }
   const speedEl = h('p', { class: 'speed' }, fill(P.speed, { speed: Math.round(step.speed * 100) }))
   let speed = step.speed
   /** Her track goes from 50% to 100% in 5% steps; YouTube offers 50%, 75% and 100%. */
@@ -259,9 +266,15 @@ export const practiceScreen: Screen = (root, { params, query }) => {
       // "Again" when she taps Again (the session's cue comes first, once).
       const rep = { from: own?.from ?? from, to: own?.to ?? to, speed, cue: cue ?? (why === 'again' ? KID_COPY.cues.again : null) }
       cue = null
+      long = (rep.to - rep.from) / rep.speed
       return rep
     }, () => save().tempo.bpm)
-    loop.onState = (s) => setPlaying(s === 'counting' || s === 'playing' || s === 'resting')
+    let long = Infinity
+    heard?.on(player, toTrack)
+    loop.onState = (s) => {
+      setPlaying(s === 'counting' || s === 'playing' || s === 'resting')
+      heard?.state(s, long)
+    }
     loop.onTick = tick
     loop.onCount = (w) => countIn.show(w)
     tick(from)
@@ -318,6 +331,7 @@ export const practiceScreen: Screen = (root, { params, query }) => {
     gone = true
     big.destroy()
     timer?.stop()
+    heard?.destroy()
     loop?.destroy()
     player?.destroy()
   }

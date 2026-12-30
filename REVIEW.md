@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 858 lines in 36 groups
+- 847 lines in 36 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -50,7 +50,7 @@ The first screen on a new iPad (the practice room needs no setup), and the press
 - Grown-ups: press and hold <sub>`kid.welcome.gate`</sub>
 - Keep holding… <sub>`kid.welcome.gateHolding`</sub>
 
-## 4. Buttons that appear everywhere (9)
+## 4. Buttons that appear everywhere (8)
 
 The buttons for getting around, and the "new version" button on Today.
 
@@ -60,7 +60,6 @@ The buttons for getting around, and the "new version" button on Today.
 - Lessons <sub>`kid.nav.lessons`</sub>
 - Moves <sub>`kid.nav.moves`</sub>
 - My clips <sub>`kid.nav.clips`</sub>
-- Sing <sub>`kid.nav.sing`</sub>
 - New version: tap to update <sub>`kid.nav.newVersion`</sub>
 - Sounds <sub>`kid.nav.sounds`</sub>
 
@@ -424,47 +423,39 @@ Start today’s practice: the buttons she taps between reps.
 - Next <sub>`kid.session.next`</sub>
 - Part {n} of {total} <sub>`kid.session.progress`</sub>
 
-## 17. Sing (90)
+## 17. Singing (79)
 
-Copy the tune and Learn the tune (1.16): soft tones, then her turn, and always one line of words after it. At most two places are pointed out, with the way the tune goes (higher or lower) and never how well she did. When the app isn’t sure, it says one of the lines that claim nothing. Then the steps of singing a part (1.18): singing along, her own loops, recording it all, and hearing it back. {section} is a section’s name; {loop} is the name of one of her loops.
+Copy the tune and Learn the tune (1.16): soft tones, then her turn, and always one line of words after it. At most two places are pointed out, with the way the tune goes (higher or lower) and never how well she did. When the app isn’t sure, it says one of the lines that claim nothing. Then Sing and record (1.20): one page and one red button. She stops when she likes, hears herself, and saves it if she wants to. The same words are on the practice steps, where her voice is recorded by itself. {section} is a section’s name; {mic} is what the iPad calls the microphone.
 
-- Sing <sub>`kid.sing.title`</sub>
-- Copy the tune <sub>`kid.sing.copyTune`</sub>
-- Five short tunes. Listen, then sing each one back. <sub>`kid.sing.copyHow`</sub>
-- Start <sub>`kid.sing.copyStart`</sub>
-- Your song <sub>`kid.sing.yourSong`</sub>
-- Pick a part. Sing along, practise your own loops, then record it all. <sub>`kid.sing.partsHow`</sub>
-- Your song’s parts show here once a grown-up has added them. <sub>`kid.sing.noParts`</sub>
-- Steps for singing {section} <sub>`kid.sing.steps`</sub>
+- Sing and record <sub>`kid.sing.singAndRecord`</sub>
+- Stop when you like <sub>`kid.sing.stopWhen`</sub>
+- Hear the singer <sub>`kid.sing.hearSinger`</sub>
+- Sing along, or just listen. It goes round until you tap Pause. <sub>`kid.sing.listenHow`</sub>
+- Tap red and sing. <sub>`kid.sing.tapRed`</sub>
+- Tap red and sing, or tap a line to start there. <sub>`kid.sing.tapRedOrLine`</sub>
+- Record <sub>`kid.sing.recordShort`</sub>
+- Come a bit closer to the iPad. <sub>`kid.sing.closer`</sub>
+- Go again, or save it. <sub>`kid.sing.goOnOrSave`</sub>
+- Save <sub>`kid.sing.save`</sub>
+- Saved <sub>`kid.sing.saved`</sub>
+- Your oldest recording of the whole song was deleted to make room. You keep the newest 3. <sub>`kid.sing.deletedSong`</sub>
+- That was the microphone of {mic}. The iPad’s own sounds better: a grown-up can change it. <sub>`kid.sing.micNote`</sub>
+- Hear me <sub>`kid.sing.hearMe`</sub>
+- Recording your voice <sub>`kid.sing.recordingYou`</sub>
+- Learn a tune <sub>`kid.sing.learnTune`</sub>
 - Learn the tune <sub>`kid.sing.stepTune`</sub>
 - Sing along <sub>`kid.sing.stepAlong`</sub>
 - My loops <sub>`kid.sing.stepLoops`</sub>
 - Record it all <sub>`kid.sing.stepAll`</sub>
-- Back to my practice <sub>`kid.sing.backToPractice`</sub>
-- Sing with the singer. It goes round until you tap Pause. <sub>`kid.sing.alongHow`</sub>
-- There’s no video with the singer yet. Sing with your music. It goes round until you tap Pause. <sub>`kid.sing.alongOwn`</sub>
-- Your part is close to here. If it isn’t, move the video to it, then tap Loop start and Loop end. <sub>`kid.sing.alongFind`</sub>
-- Next: My loops <sub>`kid.sing.alongNext`</sub>
-- Make a new loop <sub>`kid.sing.newLoop`</sub>
-- Tap the first line you want to sing. <sub>`kid.sing.pickFirst`</sub>
-- Now tap the last line. For just one line, tap it again. <sub>`kid.sing.pickLast`</sub>
-- That’s your loop. Hear it, then save it. <sub>`kid.sing.picked`</sub>
-- Play your music. Tap Loop start where you want to begin, and Loop end where you want to stop. <sub>`kid.sing.byHand`</sub>
-- Starts or stops a bit early or late? Move it with the arrows. <sub>`kid.sing.nudgeHow`</sub>
-- Hear it <sub>`kid.sing.hear`</sub>
-- Save my loop <sub>`kid.sing.saveLoop`</sub>
-- Pick again <sub>`kid.sing.pickAgain`</sub>
-- Sing it <sub>`kid.sing.singLoop`</sub>
-- Sing {loop} <sub>`kid.sing.singLoopLabel`</sub>
-- Next loop <sub>`kid.sing.nextLoop`</sub>
 - , line {n} <sub>`kid.sing.loopLine`</sub>
 - , lines {from} to {to} <sub>`kid.sing.loopLines`</sub>
-- {section}, loop {n} <sub>`kid.sing.loopOwn`</sub>
-- Sing when your line lights up. You hear yourself straight after. <sub>`kid.sing.loopHow`</sub>
-- Sing with your music. You hear yourself straight after. <sub>`kid.sing.loopHowNoLines`</sub>
+- Pick a part and learn its tune, line by line. <sub>`kid.sing.partsHow`</sub>
+- Copy the tune <sub>`kid.sing.copyTune`</sub>
+- Five short tunes. Listen, then sing each one back. <sub>`kid.sing.copyHow`</sub>
+- Start <sub>`kid.sing.copyStart`</sub>
+- Your song <sub>`kid.sing.yourSong`</sub>
+- Back to my practice <sub>`kid.sing.backToPractice`</sub>
 - Here you are. Listen… <sub>`kid.sing.hereYouAre`</sub>
-- Go again, or sing another loop. <sub>`kid.sing.goOn`</sub>
-- These goes aren’t kept. Record it all to keep your singing. <sub>`kid.sing.notKept`</sub>
 - Listen first, then sing it back. Just your voice for this one. <sub>`kid.sing.lineHow`</sub>
 - The boxes are the tune. The line is your voice. <sub>`kid.sing.boxes`</sub>
 - The tune as boxes, higher up for higher notes <sub>`kid.sing.picture`</sub>
@@ -495,11 +486,8 @@ Copy the tune and Learn the tune (1.16): soft tones, then her turn, and always o
 - That was the last line. <sub>`kid.sing.lastLineOnly`</sub>
 - Go again <sub>`kid.sing.goAgain`</sub>
 - Record my voice <sub>`kid.sing.record`</sub>
-- Sing or rap it with the music. It stops by itself. <sub>`kid.sing.recordHow`</sub>
 - With headphones on, the iPad records just your voice. <sub>`kid.sing.headphones`</sub>
-- This part is long. It records the first two minutes. <sub>`kid.sing.longPart`</sub>
 - A grown-up needs to add your music before you can sing with it. <sub>`kid.sing.needsMusic`</sub>
-- A grown-up needs to mark where this part starts before you can sing it with the music. <sub>`kid.sing.needsPlace`</sub>
 - Getting your music ready… <sub>`kid.sing.gettingReady`</sub>
 - Stop <sub>`kid.sing.stop`</sub>
 - Nothing was recorded that time. Try again. <sub>`kid.sing.nothing`</sub>
@@ -696,7 +684,7 @@ The camera, recording beside the reference, and the note when an older clip is d
 - A grown-up needs to load your track before you can record. <sub>`kid.record.needsTrack`</sub>
 - Nothing was recorded that time. Tap Record to try again. <sub>`kid.record.nothingRecorded`</sub>
 
-## 26. Her clips (18)
+## 26. Her clips (19)
 
 The list of clips kept on the iPad, and adding a video from Photos. {part} is a section’s name, or the whole routine.
 
@@ -709,6 +697,7 @@ The list of clips kept on the iPad, and adding a video from Photos. {part} is a 
 - You keep the newest 3 of each. <sub>`kid.clips.keepNote`</sub>
 - Close <sub>`kid.clips.close`</sub>
 - The whole routine <sub>`kid.clips.whole`</sub>
+- The whole song <sub>`kid.clips.wholeSong`</sub>
 - An old part <sub>`kid.clips.partGone`</sub>
 - Watch in time <sub>`kid.clips.together`</sub>
 - Add a video from Photos <sub>`kid.clips.add`</sub>

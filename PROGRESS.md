@@ -7,6 +7,8 @@
 
 ## Status
 
+- **Version 1.20.0 is built, on the local branch `one-button`; nothing is pushed** (see "Version 1.20" below). It waits for the owner's OK
+  on the checks that no longer fit, and then to go live.
 - **Version 1.19.0 is live (2026-12-30), build e54c724**, pull request 15 with the owner's OK: it waits for YouTube's adverts, and
   has a Big video button (see "Version 1.19" below). Merged after GitHub's iPad checks (run 52660181912) passed 500/500 the first
   time, with two older checks put right first, also with the owner's OK. The live site was checked in WebKit at iPad size, both
@@ -212,6 +214,54 @@
     (Playwright's WebKit drops overrides on the navigator objects ~2 s after load); the offline and
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
+
+## Version 1.20: one button to sing and record (built 2026-12-30, on a local branch, not live)
+
+The owner (2026-12-30): "how to boost the ipad's mic quality for recording? Can the recording be the default and make a flow to
+record and listen a lot more intuitive and clean up the UI even more?", then "can the length or verses not be fixed, just let her
+sing and let her determine when she should end it, if like this, can the UI be even simpler?", then "do you think there is a place for
+auto recording in practice mode, but choose if she want to save it or not?", and to the plan for all of it, "Build all together".
+
+- **One page** (`screens/kid/sing-song.ts`, `/sing/song`; `/sing/:section/record` opens it at that part): her video, the words of the
+  whole song, one red button. Tap, count-in, sing, tap to stop; it stops by itself at the end of the song (10 minutes at most). A line
+  she taps is where it starts. While she sings: the time, a loudness light, Today and Stop. It plays back by itself on the same page
+  with the words; **Go again**, **Save**. Home has **Sing and record** beside Start today's practice.
+- **It takes the place of** the steps of 1.18 (Sing along, My loops, Record it all); their addresses lead to it. **Hear the singer**
+  (`sing-listen.ts`) plays the whole song with the singer. Copy the tune and the kept tunes are **Learn a tune**, under More.
+  Loops she had made are in the practice room. My clips still opens each recording with Studio sound (`sing-back.ts`).
+- **Only what she saves is kept:** the newest three of each part; a go over several parts is "The whole song", three of each song.
+- **By itself in practice** (`ui/practice-voice.ts`): on `rap-say`, `rap-fade`, `rap-memory-75` and `rap-memory-100`, also when they open
+  in the practice room. A red dot on Pause; when she pauses, **Hear me** and **Save**. It never plays by itself. Not saved, it is gone with
+  her next go or when she leaves. A grown-up can turn it off (`settings.practiceVoice`, only in the save when off).
+- **Sound:** filming asks for no voice processing, as singing has since 1.16, and is mixed to both ears (`media/camera.ts`). The light
+  (`model/loud-light.ts`) says once "Come a bit closer to the iPad." when she is hardly louder than the room. After a go with a Bluetooth
+  microphone, and in Test the microphone, the app says which one it was (`model/mic-kind.ts`).
+- **Long recordings** (`model/studio.ts`): lined up by their first two minutes, and no Studio sound over two minutes: too much memory.
+- **Limits.** With the music on the speaker it is in the recording, and "a bit closer" is a rough guide. With Bluetooth headphones practice
+  doesn't record: opening their microphone would turn her music into phone-call sound. Held sideways, the loop buttons of a paused
+  practice step go just below the screen while Hear me and Save are up. A video of the singer that nobody has marked has no lit words on Hear
+  the singer.
+
+- **New checks:** unit `song-lines`, `went`, `loud-light`, `mic-kind`, `practice-voice`, `studio-long` (written first) and `sing-with` (after);
+  WebKit, both ways up, `one-button` (12), `practice-voice` (8), `film-sound` (2; it needs MediaRecorder, so it runs with the recording
+  specs on GitHub's Mac).
+- **Older checks found four slips while building,** all put right in the app: nothing said when her video never got going; the
+  recording mark in the page during an advert; Stop left on the screen when her video failed in the count-in; and the camera's tracks not held
+  from the start, so leaving didn't surely switch it off. The red button on home has its own place beside `.today__start`, so the
+  checks of the day's button hold as they are.
+- **Checks that no longer fit, waiting for the owner's OK** (none changed; proposed changes tried on scratch copies): `sing-steps`
+  14 of 16, `sing` 6 of 10, `ads` 4 of 8, `big-video` 3, `one-button-day` 1; two of the new ones start in the wrong place; and
+  `src/model/sing-loops.ts` is used by nothing but its own check and one line of `big-video`.
+
+- **Checks on this build (2026-12-30):** unit 1033/1033. WebKit, both ways up: the 57 files that stay as they are 392/392, and the seven
+  with changes waiting for the owner's OK 120/120 as proposed. As they are now, those seven were run held sideways only: 46 of 76 pass.
+  `npm run build` stops at its type check until one of those changes is in (`one-button.spec.ts` reads `seeks`, which the helper's type
+  doesn't list); types of the app itself, the voice check and the build pass. A first try beside a second set of checks ran the Mac
+  out of memory and was thrown away.
+- **Not yet tried:** a real iPad, a real child, a real microphone, real Bluetooth headphones, and real YouTube with this version.
+
+- D74. She decides how long a go is, and only saved goes are kept, so an ordinary one never pushes out a good one.
+- D75. Practice records only on the four steps where the voice is hers, and never at the cost of her music.
 
 ## Version 1.19: waiting for adverts, and Big video (live 2026-12-30)
 

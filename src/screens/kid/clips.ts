@@ -172,13 +172,18 @@ export const clipsScreen: Screen = (root) => {
     // A part of another song says which: two songs may both have a Verse 1.
     const songs = songList(save()).map((o) => o.id)
     const names = new Map<string, string>([...save().songs.flatMap((o) => o.sections.map((s) => [`section:${s.id}`, `${songTitle(o.name, songs.indexOf(o.id) + 1)}: ${s.name}`] as const)), ...save().sections.map((s) => [`section:${s.id}`, s.name] as const)])
-    const groups = [...new Set([...clips, ...takes].map((c) => c.group))].sort((a, b) => (a === 'run' ? 1 : b === 'run' ? -1 : 0))
+    // A whole song she sang (1.20) is under that song, not with the run-throughs on camera.
+    const wholeOf = (t: MediaMeta) => (t.group === 'run' ? `song:${t.song ?? ''}` : t.group)
+    for (const o of save().songs) names.set(`song:${o.id}`, `${songTitle(o.name, songs.indexOf(o.id) + 1)}: ${C.wholeSong}`)
+    names.set(`song:${save().songId}`, C.wholeSong)
+    const last = (g: string) => (g === 'run' ? 2 : g.startsWith('song:') ? 1 : 0)
+    const groups = [...new Set([...clips.map((c) => c.group), ...takes.map(wholeOf)])].sort((a, b) => last(a) - last(b))
     list.replaceChildren(
       ...groups.map((g) =>
         h(
           'section',
           { class: 'clip-group card' },
-          h('h2', null, g === 'run' ? C.runs : (names.get(g) ?? C.partGone)),
+          h('h2', null, g === 'run' ? C.runs : (names.get(g) ?? (g.startsWith('song:') ? C.wholeSong : C.partGone))),
           ...clips
             .filter((c) => c.group === g)
             .reverse()
@@ -198,7 +203,7 @@ export const clipsScreen: Screen = (root) => {
             ),
           // Version 1.16: her singing, under the same part.
           ...takes
-            .filter((t) => t.group === g)
+            .filter((t) => wholeOf(t) === g)
             .reverse()
             .map((t) =>
               h(

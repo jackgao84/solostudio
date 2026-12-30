@@ -1,6 +1,7 @@
 /**
  * The lyrics panel: lines light up karaoke style, words can fade or hide, a peek shows them for a
- * moment, and breath marks sit between words (tappable when marking breaths).
+ * moment, and breath marks sit between words (tappable when marking breaths). On the page where she sings
+ * (version 1.20) each line is a button: the song starts there.
  */
 import { KID_COPY } from '../content/kid'
 import { hiddenWords } from '../model/fade'
@@ -19,11 +20,13 @@ export class LyricsView {
   private active = -2
   private lit = -1
   private lineEls: HTMLElement[] = []
+  private onLine: ((line: number) => void) | null = null
 
   constructor(
     private lines: Line[],
     private starts: number[] | null,
-    private sectionEnd: number | null,
+    /** Where the last line ends; or, for a whole song, where each line does. */
+    private ends: number | readonly number[] | null,
     private onToggleBreath: ((line: number, word: number) => void) | null = null,
   ) {
     this.el = h('div', { class: 'lyrics' })
@@ -49,6 +52,26 @@ export class LyricsView {
   setEditing(on: boolean): void {
     this.editing = on
     this.render()
+  }
+
+  /** Every line with a time is a button from now on. */
+  tapped(f: (line: number) => void): void {
+    this.onLine = f
+    this.render()
+  }
+
+  /** While she sings a line is not a button: a brush of her finger starts nothing. */
+  lock(on: boolean): void {
+    for (const el of this.lineEls) if (el instanceof HTMLButtonElement) el.disabled = on
+  }
+
+  /** Nothing lit, and the first line from this moment on in sight. */
+  near(trackTime: number): void {
+    this.setActive(-1, 0)
+    for (const w of this.el.querySelectorAll('.word')) w.classList.remove('is-sung', 'is-now')
+    const i = this.starts?.findIndex((t) => t >= trackTime - 0.05) ?? -1
+    const el = this.lineEls[i]
+    this.el.scrollTo({ top: el ? Math.max(0, el.offsetTop - 6) : 0 })
   }
 
   hiddenCount(): number {
@@ -80,9 +103,13 @@ export class LyricsView {
           if (breath) parts.push(h('span', { class: 'breath', 'aria-hidden': 'true' }), ' ')
         }
       })
+      const cls = `lyric-line${line.lang === 'ko' ? ' is-ko' : ''}`
+      const { onLine } = this
+      if (onLine && this.starts && i < this.starts.length)
+        return h('button', { type: 'button', class: cls, 'data-index': i, onclick: () => onLine(i) }, h('span', { class: 'lyric-words' }, ...parts), line.meaning ? h('span', { class: 'lyric-meaning' }, line.meaning) : null)
       return h(
         'div',
-        { class: `lyric-line${line.lang === 'ko' ? ' is-ko' : ''}`, 'data-index': i },
+        { class: cls, 'data-index': i },
         h('p', { class: 'lyric-words' }, ...parts),
         line.meaning ? h('p', { class: 'lyric-meaning' }, line.meaning) : null,
       )
@@ -128,7 +155,7 @@ export class LyricsView {
       }
       return
     }
-    const end = this.starts[i + 1] ?? this.sectionEnd ?? this.starts[i] + 4
+    const end = (typeof this.ends === 'object' ? this.ends?.[i] : (this.starts[i + 1] ?? this.ends)) ?? this.starts[i + 1] ?? this.starts[i] + 4
     const lit = litWords(wordsOf(this.lines[i].lyric), this.starts[i], end, trackTime + LINE_LEAD * rate)
     this.setActive(i, lit)
   }

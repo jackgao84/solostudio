@@ -4,7 +4,7 @@
  * practice, this iPad); then Test YouTube (version 1.3: it says whether the iPad is offline, YouTube
  * is blocked, or it works), storage, the version line and updates.
  */
-import { go, save, today } from '../../app/ctx'
+import { go, save, today, update } from '../../app/ctx'
 import type { Screen } from '../../app/router'
 import { applyUpdateIfSafe, onUpdateReady } from '../../app/sw-register'
 import { versionLine } from '../../app/version'
@@ -14,7 +14,7 @@ import { DEFAULT_REFS } from '../../content/references'
 import { youTubePlayer, type YouTubePlayer } from '../../media/youtube'
 import { YOUTUBE_TEST_WORDS, youTubeTestResult, type YouTubeTest } from '../../model/video-problems'
 import { currentProject, projects } from '../../model/song-setup'
-import { button } from '../../ui/components'
+import { button, toggle } from '../../ui/components'
 import { h } from '../../ui/dom'
 import { songTitle } from '../kid/songs'
 import { routineIn, usesVoice } from '../../model/routine-type'
@@ -147,6 +147,16 @@ export const grownupsHome: Screen = (root) => {
   // Version 1.16: singing, when the routine uses her voice.
   const sings = usesVoice(routineIn(d))
   const mic = sings ? micTest() : null
+  // Version 1.20: her voice is recorded by itself while she practises, unless a grown-up says no.
+  mic?.el.append(
+    toggle('Record her voice while she practises', d.settings.practiceVoice !== false, (on) =>
+      update((x) => {
+        if (on) delete x.settings.practiceVoice
+        else x.settings.practiceVoice = false
+      }),
+    ),
+    h('p', { class: 'note' }, 'On the steps where she raps or sings by herself. She can hear it when she pauses. Only what she saves is kept, on this iPad. It doesn’t listen when Bluetooth headphones are on: their microphone would make her music sound like a phone call.'),
+  )
   const shown = (path: string) => sings || path !== '/grownups/tunes'
   el.append(
     ...MENU.map((g) => h('section', { class: 'gu-group' }, h('h2', null, g.title), h('div', { class: 'gu-menu' }, ...g.items.filter(([, path]) => shown(path)).map(([label, path]) => button(label, () => go(path)))))),

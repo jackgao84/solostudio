@@ -15,6 +15,8 @@ export interface Ears {
   rate: number
   /** The voice processing is on all the same. */
   processed: boolean
+  /** What the iPad calls the microphone it gave; '' when it doesn't say. */
+  name: string
   /** Everything heard from now on goes to `f` (one at a time; null stops), with the audio clock's time of its first sample. */
   to(f: ((samples: Float32Array, at: number) => void) | null): void
   close(): void
@@ -38,6 +40,9 @@ export function soundIsFor(type: Session): void {
     /* an older iPad: it decides by itself */
   }
 }
+
+/** Somebody said no, rather than something going wrong. */
+export const saidNo = (err: unknown): boolean => err instanceof DOMException && err.name === 'NotAllowedError'
 
 let loaded: Promise<void> | null = null
 function loadTap(c: AudioContext): Promise<void> {
@@ -150,7 +155,7 @@ export async function openEars(signal: AbortSignal, lost: () => void): Promise<E
         resolve()
       }
     })
-    return { rate: c.sampleRate, processed: track.getSettings?.().echoCancellation !== false, to: (f) => (give = f), close }
+    return { rate: c.sampleRate, processed: track.getSettings?.().echoCancellation !== false, name: track.label ?? '', to: (f) => (give = f), close }
   } catch (err) {
     close()
     throw err
