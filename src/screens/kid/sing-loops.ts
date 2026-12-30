@@ -21,6 +21,7 @@ import type { MyPart, SaveData, Section } from '../../storage/schema'
 import { readSingLate, writeSingLate } from '../../storage/sing-late'
 import { button } from '../../ui/components'
 import { fill, h } from '../../ui/dom'
+import { bigVideo } from '../../ui/big-video'
 import { LoopButtons, type Loop } from '../../ui/loop'
 import { trackSource } from '../../ui/video'
 import { kidScreen } from './common'
@@ -220,7 +221,8 @@ function loopMaker(section: Section, made: (id: string) => void): { el: HTMLElem
       draw()
     }
     range.onTick = (t) => {
-      const at = starts && loop ? activeLine(starts, t, 1) : -1
+      // Nothing lights up while an ad is on or the video loads.
+      const at = starts && loop && src.player.playing() ? activeLine(starts, t, 1) : -1
       lines.forEach((l, i) => l.classList.toggle('is-active', i === at && hearing))
     }
     draw()
@@ -245,10 +247,11 @@ export const singLoopScreen: Screen = (root, { params }) => {
   const p = loopsFor(d, section).find((x) => x.id === params.id)
   if (!p) return go(`/sing/${section.id}/loops`)
   const next = nextLoop(loopsFor(d, section), p.id)
+  const big = bigVideo()
   const el = kidScreen(
     root,
     'sing-loop',
-    singTop(),
+    singTop(big.el),
     h('h1', null, section.name),
     stepBar(section, 'loops'),
     h('div', { class: 'row sing-loop__head' }, h('h2', { class: 'sing-loop__name' }, p.name), next ? button(S.nextLoop, () => go(`/sing/${section.id}/loop/${next.id}`)) : null),
@@ -326,9 +329,11 @@ export const singLoopScreen: Screen = (root, { params }) => {
       play(sound, x.rate)
     },
   })
+  big.of(stage.el)
   el.append(stage.el, after)
 
   return () => {
+    big.destroy()
     stage.destroy()
     stopMixing()
     quiet()

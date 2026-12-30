@@ -273,7 +273,7 @@
 }
 
 @media (orientation: portrait) {
-  .player-col .yt-frame,
+  .player-col .yt-box,
   .player-col .local-video {
     max-height: 34vh;
   }
@@ -317,7 +317,38 @@
   min-width: 0;
 }
 
-/* The YouTube player's box: at least 200 × 200, no transforms, nothing over it. */
+/* The YouTube player's box: at least 200 × 200, no transforms, nothing over it. While an ad is on, the line
+   under it takes its room from the video, so nothing below moves. */
+.yt-box {
+  display: grid;
+  grid-template-rows: minmax(220px, 1fr) auto;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.yt-box:has(> .yt-ad) {
+  grid-template-rows: minmax(200px, 1fr) auto;
+}
+
+.yt-box:empty {
+  display: none;
+}
+
+.yt-box > .yt-frame {
+  aspect-ratio: auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.yt-ad {
+  margin: 0;
+  padding-top: 6px;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 650;
+  color: var(--gold);
+}
+
 .yt-frame {
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -409,6 +440,10 @@
   margin: 14px 0;
 }
 
+.controls__speed {
+  display: contents;
+}
+
 .speed {
   font-weight: 700;
   color: var(--gold);
@@ -423,6 +458,7 @@
 
 /* Lyrics: big, bright, one line lit at a time. */
 .lyrics {
+  position: relative;
   max-height: 46vh;
   overflow-y: auto;
   padding: 6px;
@@ -849,7 +885,7 @@
 }
 
 @media (orientation: portrait) {
-  .lesson-side .yt-frame {
+  .lesson-side .yt-box {
     max-height: 34vh;
   }
 }
@@ -1961,7 +1997,7 @@ html[data-theme='mint'] {
   min-height: 22vh;
 }
 
-[data-screen='showtime'] .yt-frame {
+[data-screen='showtime'] .yt-box {
   max-height: 42vh;
   min-height: 220px;
 }
@@ -2762,7 +2798,7 @@ html[data-theme='mint'] {
 /* Landscape, a step with nothing beside the video (a tutorial): the video on the left, her buttons
    on the right, so Play and I did it are always on screen. */
 @media (orientation: landscape) and (min-width: 900px) {
-  .stage:not(.has-side) > .player-col {
+  .stage:not(.has-side, .is-big) > .player-col {
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     grid-auto-rows: min-content;
@@ -2770,14 +2806,14 @@ html[data-theme='mint'] {
     row-gap: 14px;
     align-items: start;
   }
-  .stage:not(.has-side) > .player-col > .player-area {
+  .stage:not(.has-side, .is-big) > .player-col > .player-area {
     grid-column: 1;
     grid-row: 1 / span 4;
   }
-  .stage:not(.has-side) > .player-col > :not(.player-area) {
+  .stage:not(.has-side, .is-big) > .player-col > :not(.player-area) {
     grid-column: 2;
   }
-  .stage:not(.has-side) > .player-col > .answer {
+  .stage:not(.has-side, .is-big) > .player-col > .answer {
     flex-wrap: wrap;
   }
 }
@@ -2913,7 +2949,7 @@ html[data-theme='mint'] {
 }
 
 @media (orientation: portrait) {
-  .room .yt-frame,
+  .room .yt-box,
   .room .local-video {
     max-height: 34vh;
   }
@@ -2936,7 +2972,7 @@ html[data-theme='mint'] {
     gap: 14px;
     min-width: 0;
   }
-  .room .yt-frame,
+  .room .yt-box,
   .room .local-video {
     max-height: 46vh;
   }
@@ -3057,7 +3093,7 @@ html[data-theme='mint'] {
 
 /* Portrait with the hint showing: a little less video, so her loop buttons stay on screen. */
 @media (orientation: portrait) {
-  .room:has(.room-hint:not([hidden])) .yt-frame,
+  .room:has(.room-hint:not([hidden])) .yt-box,
   .room:has(.room-hint:not([hidden])) .local-video {
     max-height: 27vh;
   }
@@ -3548,10 +3584,15 @@ html[data-theme='sunset'] .tune {
 .loop-pick .player-col > .player-area {
   max-height: 200px;
 }
-.loop-pick .yt-frame {
+.loop-pick .yt-box {
   width: 356px;
   height: 200px;
   min-height: 200px;
+}
+.loop-pick .player-col > .player-area:has(.yt-ad),
+.loop-pick .track-area > .yt-box:has(.yt-ad) {
+  height: auto;
+  max-height: none;
 }
 .loop-pick .track-area > * {
   height: 200px;
@@ -3586,7 +3627,7 @@ html[data-theme='sunset'] .tune {
     top: 12px;
   }
   /* Room for Record my voice under the video, also when the letters are wide. */
-  .screen[data-screen='sing-loop'] .yt-frame {
+  .screen[data-screen='sing-loop'] .yt-box {
     max-height: 32vh;
   }
 }
@@ -3731,4 +3772,212 @@ html[data-theme='sunset'] .tune {
 }
 .key.is-down {
   background: var(--pink);
+}
+
+/* ---- Big video (version 1.19) ------------------------------------------------------------------
+   The page's own pieces laid out again: the video from edge to edge, everything else under it, never on it.
+   Sideways there is one strip: the words (or the counts, or her loop), then her buttons. Upright there is
+   room for all of them. */
+html.has-big {
+  overflow: hidden;
+}
+
+.screen:not(:has(.player-area :is(.yt-frame, .local-video))) .big-open,
+.big-close {
+  display: none;
+}
+
+.is-big.is-big {
+  --video: min(56.25vw, calc(100dvh - 172px));
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  grid-template: var(--video) minmax(0, 1fr) / minmax(0, 1fr) auto auto auto;
+  grid-template-areas:
+    'video video video video'
+    'words says main small';
+  gap: 0 14px;
+  align-items: center;
+  margin: 0;
+  padding: 0 0 max(12px, env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+
+.is-big.is-big :is(.player-col, .side, .room__main, .sing-ctl, .controls) {
+  display: contents;
+}
+
+.is-big.is-big :is(.side > :not(.lyrics, .counts), .controls > :not(.count-in), .sing-ctl > .note, .voice-control, .voice-slot, .room__side, .room-save, .lesson-video__label, .nudge) {
+  display: none;
+}
+
+.is-big.is-big .player-area {
+  grid-area: video;
+  align-self: stretch;
+  max-width: none;
+  max-height: none;
+}
+
+.is-big.is-big .player-area > :is(.yt-box, .local-video) {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.is-big.is-big .yt-ad {
+  padding-inline: 20px;
+}
+
+.is-big.is-big :is(.lyrics, .counts, .loop-row, .count-in, .video-controls) {
+  grid-area: words;
+  margin: 0 0 0 20px;
+}
+
+.is-big.is-big .lyrics {
+  align-self: stretch;
+  max-height: none;
+  margin-top: 10px;
+}
+
+.is-big.is-big .lyric-line {
+  font-size: 32px;
+}
+
+/* In the place of the words while she counts in. */
+.is-big.is-big .count-in {
+  z-index: 1;
+  align-self: stretch;
+  align-content: center;
+  margin-top: 10px;
+  background: var(--bg);
+}
+
+.is-big.is-big .loop-row:has(.loop-status) .loop-row__buttons,
+.is-big.is-big:has(.lyrics:not([hidden])) :is(.counts, .loop-row),
+.is-big.is-big:has(.counts) .loop-row {
+  display: none;
+}
+
+.is-big.is-big .loop-row .row {
+  flex-wrap: nowrap;
+}
+
+.is-big.is-big .loop-row .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.is-big.is-big .sing-now {
+  grid-area: says;
+  max-width: 260px;
+  font-size: 24px;
+}
+
+.is-big.is-big > .row,
+.is-big.is-big :is(.main-actions, .sing-row) {
+  grid-area: main;
+  flex-wrap: nowrap;
+  gap: 12px;
+  min-height: 0;
+  margin: 0;
+}
+
+.is-big.is-big .btn--huge,
+.is-big.is-big .video-controls > .row:first-child .btn {
+  flex: 1 0 auto;
+  min-width: 124px;
+  min-height: 96px;
+  padding: 10px 18px;
+  white-space: nowrap;
+}
+
+.is-big.is-big .video-controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 20px;
+  align-items: center;
+}
+
+.is-big.is-big .video-controls > .row:first-child {
+  grid-row: 1 / span 2;
+}
+
+.is-big.is-big .video-controls > .loop-row {
+  grid-area: auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.is-big.is-big > .big-close {
+  display: flex;
+  grid-area: small;
+  width: 6.2em;
+  min-height: 96px;
+  margin-right: 20px;
+  padding: 10px 12px;
+}
+
+@media (orientation: portrait) {
+  .is-big.is-big {
+    --video: 56.25vw;
+    grid-template: var(--video) minmax(0, 1fr) repeat(4, auto) / minmax(0, 1fr) auto;
+    grid-template-areas:
+      'video video'
+      'words words'
+      'counts counts'
+      'says says'
+      'loop loop'
+      'main small';
+    gap: 14px;
+  }
+  .is-big.is-big .lyrics {
+    align-self: start;
+    max-height: 100%;
+    margin: 0 20px;
+  }
+  .is-big.is-big .lyric-line {
+    font-size: 36px;
+  }
+  .is-big.is-big .counts {
+    grid-area: counts;
+    display: block;
+    margin-right: 20px;
+  }
+  .is-big.is-big .controls > .controls__speed {
+    grid-area: says;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 20px;
+  }
+  /* Under the words, as big as there is room for. */
+  .is-big.is-big .count-in {
+    align-self: end;
+    margin: 0 20px;
+    padding: 20px 0;
+    font-size: 170px;
+  }
+  .is-big.is-big .loop-row {
+    grid-area: loop;
+    display: flex;
+    margin-right: 20px;
+  }
+  .is-big.is-big .video-controls {
+    align-self: end;
+    margin-right: 20px;
+  }
+  .is-big.is-big .sing-now {
+    max-width: none;
+    margin: 0 20px;
+  }
+  .is-big.is-big > .row,
+  .is-big.is-big :is(.main-actions, .sing-row) {
+    margin-left: 20px;
+  }
 }

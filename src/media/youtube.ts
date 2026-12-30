@@ -4,9 +4,11 @@
  * transforms on it or around it. A video that won't embed reports its error so the screen can show
  * "Open in YouTube" in its place. Version 1.3: a player that didn't load says whether the iPad is
  * offline or YouTube's player simply didn't load (its script, or the player within READY_TIMEOUT_MS),
- * and can try again.
+ * and can try again. Version 1.19: an ad is never taken for the song (see SongClock), and a video that has
+ * never played isn't sent anywhere until it is played: YouTube starts playing when it is told to jump.
  */
 import { trackYouTube, videoStarting } from './now-playing'
+import { SongClock } from '../model/song-clock'
 import type { Player } from './player'
 import { YT_API, YT_HOST, errorKind, loadFailure, nearestRate, playerVars, type ErrorKind, type LoadFailure } from './youtube-util'
 
@@ -72,7 +74,14 @@ export interface YouTubeOptions {
   onError?: (kind: ErrorKind | LoadFailure) => void
   /** Start here (seconds) the first time it plays. */
   start?: number
+  /** YouTube is showing an ad (true), or it is over (false). */
+  onAd?: (on: boolean) => void
 }
+
+/** How often YouTube's clock is looked at while the song hasn't started, to tell an ad (ms). */
+const WATCH_MS = 200
+/** An ad whose clock has stood still this long was paused with YouTube's own button (ms). */
+const STILL_MS = 1500
 
 /** How long YouTube's player gets to be ready before she is told it didn't load (version 1.3). */
 export const READY_TIMEOUT_MS = 20_000
@@ -88,6 +97,16 @@ export function youTubePlayer(container: HTMLElement, videoId: string, opts: You
   frame.className = 'yt-frame'
   let yt: YTPlayer | null = null
   let state = -1
+  let clock = new SongClock(opts.start ?? 0)
+  /** It has been told to play, or has played by its own button; before that a jump is kept for later. */
+  let touched = false
+  let sendTo: number | null = null
+  let adOn = false
+  let watching = 0
+  /** She paused it, and where YouTube's clock was when it last moved. */
+  let stopped = false
+  let raw = 0
+  let movedAt = 0
   let ended: (() => void) | null = null
   let gone = false
   let failed = false
@@ -99,6 +118,7 @@ export function youTubePlayer(container: HTMLElement, videoId: string, opts: You
     if (failed || gone) return
     failed = true
     window.clearTimeout(readyTimer)
+    unwatch()
     try {
       yt?.destroy()
     } catch {
@@ -106,14 +126,53 @@ export function youTubePlayer(container: HTMLElement, videoId: string, opts: You
     }
     yt = null
     state = -1
+    clock = new SongClock(sendTo ?? opts.start ?? 0)
+    tellAd()
     frame.remove()
     opts.onError?.(kind)
+  }
+
+  /** Tell the screen when an ad comes on and when it is over. */
+  const tellAd = () => {
+    if (clock.ad === adOn) return
+    adOn = clock.ad
+    opts.onAd?.(adOn)
+  }
+  const unwatch = () => {
+    window.clearInterval(watching)
+    watching = 0
+  }
+  /** Where the song is now. */
+  const look = (): number => {
+    let t = 0
+    call((p) => {
+      const now = p.getCurrentTime() || 0
+      if (now !== raw) movedAt = performance.now()
+      raw = now
+      t = clock.read(raw)
+    })
+    return t
+  }
+  const watch = () => {
+    if (!watching)
+      watching = window.setInterval(() => {
+        look()
+        tellAd()
+      }, WATCH_MS)
+  }
+  /** Send the player there now; from its first play on. */
+  const send = (to: number) => {
+    sendTo = null
+    call((p) => p.seekTo(to, true))
   }
 
   /** Put the player in its box and load it (again, after Try again). */
   const load = () => {
     failed = false
     state = -1
+    clock = new SongClock(sendTo ?? opts.start ?? 0)
+    tellAd()
+    touched = false
     const host = document.createElement('div')
     host.className = 'yt-host'
     frame.replaceChildren(host)
@@ -146,7 +205,17 @@ export function youTubePlayer(container: HTMLElement, videoId: string, opts: You
               },
               onStateChange: (e: { data: number }) => {
                 state = e.data
-                if (e.data === 1 || e.data === 3) videoStarting()
+                call((p) => clock.to(state, p.getCurrentTime() || 0))
+                // While it plays too: an ad can come in the middle, and the song waits where it was.
+                if (state === -1 || state === 1 || state === 3) watch()
+                else unwatch()
+                tellAd()
+                if (e.data === 1 || e.data === 3) {
+                  touched = true
+                  // Started with YouTube's own button before the app had sent it anywhere: it goes there now.
+                  if (sendTo != null) send(sendTo)
+                  videoStarting()
+                }
                 if (e.data === 0) ended?.()
               },
               onError: (e: { data: number }) => {
@@ -184,19 +253,27 @@ export function youTubePlayer(container: HTMLElement, videoId: string, opts: You
     play: () =>
       call((p) => {
         videoStarting()
+        touched = true
+        stopped = false
+        movedAt = performance.now()
+        if (sendTo != null) send(sendTo)
+        watch()
         p.playVideo()
       }),
     pause: () => {
+      stopped = true
       call((p) => p.pauseVideo())
       // The player reports the pause a moment later; it is not playing from now on.
       if (state === 1 || state === 3) state = 2
     },
-    seek: (t) => call((p) => p.seekTo(Math.max(0, t), true)),
-    time: () => {
-      let t = 0
-      call((p) => (t = p.getCurrentTime() || 0))
-      return t
+    seek: (t) => {
+      const to = Math.max(0, t)
+      clock.seek(to)
+      if (touched) send(to)
+      else sendTo = to
     },
+    time: look,
+    ad: () => (!clock.ad || gone ? null : stopped || performance.now() - movedAt > STILL_MS ? 'paused' : 'on'),
     setRate: (r) => {
       let used = r
       call((p) => {
@@ -231,6 +308,7 @@ export function youTubePlayer(container: HTMLElement, videoId: string, opts: You
     destroy: () => {
       gone = true
       state = -1
+      unwatch()
       window.clearTimeout(readyTimer)
       call((p) => p.destroy())
       yt = null

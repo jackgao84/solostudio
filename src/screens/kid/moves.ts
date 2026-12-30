@@ -13,6 +13,7 @@ import { isMoveDone, tickMove } from '../../model/moves'
 import { button } from '../../ui/components'
 import { h } from '../../ui/dom'
 import { Narrator } from '../../ui/narrator'
+import { bigVideo } from '../../ui/big-video'
 import { youTubeIn } from '../../ui/video'
 import { videoControls } from '../../ui/video-controls'
 import { kidScreen, topbar } from './common'
@@ -63,11 +64,12 @@ export const moveScreen: Screen = (root, { params }) => {
   const steps = move.steps.map((s) => h('li', { class: 'narrated' }, s))
   const tryIt = h('p', { class: 'narrated card try-it' }, move.tryIt)
   const teachers = h('p', { class: 'narrated teachers-first' }, move.teachersFirst)
+  const big = bigVideo()
   const narrator = save().narration.on ? new Narrator([title, what, ...steps, tryIt, teachers], moveScript(move)) : null
   kidScreen(
     root,
     'move',
-    topbar(button(M.title, () => go('/moves'))),
+    topbar(button(M.title, () => go('/moves')), big.el),
     narrator?.el ?? null,
     title,
     h(
@@ -81,8 +83,10 @@ export const moveScreen: Screen = (root, { params }) => {
   const player = youTubeIn(videoBox, video.youtubeId, undefined, video.start)
   const ctl = videoControls(player)
   videoBox.after(ctl.el)
+  big.of(videoBox.parentElement!)
   narrator?.start()
   return () => {
+    big.destroy()
     ctl.destroy()
     narrator?.destroy()
     player.destroy()

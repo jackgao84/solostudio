@@ -20,6 +20,7 @@ import type { LadderId, WizardStep } from '../../storage/schema'
 import { button, holdButton } from '../../ui/components'
 import { fill, h } from '../../ui/dom'
 import { Narrator } from '../../ui/narrator'
+import { bigVideo } from '../../ui/big-video'
 import { referencePlayer, youTubeIn } from '../../ui/video'
 import { videoControls } from '../../ui/video-controls'
 import { kidScreen, rungCopy, topbar } from './common'
@@ -87,10 +88,11 @@ export const learnScreen: Screen = (root, { params }) => {
   const main = button(next ? fill(L.practise, { step: rungCopy(section, first.id).name }) : L.again, () => go(`/practice/${section.id}/${first.id}`), { variant: 'primary', class: 'btn--huge' })
 
   const videoBox = h('div', { class: 'player-area lesson-video' })
+  const big = bigVideo()
   kidScreen(
     root,
     'learn',
-    topbar(),
+    topbar(big.el),
     narrator?.el ?? null,
     h(
       'div',
@@ -118,9 +120,11 @@ export const learnScreen: Screen = (root, { params }) => {
     player = p
     ctl = videoControls(p)
     videoBox.after(ctl.el)
+    big.of(videoBox.parentElement!)
   }
   narrator?.start()
   return () => {
+    big.destroy()
     ctl?.destroy()
     narrator?.destroy()
     player?.destroy()

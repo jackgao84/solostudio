@@ -205,7 +205,9 @@ test('an unmarked karaoke video opens in the practice room with her loop buttons
   await expect.poll(() => playing(page)).toEqual([VOICE_GUIDE])
   let after = await readSave(page)
   expect(after.progress).toEqual(before.progress)
-  expect(after.activity).toEqual(before.activity)
+  // The practice clock may tick in between: those seconds are hers, not a mark against her.
+  const logged = (s: typeof after) => Object.values(s.activity).map(({ ticks, shaky }) => ({ ticks, shaky }))
+  expect(logged(after)).toEqual(logged(before))
   await tap(page.getByRole('button', { name: 'I did it', exact: true }))
   await expect.poll(() => Object.fromEntries(query(page))).toMatchObject({ step: 'rap-fade' })
   after = await readSave(page)

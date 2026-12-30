@@ -117,6 +117,10 @@ headset mic while dancing, at a showcase and again at a talent show.
 - **Singing in steps** (1.18): each part of a song has the same numbered steps. She sings along with the singer; makes
   her own loops by tapping the first and last line she wants, sings them over her music and hears herself straight after;
   then records the whole part. **Record my voice** is on every practice step she raps or sings.
+- **Waits for YouTube's adverts** (1.19): when one comes first, the app says so, holds the words and any recording, and counts
+  in when the song really starts. It never skips an advert; YouTube's own Skip button still works.
+- **Big video** (1.19): a button on every page where she practises with a video. It fills the screen with the video and keeps
+  the words and main buttons under it. **Small video** goes back.
 - **A routine type per child** (1.6): Rap and dance (as before), or Dance only, which leaves out the
   rap and rap-and-dance ladders, the drills, the voice lessons and the word quizzes, and plans dance,
   run-throughs and a family show instead.

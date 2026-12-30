@@ -39,18 +39,23 @@ export function videoErrorPanel(kind: VideoProblem, videoId: string, onTryAgain?
 
 /**
  * A YouTube player in `box`, swapped for the honest panel if it can't play (and back again on Try again:
- * `onBack` says when it is there after all).
+ * `onBack` says when it is there after all). While YouTube shows an ad a line under it says so (version 1.19):
+ * never on it, and the video gives it the room, so nothing below moves.
  */
 export function youTubeIn(box: HTMLElement, videoId: string, onFail?: () => void, start?: number, onBack?: () => void): Player {
   let panel: HTMLElement | null = null
+  const shell = h('div', { class: 'yt-box' })
+  const ad = h('p', { class: 'yt-ad', role: 'status' }, P.ad)
+  box.append(shell)
   const again = () => {
     panel?.remove()
     panel = null
     p.retry()
     p.ready.then(() => onBack?.(), () => undefined)
   }
-  const p: YouTubePlayer = youTubePlayer(box, videoId, {
+  const p: YouTubePlayer = youTubePlayer(shell, videoId, {
     start,
+    onAd: (on) => (on ? shell.append(ad) : ad.remove()),
     onError: (kind) => {
       panel?.remove()
       panel = videoErrorPanel(kind, videoId, again)
@@ -60,6 +65,11 @@ export function youTubeIn(box: HTMLElement, videoId: string, onFail?: () => void
       onFail?.()
     },
   })
+  const destroy = p.destroy
+  p.destroy = () => {
+    destroy()
+    shell.remove()
+  }
   return p
 }
 

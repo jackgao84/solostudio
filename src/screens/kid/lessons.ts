@@ -15,6 +15,7 @@ import type { Player } from '../../media/player'
 import { button } from '../../ui/components'
 import { fill, h } from '../../ui/dom'
 import { Narrator } from '../../ui/narrator'
+import { bigVideo } from '../../ui/big-video'
 import { youTubeIn } from '../../ui/video'
 import { videoControls } from '../../ui/video-controls'
 import { kidScreen, topbar } from './common'
@@ -75,12 +76,13 @@ export const lessonScreen: Screen = (root, { params, query }) => {
     if (inSession) return sessionNext()
     go('/today')
   }
+  const big = bigVideo()
   const narrator = save().narration.on ? new Narrator(lines, lessonScript(lesson)) : null
 
   kidScreen(
     root,
     'lesson',
-    topbar(button(L.title, () => go('/lessons'))),
+    topbar(button(L.title, () => go('/lessons')), big.el),
     narrator?.el ?? null,
     h(
       'div',
@@ -92,8 +94,10 @@ export const lessonScreen: Screen = (root, { params, query }) => {
   const player: Player = youTubeIn(videoBox, video.youtubeId, undefined, video.start)
   const ctl = videoControls(player)
   videoBox.after(ctl.el)
+  big.of(videoBox.parentElement!)
   narrator?.start()
   return () => {
+    big.destroy()
     ctl.destroy()
     narrator?.destroy()
     player.destroy()

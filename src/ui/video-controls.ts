@@ -3,7 +3,7 @@
  * YouTube offers 50%, 75% and 100%; a video on the iPad goes from 50% to 100% in 5% steps.
  */
 import { KID_COPY } from '../content/kid'
-import type { Player } from '../media/player'
+import { busy, type Player } from '../media/player'
 import { button } from './components'
 import { fill, h } from './dom'
 import { LoopButtons, type Loop } from './loop'
@@ -24,7 +24,7 @@ export function videoControls(player: Player): VideoControls {
   let bitOver: (() => void) | null = null
   let raf = 0
   const playBtn = button(P.play, () => {
-    if (player.playing()) player.pause()
+    if (busy(player)) player.pause()
     else player.play()
   })
   const speedEl = h('p', { class: 'speed' }, fill(P.speed, { speed: 100 }))
@@ -65,7 +65,7 @@ export function videoControls(player: Player): VideoControls {
   // Keep the button's word and her loop in step with the video.
   const tick = () => {
     const playing = player.playing()
-    const word = playing ? P.pause : P.play
+    const word = busy(player) ? P.pause : P.play
     if (playBtn.textContent !== word) playBtn.textContent = word
     if (playing && loop.loop && player.time() >= loop.loop.to) player.seek(loop.loop.from)
     raf = window.requestAnimationFrame(tick)

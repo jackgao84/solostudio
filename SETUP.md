@@ -253,6 +253,8 @@ opened from the Home Screen: tap **Allow**. Her voice stays on the iPad.
 - **A YouTube video** (karaoke or backing): it plays while she sings, and she hears her recording by itself. On
   the iPad's speaker the music is in the recording too, as it sounded in the room, so there is no Studio sound.
   An app can't record or read the sound of a YouTube video, so it can't take the tune from one either.
+  YouTube may show an advert first: the app waits for it, says so, and counts in after it. If the advert has a Skip
+  button she can tap it. A file has no adverts.
 
 **Tunes for singing** (grown-ups' area, optional) is where Learn the tune gets its tunes. She only ever gets a tune
 you have heard and kept.

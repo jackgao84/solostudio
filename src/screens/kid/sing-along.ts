@@ -14,6 +14,7 @@ import { mapTime, playRange, spanOf } from '../../model/timing'
 import { button } from '../../ui/components'
 import { CountInView } from '../../ui/countin'
 import { h } from '../../ui/dom'
+import { bigVideo } from '../../ui/big-video'
 import { LoopButtons } from '../../ui/loop'
 import { LyricsView } from '../../ui/lyrics'
 import { referencePlayer, trackSource } from '../../ui/video'
@@ -28,7 +29,8 @@ export const singAlongScreen: Screen = (root, { params }) => {
   const d = save()
   const section = d.sections.find((s) => s.id === params.section)
   if (!section) return go('/sing')
-  const el = kidScreen(root, 'sing-along', singTop(), h('h1', null, section.name), stepBar(section, 'along'))
+  const big = bigVideo()
+  const el = kidScreen(root, 'sing-along', singTop(big.el), h('h1', null, section.name), stepBar(section, 'along'))
   const plan = singWith(d, section)
   if (!plan) return void el.append(h('p', { class: 'note' }, S.needsMusic))
 
@@ -42,10 +44,9 @@ export const singAlongScreen: Screen = (root, { params }) => {
   const play = button(P.play, () => loop?.toggle(), { variant: 'primary', class: 'btn--huge', disabled: true })
   const next = button(S.alongNext, () => go(`/sing/${section.id}/loops`), { class: 'btn--huge' })
   const controls = h('div', { class: 'controls' }, count.el)
-  el.append(
-    h('p', { class: 'sing-how' }, own ? S.alongFind : plan.kind === 'track' && !plan.singer ? S.alongOwn : S.alongHow),
-    h('div', { class: `stage${lyrics ? ' has-side' : ''}` }, h('div', { class: 'player-col' }, area, h('div', { class: 'answer main-actions' }, play, next), controls), lyrics ? h('div', { class: 'side' }, lyrics.el) : null),
-  )
+  const stage = h('div', { class: `stage${lyrics ? ' has-side' : ''}` }, h('div', { class: 'player-col' }, area, h('div', { class: 'answer main-actions' }, play, next), controls), lyrics ? h('div', { class: 'side' }, lyrics.el) : null)
+  big.of(stage)
+  el.append(h('p', { class: 'sing-how' }, own ? S.alongFind : plan.kind === 'track' && !plan.singer ? S.alongOwn : S.alongHow), stage)
 
   let gone = false
   let player: Player | null = null
@@ -87,6 +88,7 @@ export const singAlongScreen: Screen = (root, { params }) => {
 
   return () => {
     gone = true
+    big.destroy()
     loop?.destroy()
     player?.destroy()
   }

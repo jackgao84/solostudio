@@ -3,12 +3,13 @@
  * her spot, "5, 6, 7, 8" on the beat, then the music from the rep's start to its end; a short rest;
  * then the next rep with a fresh count-in. It keeps going until she taps Pause (or Next, or I did it,
  * which the screen handles). Cues and counts are only ever spoken while nothing is playing: the music
- * comes in after the last count, and speech is hushed first.
+ * comes in after the last count, and speech is hushed first. When YouTube shows an ad first, the rep
+ * waits for it (version 1.19): Pause and Play work on the ad, and she is counted in once more after it.
  */
 import { sayMs } from '../audio/speech-plan'
 import { hush, say } from '../audio/voice'
 import { COUNT_IN_WORDS, countInSchedule } from '../model/countin'
-import { RangePlayer, type Player } from './player'
+import { busy, RangePlayer, type Player } from './player'
 
 export interface Rep {
   from: number
@@ -55,6 +56,11 @@ export class RepLoop {
     this.range = new RangePlayer(player, 0, Infinity, 1)
     this.range.onTick = (t) => this.onTick?.(t)
     this.range.onStop = () => this.ended()
+    this.range.onAd = (on) => {
+      if (on || this.state !== 'playing') return
+      this.midRep = false
+      this.countIn(true, false)
+    }
   }
 
   /** Change the speed now (and for the reps after this one, via the screen's next()). */
@@ -126,7 +132,7 @@ export class RepLoop {
   private stopNow(): void {
     this.clear()
     hush()
-    if (this.player.playing()) this.range.pause()
+    if (busy(this.player) || this.state === 'playing') this.range.pause()
     this.midRep = false
     this.onCount?.(null)
   }
@@ -155,6 +161,16 @@ export class RepLoop {
       this.player.seek(rep.from)
       this.onTick?.(rep.from)
     }
+    const go = () => {
+      hush()
+      this.onCount?.(null)
+      this.setState('playing')
+      void (resume ? this.range.toggle() : this.range.playFromTop()).then((ok) => {
+        if (!ok && !this.gone && this.state === 'playing') this.setState('idle')
+      })
+    }
+    // Still on an ad: that comes first, and then her count-in.
+    if (this.player.ad?.()) return go()
     const cueMs = withCue && rep.cue ? cueTime(rep.cue) : 0
     if (cueMs) say(rep.cue!)
     const plan = countInSchedule(this.bpm(), rep.speed)
@@ -164,14 +180,7 @@ export class RepLoop {
         say(COUNT_IN_WORDS[i])
       }),
     )
-    this.later(cueMs + plan.playAt, () => {
-      hush()
-      this.onCount?.(null)
-      this.setState('playing')
-      void (resume ? this.range.toggle() : this.range.playFromTop()).then((ok) => {
-        if (!ok && !this.gone && this.state === 'playing') this.setState('idle')
-      })
-    })
+    this.later(cueMs + plan.playAt, go)
   }
 
   private ended(): void {

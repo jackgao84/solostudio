@@ -23,19 +23,29 @@ test('before recording a section: get to your spot with a countdown, then 5, 6, 
   await page.goto('./#/record/sec-1')
   await tap(page.getByRole('button', { name: 'Start camera' }))
   await expect(page.locator('video.camera-preview')).toBeVisible()
+  // Each number is up for one second, so note them as they come: a slow machine may look too late.
+  await page.evaluate(() => {
+    const seen: string[] = ((window as unknown as { __numbers: string[] }).__numbers = [])
+    new MutationObserver(() => {
+      const n = document.querySelector('.walk-on-count')?.textContent
+      if (n && n !== seen.at(-1)) seen.push(n)
+    }).observe(document.body, { childList: true, characterData: true, subtree: true })
+  })
+  const numbers = () => page.evaluate(() => (window as unknown as { __numbers: string[] }).__numbers)
   await tap(page.getByRole('button', { name: 'Record' }))
 
   const ready = page.locator('.get-ready')
   await expect(ready).toBeVisible()
   await expect(ready).toContainText(KID_COPY.cues.getToSpot)
-  await expect(ready.locator('.walk-on-count')).toHaveText('5')
+  await expect.poll(numbers).toContain('5')
   await expect(page.locator('.rec-dot')).toHaveCount(0)
-  await expect(ready.locator('.walk-on-count')).toHaveText('4')
+  await expect.poll(numbers).toContain('4')
   await expect(page.locator('.rec-dot')).toHaveCount(0)
 
   await expect.poll(async () => (await spoken(page)).filter((u) => COUNT_IN_WORDS.includes(u.text)).length, { timeout: 15_000 }).toBe(4)
   await expect(page.locator('.rec-dot')).toBeVisible()
   await expect.poll(async () => (await trackAudio(page))?.paused).toBe(false)
+  expect(await numbers()).toEqual(['5', '4', '3', '2', '1'])
   const said = await spoken(page)
   const cue = said.find((u) => u.text === KID_COPY.cues.getToSpot)!
   expect(cue.clip).toBe(true)
