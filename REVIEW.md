@@ -2,7 +2,7 @@
 
 Every piece of kid-facing text in the app, grouped by where it appears. Words in {curly brackets} are filled in on the iPad (her name, a section name, a number). The rap lines themselves are typed on the iPad by a grown-up and are never part of the app.
 
-- 847 lines in 36 groups
+- 841 lines in 36 groups
 
 **This file is generated from `src/content`. Don’t edit it by hand.** To change the words, edit the files in `src/content`, then run `npm run review` to rebuild this file. `npm test` fails while it is out of date.
 
@@ -423,7 +423,7 @@ Start today’s practice: the buttons she taps between reps.
 - Next <sub>`kid.session.next`</sub>
 - Part {n} of {total} <sub>`kid.session.progress`</sub>
 
-## 17. Singing (79)
+## 17. Singing (73)
 
 Copy the tune and Learn the tune (1.16): soft tones, then her turn, and always one line of words after it. At most two places are pointed out, with the way the tune goes (higher or lower) and never how well she did. When the app isn’t sure, it says one of the lines that claim nothing. Then Sing and record (1.20): one page and one red button. She stops when she likes, hears herself, and saves it if she wants to. The same words are on the practice steps, where her voice is recorded by itself. {section} is a section’s name; {mic} is what the iPad calls the microphone.
 
@@ -443,12 +443,6 @@ Copy the tune and Learn the tune (1.16): soft tones, then her turn, and always o
 - Hear me <sub>`kid.sing.hearMe`</sub>
 - Recording your voice <sub>`kid.sing.recordingYou`</sub>
 - Learn a tune <sub>`kid.sing.learnTune`</sub>
-- Learn the tune <sub>`kid.sing.stepTune`</sub>
-- Sing along <sub>`kid.sing.stepAlong`</sub>
-- My loops <sub>`kid.sing.stepLoops`</sub>
-- Record it all <sub>`kid.sing.stepAll`</sub>
-- , line {n} <sub>`kid.sing.loopLine`</sub>
-- , lines {from} to {to} <sub>`kid.sing.loopLines`</sub>
 - Pick a part and learn its tune, line by line. <sub>`kid.sing.partsHow`</sub>
 - Copy the tune <sub>`kid.sing.copyTune`</sub>
 - Five short tunes. Listen, then sing each one back. <sub>`kid.sing.copyHow`</sub>

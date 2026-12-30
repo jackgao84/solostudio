@@ -7,8 +7,8 @@
 
 ## Status
 
-- **Version 1.20.0 is built, on the local branch `one-button`; nothing is pushed** (see "Version 1.20" below). It waits for the owner's OK
-  on the checks that no longer fit, and then to go live.
+- **Version 1.20.0 is built, on the local branch `one-button`; nothing is pushed** (see "Version 1.20" below). The checks that no longer
+  fitted are changed, with the owner's OK. It waits for the owner's OK to go live.
 - **Version 1.19.0 is live (2026-12-30), build e54c724**, pull request 15 with the owner's OK: it waits for YouTube's adverts, and
   has a Big video button (see "Version 1.19" below). Merged after GitHub's iPad checks (run 52660181912) passed 500/500 the first
   time, with two older checks put right first, also with the owner's OK. The live site was checked in WebKit at iPad size, both
@@ -249,16 +249,21 @@ auto recording in practice mode, but choose if she want to save it or not?", and
   recording mark in the page during an advert; Stop left on the screen when her video failed in the count-in; and the camera's tracks not held
   from the start, so leaving didn't surely switch it off. The red button on home has its own place beside `.today__start`, so the
   checks of the day's button hold as they are.
-- **Checks that no longer fit, waiting for the owner's OK** (none changed; proposed changes tried on scratch copies): `sing-steps`
-  14 of 16, `sing` 6 of 10, `ads` 4 of 8, `big-video` 3, `one-button-day` 1; two of the new ones start in the wrong place; and
-  `src/model/sing-loops.ts` is used by nothing but its own check and one line of `big-video`.
+- **Existing checks changed, with the owner's OK** (2026-12-30: "Update the checks", to a list of each with the exact changes; tried on
+  scratch copies first). *Removed, their pages are gone:* 12 of `sing-steps`, one of `ads` (Hear it on a new loop), three pages of
+  `big-video`, and `tests/unit/sing-loops.test.ts` (18) with `src/model/sing-loops.ts`, which nothing used any more. *Updated to the new page:*
+  six of `sing`, three of `ads`, two of `sing-steps`, and "home is her songs…" of `one-button-day` (one more button; the two share the
+  width). *Made to look for the new name:* `sing` "a dance-only routine has no Sing" (Learn a tune). *New ones put right:* `one-button`
+  "home has one red button…" starts after the first visit, looks at the row both buttons are in, and reads `seeks` with a type;
+  `practice-voice` "in today's practice…" starts when Listen and read is done.
 
-- **Checks on this build (2026-12-30):** unit 1033/1033. WebKit, both ways up: the 57 files that stay as they are 392/392, and the seven
-  with changes waiting for the owner's OK 120/120 as proposed. As they are now, those seven were run held sideways only: 46 of 76 pass.
-  `npm run build` stops at its type check until one of those changes is in (`one-button.spec.ts` reads `seeks`, which the helper's type
-  doesn't list); types of the app itself, the voice check and the build pass. A first try beside a second set of checks ran the Mac
-  out of memory and was thrown away.
-- **Not yet tried:** a real iPad, a real child, a real microphone, real Bluetooth headphones, and real YouTube with this version.
+- **Checks on this build (2026-12-30), all in place:** unit 1015/1015 (86 files); WebKit, both ways up, 512/512 (64 files), the first time;
+  types, the voice check, the privacy scan and the build pass. Before the changes above, the 57 files that stay as they were passed
+  392/392 on the same app code. A first try beside a second set of checks ran the Mac out of memory and was thrown away.
+- **Tried on YouTube's real player** (WebKit at iPad size, both ways up, a made-up voice): Sing and record from the start and from a line,
+  Hear the singer, and recording in practice, each through the count-in, the song, playing back and saving. No advert came up, so
+  recording after a real advert has not been seen on this version.
+- **Not yet tried:** a real iPad, a real child, a real microphone, real Bluetooth headphones, and a real advert with this version.
 
 - D74. She decides how long a go is, and only saved goes are kept, so an ordinary one never pushes out a good one.
 - D75. Practice records only on the four steps where the voice is hers, and never at the cost of her music.
