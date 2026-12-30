@@ -49,20 +49,25 @@ async function recording(page: Page): Promise<void> {
   await expect(page.locator('.rec-dot')).toBeVisible({ timeout: 10_000 })
   await expect.poll(() => seconds(page)).toBeGreaterThanOrEqual(1)
 }
+/** The places a video was sent to. */
+const seeksOf = (video: unknown) => (video as { seeks: number[] }).seeks
 const stop = (page: Page) => tap(button(page, 'Stop when you like'))
 const listening = (page: Page) => expect(says(page)).toHaveText('Here you are. Listen…', { timeout: 30_000 })
 
 test('home has one red button for singing, beside today’s practice', async ({ page }) => {
-  await seedSave(page, setUpSave())
+  // Not her very first visit: without the "New here?" card.
+  const first = setUpSave()
+  first.tour.seen = true
+  await seedSave(page, first)
   await page.goto('./#/today')
   await checkScreen(page, 'kid', 'home with Sing and record')
   await inReach(page, 'Start today’s practice', 'Sing and record', 'More')
-  await expect(page.locator('.today__start').getByRole('button')).toHaveCount(2)
+  await expect(page.locator('.today__go').getByRole('button')).toHaveCount(2)
   // Moving a step of today draws the big button again: the red one stays.
   await openMore(page)
   await tap(button(page, 'Change the order'))
   await tap(page.getByRole('button', { name: 'Move down' }).first())
-  await expect(page.locator('.today__start').getByRole('button')).toHaveCount(2)
+  await expect(page.locator('.today__go').getByRole('button')).toHaveCount(2)
   await tap(button(page, 'Sing and record'))
   await expectRoute(page, '/sing/song')
   await tap(button(page, 'Today'))
@@ -109,7 +114,7 @@ test('she sings past the end of a part, stops when she likes, and hears it strai
   // From the very start of the song.
   const [video] = await ytPlayers(page)
   expect(video.videoId).toBe(d.track.standInYoutubeId)
-  expect(video.seeks.every((s) => s === 0)).toBe(true)
+  expect(seeksOf(video).every((s) => s === 0)).toBe(true)
   // The light is about the iPad hearing her.
   const lit = () => page.locator('.loud-light i.is-on').count()
   expect(await lit()).toBeLessThanOrEqual(2)
@@ -189,7 +194,7 @@ test('a line she taps is where it starts, and where Go again starts', async ({ p
   await recording(page)
   const from = second.time! - 1.5
   const [video] = await ytPlayers(page)
-  expect(video.seeks.at(-1)).toBeCloseTo(from, 1)
+  expect(seeksOf(video).at(-1)).toBeCloseTo(from, 1)
   await sing(page, [[0, 2, 62]])
   await expect(line(page, n)).toHaveClass(/is-active/)
   // While she sings, the words are not buttons: a brush of her finger starts nothing.
@@ -201,7 +206,7 @@ test('a line she taps is where it starts, and where Go again starts', async ({ p
   await tap(button(page, 'Save'))
   await expect.poll(async () => (await takes(page)).map((t) => t.group)).toEqual(['section:sec-2'])
   await begin(page, 'Go again')
-  expect((await ytPlayers(page))[0].seeks.at(-1)).toBeCloseTo(from, 1)
+  expect(seeksOf((await ytPlayers(page))[0]).at(-1)).toBeCloseTo(from, 1)
 
   // Stopped in the count-in: the go she had is still there to hear.
   await stop(page)
@@ -321,7 +326,7 @@ test('from a practice step: that part, and back to the step she was on', async (
   await inReach(page, 'Back to my practice', 'Hear the singer', 'Record my voice')
   await checkScreen(page, 'kid', 'Sing and record, from practice')
   await begin(page)
-  expect((await ytPlayers(page))[0].seeks.at(-1)).toBeCloseTo(d.sections[1].track.start! - 2, 1)
+  expect(seeksOf((await ytPlayers(page))[0]).at(-1)).toBeCloseTo(d.sections[1].track.start! - 2, 1)
   await stop(page)
   await listening(page)
   await tap(button(page, 'Back to my practice'))
@@ -340,7 +345,7 @@ test('Hear the singer plays the whole song with the words, and leads back', asyn
   await expect.poll(async () => (await ytPlayers(page)).at(-1)?.playing, { timeout: 15_000 }).toBe(true)
   const video = (await ytPlayers(page)).at(-1)!
   expect(video.videoId).toBe(d.refs.find((r) => r.role === 'listen')!.youtubeId)
-  expect(video.seeks.every((s) => s === 0)).toBe(true)
+  expect(seeksOf(video).every((s) => s === 0)).toBe(true)
   await expect(page.locator('.lyric-line.is-active')).toHaveCount(1, { timeout: 20_000 })
   await tap(button(page, 'Pause'))
   await tap(button(page, 'Sing and record'))

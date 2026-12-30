@@ -4,7 +4,7 @@
  * The player here behaves as real YouTube did on the live site: see real-youtube.ts.
  */
 import type { Page } from '@playwright/test'
-import { assertYouTubeRules, checkScreen, expectRoute, readMedia, readSave, seedSave, setUpSave, tap, ytPlayers } from './helpers'
+import { assertYouTubeRules, checkScreen, readMedia, seedSave, setUpSave, tap, ytPlayers } from './helpers'
 import { ads, realYouTube, skipAd } from './real-youtube'
 import { expect, mic, sing, test } from './singer'
 
@@ -40,7 +40,7 @@ async function countedIn(page: Page, started: boolean): Promise<void> {
 }
 
 for (const [name, route] of [
-  ['Sing along', '/sing/sec-1/along'],
+  ['Hear the singer', '/sing/listen'],
   ['a practice step', '/practice/sec-1/rap-listen'],
 ] as const)
   test(`${name} waits for an ad longer than the part, then counts her in`, async ({ page }) => {
@@ -51,7 +51,7 @@ for (const [name, route] of [
     await page.goto(`./#${route}`)
     await expect(button(page, 'Play')).toBeEnabled()
     await expect(note(page)).toHaveCount(0)
-    const main = page.locator('.main-actions .btn').first()
+    const main = page.locator('.main-actions .btn, .sing-buttons .btn').first()
     const before = (await main.boundingBox())!
     await tap(button(page, 'Play'))
     // The jump to her part must not start the video under the count.
@@ -120,7 +120,7 @@ test('Again during an ad goes on with the ad', async ({ page }) => {
   await countedIn(page, true)
 })
 
-test('recording her voice waits for the ad: one microphone, a new count-in, and her whole part', async ({ page }) => {
+test('recording her voice waits for the ad: one microphone, a new count-in, and her whole go', async ({ page }) => {
   test.setTimeout(120_000)
   await watchCounts(page)
   await realYouTube(page, 12)
@@ -134,32 +134,17 @@ test('recording her voice waits for the ad: one microphone, a new count-in, and 
   await countedIn(page, true)
   await expect(page.locator('.rec-dot')).toBeVisible({ timeout: 10_000 })
   await sing(page, [[1, 1, 62], [3, 1, 64]])
-  await expectRoute(page, /^\/sing\/back\//, )
+  await expect(page.locator('.sing-time')).toHaveText('0:06', { timeout: 20_000 })
+  await tap(button(page, 'Stop when you like'))
+  await expect(page.locator('.sing-now')).toHaveText('Here you are. Listen…', { timeout: 30_000 })
+  await tap(button(page, 'Save'))
+  await expect(button(page, 'Saved')).toBeVisible()
   expect((await mic(page)).asked).toBe(1)
   const [take] = (await readMedia(page)).filter((m) => m.kind === 'take')
-  const part = (await readSave(page)).sections[0].track
   const { sung } = take as unknown as { sung: { musicAt: number; seconds: number } }
   // Kept from the count-in before her song, not from before the ad.
   expect(sung.musicAt).toBeLessThan(6)
-  expect(sung.seconds).toBeGreaterThan(part.end! - part.start! - 0.5)
-})
-
-test('Hear it on a new loop waits too, and no line lights up for an ad', async ({ page }) => {
-  await watchCounts(page)
-  await realYouTube(page, 8)
-  await seedSave(page, setUpSave())
-  await page.goto('./#/sing/sec-1/loops')
-  await tap(page.locator('.loop-line').nth(1))
-  await tap(page.locator('.loop-line').nth(2))
-  await tap(button(page, 'Hear it'))
-  await expect(note(page)).toHaveText(AD, { timeout: 10_000 })
-  await assertYouTubeRules(page, 'Hear it: an ad')
-  while ((await ads(page)).on) {
-    await expect(page.locator('.loop-line.is-active')).toHaveCount(0)
-    await page.waitForTimeout(300)
-  }
-  await expect(page.locator('.loop-line').nth(1)).toHaveClass(/is-active/, { timeout: 10_000 })
-  await expect(note(page)).toHaveCount(0)
+  expect(sung.seconds).toBeGreaterThan(5.5)
 })
 
 test('the practice room and a lesson: Pause is there for the ad, and a loop can’t start inside it', async ({ page }) => {
@@ -187,7 +172,7 @@ test('with no ad, nothing plays under the first count-in and nothing says ad', a
   await watchCounts(page)
   await realYouTube(page, 0)
   await seedSave(page, setUpSave())
-  await page.goto('./#/sing/sec-1/along')
+  await page.goto('./#/sing/listen')
   await tap(button(page, 'Play'))
   await countedIn(page, false)
   await expect.poll(async () => (await songAt(page)).playing, { timeout: 5000 }).toBe(true)

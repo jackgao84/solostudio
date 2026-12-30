@@ -8,6 +8,7 @@
  */
 import type { Page } from '@playwright/test'
 import type { SaveData } from '../src/storage/schema'
+import { progressOf, tickStep } from '../src/model/progress'
 import { checkScreen, expectRoute, holdGate, openMore, readMedia, readSave, seedSave, setUpSave, tap, ytPlayers } from './helpers'
 import { expect, loseMic, mic, refuseMic, sing, test } from './singer'
 
@@ -190,7 +191,10 @@ test('a grown-up can turn it off', async ({ page }) => {
 
 test('in today’s practice, where the music starts by itself, and with the video big', async ({ page }) => {
   test.setTimeout(150_000)
-  await seedSave(page, short())
+  // She has done Listen and read already, so today's rap is hers to say.
+  const d = short()
+  for (const x of d.sections) d.progress[x.id] = tickStep(progressOf(d.progress, x.id), 'rap', 'rap-listen', '2030-01-01')
+  await seedSave(page, d)
   await page.goto('./#/today')
   await tap(page.getByRole('button', { name: 'Start today’s practice' }))
   await expect(async () => {

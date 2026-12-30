@@ -6,7 +6,6 @@ import type { Page } from '@playwright/test'
 import { assertYouTubeRules, checkScreen, expectRoute, holdGate, loadTrack, seedSave, setUpSave, tap, ytPlayers } from './helpers'
 import { ads, realYouTube } from './real-youtube'
 import { expect, test } from './singer'
-import { musicSource } from '../src/model/sing-loops'
 import type { SaveData } from '../src/storage/schema'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -15,7 +14,7 @@ const BIG_PX = 88
 function withLoop(): SaveData {
   const d = setUpSave()
   const at = d.sections[0].track.start!
-  d.parts = [{ id: 'part-a', name: 'Verse 1, lines 2 to 3', source: musicSource(d), from: at + 2, to: at + 5.2, done: [], createdAt: '2026-01-01T00:00:00.000Z' }]
+  d.parts = [{ id: 'part-a', name: 'Verse 1, lines 2 to 3', source: 'ref-original', from: at + 2, to: at + 5.2, done: [], createdAt: '2026-01-01T00:00:00.000Z' }]
   return d
 }
 
@@ -46,9 +45,6 @@ const PAGES: [name: string, route: string, buttons: string[]][] = [
   ['a dance step', '/practice/sec-1/dance-follow-75', ['Play', 'Again', 'I did it']],
   ['a tutorial', '/practice/sec-1/dance-watch', ['Play', 'Again', 'I did it']],
   ['rap and dance', '/practice/sec-2/together-mark-75', ['Play', 'Again', 'I did it']],
-  ['Sing along', '/sing/sec-1/along', ['Play']],
-  ['her loop', '/sing/sec-1/loop/part-a', ['Record my voice']],
-  ['Record it all', '/sing/sec-1/record', ['Record my voice']],
   ['the practice room', '/room', ['Play']],
   ['a move', '/move/robot', ['Play']],
   ['a lesson', '/lesson/counting', ['Play']],

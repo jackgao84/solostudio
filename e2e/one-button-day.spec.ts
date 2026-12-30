@@ -35,7 +35,7 @@ async function home(page: Page, save: SaveData): Promise<void> {
   await expect(page.locator('.block').first()).toBeVisible()
 }
 
-test('home is her songs, one big button, today’s steps and More', async ({ page }) => {
+test('home is her songs, today’s big button with Sing and record beside it, today’s steps and More', async ({ page }) => {
   const save = ordinaryDay()
   const day = planFor(save)
   await home(page, save)
@@ -43,13 +43,15 @@ test('home is her songs, one big button, today’s steps and More', async ({ pag
   await expect(start(page)).toHaveAccessibleName(T.startPractice)
   await expect(start(page)).toContainText('First: Warm-up')
   await expect(start(page)).toContainText(`about ${day.minutes} minutes`)
-  // Start, the steps, More and the grown-ups' hold; since 1.17 the parts of her song and Add a song too. Nothing else.
-  await expect(visibleButtons(page)).toHaveCount(day.blocks.length + 3 + save.sections.length + 1)
+  // Start, the steps, More and the grown-ups' hold; since 1.17 the parts of her song and Add a song; since 1.20 Sing and record. Nothing else.
+  await expect(visibleButtons(page)).toHaveCount(day.blocks.length + 3 + save.sections.length + 2)
   for (const name of ELSEWHERE) await expect(page.getByRole('button', { name, exact: true }), name).toBeHidden()
-  // It is as wide as the page, and everything is on screen without scrolling.
+  // The two are as wide as the page, today's practice is the bigger one, and everything is on screen without scrolling.
   const box = (await start(page).boundingBox())!
+  const sing = (await page.getByRole('button', { name: KID_COPY.sing.singAndRecord, exact: true }).boundingBox())!
   const view = page.viewportSize()!
-  expect(box.width).toBeGreaterThan(view.width * 0.85)
+  expect(sing.x + sing.width - box.x).toBeGreaterThan(view.width * 0.85)
+  expect(box.width).toBeGreaterThan(sing.width * 1.2)
   for (const b of await visibleButtons(page).all()) {
     const at = (await b.boundingBox())!
     expect(at.y + at.height).toBeLessThanOrEqual(view.height)
