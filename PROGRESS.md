@@ -7,8 +7,14 @@
 
 ## Status
 
-- **Version 1.19.0 has the owner's OK to go live (2026-12-30: "Go live on the newest solostudio")**, once every GitHub check on
-  its pull request has passed: it waits for YouTube's adverts, and has a Big video button (see "Version 1.19" below).
+- **Version 1.19.0 is live (2026-12-30), build e54c724**, pull request 15 with the owner's OK: it waits for YouTube's adverts, and
+  has a Big video button (see "Version 1.19" below). Merged after GitHub's iPad checks (run 52660181912) passed 500/500 the first
+  time, with two older checks put right first, also with the owner's OK. The live site was checked in WebKit at iPad size, both
+  ways up: `ads`, `big-video`, `long-verse`, `sing-steps`, `filming` and `karaoke` 96/96; a browser that had 1.18.0 was offered
+  **New version**, took it, and its save is unchanged; the version line; one cache of 375 files; no errors, and nothing sent off the
+  site but to YouTube. YouTube's real player, held sideways: 4 goes, 2 with a real advert (one on Listen and read in Big video,
+  one while recording with a made-up microphone); both times the app waited and counted in again. Not yet tried: a real iPad, a
+  real child, a real microphone.
 - **Version 1.18.0 is live (2026-12-29), build 333f0d5**, pull request 14 with the owner's OK: singing in steps, and no show date
   needed (1.17.1). Merged after GitHub's iPad checks (run 52561637642) passed 454/454 the first time. The live site was checked in
   WebKit at iPad size, both ways up: `sing-steps`, `no-show-needed`, `one-page-setup` and `song-setup` 58/58; a browser that had
@@ -207,7 +213,7 @@
     update specs seed no YouTube stand-in (routing can't reach a worker-controlled page).
   No assertion was changed anywhere.
 
-## Version 1.19: waiting for adverts, and Big video (2026-12-30, with the owner's OK)
+## Version 1.19: waiting for adverts, and Big video (live 2026-12-30)
 
 The owner (2026-12-29): "the ads can be skipped? or is there a way to login youtube premium family which won't have ads? Is it
 easy to have the video playing full screen on the ipad?" and, to the offer of both, "Build both".
